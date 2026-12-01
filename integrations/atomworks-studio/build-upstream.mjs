@@ -1,19 +1,29 @@
 import {adaptSessionFileController} from "./host/studio-source.mjs";
+import {rustNotices, sha256} from "./host/rust-notices.mjs";
 import path from "node:path";
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
 const root = path.resolve(process.env.ATOMWORKS_STUDIO_SOURCE || "../../../atomworks-studio");
-const pin = "4b419ebd327405035c8cf6ccde7f333d0878888e";
-if (execFileSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" }).trim() !== pin) throw Error("Use the pinned Studio v0.0.1 checkout");
-execFileSync("git", ["-C", root, "diff", "--exit-code", "HEAD", "--", "packages/web"]);
+const pin = "29c4ef99eb724af1ee2f3f5571f590e5d2f7c419";
+const version = "0.0.13";
+if (execFileSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" }).trim() !== pin) throw Error(`Use the pinned Studio v${version} checkout`);
+execFileSync("git", ["-C", root, "diff", "--exit-code", "HEAD", "--", "packages/web", "packages/core", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "pnpm-lock.yaml", "LICENSE.md"]);
 const web = path.join(root, "packages/web"), bridge = path.resolve("host/bridge.js");
-const wasm = (await readFile(path.join(web, "src/wasm/annotation_studio_core_bg.wasm"))).toString("base64");
+execFileSync("wasm-pack", ["build", "../core", "--target", "web", "--out-dir", "../web/src/wasm", "--", "--locked"], {cwd:web, stdio:"inherit"});
+const wasmBytes = await readFile(path.join(web, "src/wasm/annotation_studio_core_bg.wasm"));
+const wasm = wasmBytes.toString("base64");
+const rust = await rustNotices(root, wasmBytes);
 function replaceOnce(s, from, to) {
   if (s.split(from).length !== 2) throw Error(`Upstream hook changed: ${from}`);
   return s.replace(from, to);
 }
 const adapter = { name: "studio-host-adapter", setup(b) {
+  // Preserve Studio 0.0.13's Safari compatibility fix when bypassing Vite.
+  b.onLoad({ filter: /mdast-util-gfm-autolink-literal[/\\]lib[/\\]index\.js$/ }, async (a) => ({
+    contents: replaceOnce(await readFile(a.path, "utf8"), "/(?<=^|\\s|\\p{P}|\\p{S})([-.\\w+]+)@", "/([-.\\w+]+)@"),
+    loader: "js", resolveDir: path.dirname(a.path),
+  }));
   b.onResolve({ filter: /annotation_studio_core\.js$/ }, () => ({ path: path.join(web, "src/wasm/annotation_studio_core.js") }));
   b.onResolve({ filter: /^\.\/patinae$/ }, () => ({ path: "patinae-disabled", namespace: "host" }));
   b.onLoad({ filter: /.*/, namespace: "host" }, () => ({ contents: 'export function createPatinaeAdapter(){throw Error("Patinae is not included in this embedded build. Choose Mol*.")}' }));
@@ -37,7 +47,7 @@ const adapter = { name: "studio-host-adapter", setup(b) {
       s = replaceOnce(s, '${escapeHtml(summary.name)}', '${escapeHtml(summary.name === "protein_binder" ? "PD-L1 binder demo" : summary.name)}');
       s = `import {studioEvent} from ${JSON.stringify(bridge)};
 ` + s;
-      s = replaceOnce(s, '  const parentOrigin = query.get("parent_origin");', '  studioEvent(type, sessionId);\n  const parentOrigin = query.get("parent_origin");');
+      s = replaceOnce(s, '  notifyEmbedder(type, payload);', '  studioEvent(type, sessionId);\n  notifyEmbedder(type, payload);');
       s = replaceOnce(s, '    onOpened: (response) => runViewerUpdate(async () => {', '    onOpened: openSessionFromHost = (response, current = () => true, beginCommit = () => {}) => runViewerUpdate(async () => { if (!current()) throw Error("The design changed; open the structure again."); beginCommit();');
       s = 'let openSessionFromHost: ((response: SessionResponse, current?: () => boolean, beginCommit?: () => void) => Promise<void>) | null = null;\n' + s;
       s = replaceOnce(s, "await initCifCore();", `await initCifCore({module_or_path:Uint8Array.from(atob('${wasm}'), c=>c.charCodeAt(0))});`);
@@ -53,7 +63,7 @@ window.addEventListener('rfd-open-session', (event) => { const {id,requestId,cur
   });
 } };
 const entry = `import {initialize} from ${JSON.stringify(bridge)}; initialize().then(()=>import(${JSON.stringify(path.join(web, "src/main.ts"))})).catch(e=>{document.body.textContent='Studio could not start: '+e.message});`;
-const result = await build({ stdin: { contents: entry, resolveDir: process.cwd() }, bundle: true, write: false, metafile: true, outdir: "out", minify: true, format: "iife", target: "es2022", platform: "browser", nodePaths: [path.resolve("node_modules")], plugins: [adapter], define: { "import.meta.env.PROD": "false", "process.env.NODE_ENV": '"production"' }, loader: { ".glsl": "text", ".jpg": "dataurl", ".png": "dataurl" }, legalComments: "inline" });
+const result = await build({ stdin: { contents: entry, resolveDir: process.cwd() }, bundle: true, write: false, metafile: true, outdir: "out", minify: true, format: "iife", target: "es2022", platform: "browser", nodePaths: [path.resolve("node_modules")], plugins: [adapter], define: { __STUDIO_VERSION__: JSON.stringify(version), "import.meta.env.PROD": "false", "process.env.NODE_ENV": '"production"' }, loader: { ".glsl": "text", ".jpg": "dataurl", ".png": "dataurl" }, legalComments: "inline" });
 const js = result.outputFiles.find((f) => f.path.endsWith(".js")).text.replace(/<\/script/gi, "<\\/script");
 const css = result.outputFiles.filter((f) => f.path.endsWith(".css")).map((f) => f.text).join("\n") + "\n" + await readFile("node_modules/molstar/build/viewer/molstar.css", "utf8");
 let html = await readFile(path.join(web, "index.html"), "utf8");
@@ -65,14 +75,13 @@ html = replaceOnce(html, '<title>AtomWorks Studio</title>', '<title>RFD4-Protein
 // A sandboxed MCP document cannot navigate/reload its own host resource.
 html = replaceOnce(html, 'id="close-structure" class="secondary" disabled', 'id="close-structure" class="secondary" hidden disabled');
 html = html.replace('<option value="patinae">', '<option disabled value="patinae">');
-html = replaceOnce(html, '<a id="guide-link" href="/guide/" target="_blank" rel="noopener">Guide</a>', '<a id="guide-link" href="https://github.com/RosettaCommons/atomworks-studio" target="_blank" rel="noopener noreferrer">Powered by AtomWorks Studio</a>');
+html = replaceOnce(html, '<a id="guide-link" href="./guide/" target="_blank" rel="noopener">Guide</a>', '<a id="guide-link" href="https://github.com/RosettaCommons/atomworks-studio" target="_blank" rel="noopener noreferrer">Powered by AtomWorks Studio</a>');
 const computeCss = await readFile("host/compute.css", "utf8");
 html = html.replace("</head>", () => `<style>${css}
 #rfd-generation{flex:none;padding:10px 14px;background:#18191c;border-bottom:1px solid #444;font:12px system-ui} .rfd-generation-row{display:flex;gap:14px;align-items:end}.rfd-generation-row>label{display:grid;gap:5px;flex:1}.rfd-generation-row fieldset{border:0;padding:0;margin:0;flex:2}.rfd-generation-row legend{margin-bottom:6px}.rfd-generation-row fieldset label{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;background:#24262b;border:1px solid #41444c;border-radius:5px;margin-right:5px;cursor:pointer}.rfd-generation-row fieldset label:has(input:checked){border-color:#7094ff;background:#273558}.rfd-generation-row input[type=number]{width:100%;box-sizing:border-box;background:#24262b;color:inherit;border:1px solid #41444c;padding:6px;border-radius:4px}#rfd-generation details{margin:9px 0;padding:7px;background:#24262b;border:1px solid #41444c;border-radius:4px}.rfd-sampling{display:flex;gap:20px;padding-top:10px}.rfd-sampling label{flex:1}.rfd-sampling input{display:block;width:100%;accent-color:#4a80ff}.rfd-sampling output{float:right}#rfd-review{width:100%;background:#2864ed;color:white;border:0;padding:8px;border-radius:4px}#rfd-review:disabled{opacity:.5}@media(max-width:600px){.rfd-generation-row{flex-wrap:wrap}.rfd-generation-row fieldset{flex-basis:100%}.rfd-sampling{flex-direction:column}}#rfd-host{flex:none;padding:8px 12px;border-top:1px solid #555;font:12px system-ui;max-height:38vh;overflow:auto}.rfd-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#rfd-compute-detail,#rfd-message{font-size:11px;margin:4px 0;color:#bac1cc}#rfd-host input{max-width:220px}#rfd-host label{display:inline-flex;gap:6px;margin:5px}#rfd-chat-prompt{width:100%;height:90px}#rfd-host [hidden]{display:none}
 ${computeCss}</style></head>`);
 html = html.replace("</body>", () => `<script>/*LOCAL_CONFIG*/<\/script><script>${js}<\/script></body>`);
 await writeFile("assets/studio-upstream.html", html);
-await writeFile("assets/studio-upstream.provenance.json", JSON.stringify({ repository: "https://github.com/RosettaCommons/atomworks-studio", tag: "v0.0.1", commit: pin, hooks: ["API transport", "session events", "in-memory storage", "inline CIF WASM", "Molstar-only renderer", "disable PWA", "reuse upstream file opening", "defer download URL cleanup"], sourceEdited: false }, null, 2) + "\n");
 await writeFile("assets/STUDIO_LICENSE.md", await readFile(path.join(root, "LICENSE.md")));
 console.log(`Built upstream Studio ${(html.length / 1024 / 1024).toFixed(2)} MiB from ${pin}. Source unmodified.`);
 const packages = /* @__PURE__ */ new Map();
@@ -91,7 +100,7 @@ for (const input of Object.keys(result.metafile.inputs)) {
     dir = path.dirname(dir);
   }
 }
-let notices = "Third-party code bundled in assets/studio.html.\nGenerated from the esbuild input manifest.\n";
+let notices = "Third-party code bundled in assets/studio-upstream.html.\nGenerated from the esbuild input manifest and locked CIF Rust build.\n";
 for (const [name, { dir, pkg }] of [...packages].sort(([a], [b]) => a.localeCompare(b))) {
   notices += `
 ${"=".repeat(72)}
@@ -104,5 +113,11 @@ ${name} | Declared license: ${JSON.stringify(pkg.license)}
 ${await readFile(path.join(dir, file), "utf8")}
 `;
 }
-await writeFile("assets/studio-upstream.NOTICES.txt", notices.split(/\r?\n/).map((line) => line.trimEnd()).join("\n").trimEnd() + "\n");
+notices = (notices + rust.notices).split(/\r?\n/).map((line) => line.trimEnd()).join("\n").trimEnd() + "\n";
+await writeFile("assets/studio-upstream.NOTICES.txt", notices);
+await writeFile("assets/studio-upstream.provenance.json", JSON.stringify({
+  repository: "https://github.com/RosettaCommons/atomworks-studio", tag: `v${version}`, commit: pin,
+  hooks: ["API transport", "session events", "in-memory storage", "inline CIF WASM", "Molstar-only renderer", "disable PWA", "reuse upstream file opening", "defer download URL cleanup"],
+  sourceEdited: false, html_sha256:sha256(html), notices_sha256:sha256(notices), rust:rust.provenance,
+}, null, 2) + "\n");
 console.log(`Included license notices for ${packages.size} bundled packages.`);

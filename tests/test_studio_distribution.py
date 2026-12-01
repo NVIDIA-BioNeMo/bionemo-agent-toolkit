@@ -1,4 +1,5 @@
 """Check Git-installable assets without rebuilding or downloading Studio."""
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -60,8 +61,38 @@ class StudioDistributionTests(unittest.TestCase):
         self.assertIsNotNone(pin)
         self.assertEqual(provenance["commit"], pin.group(1))
         self.assertEqual(provenance["repository"], "https://github.com/RosettaCommons/atomworks-studio")
-        self.assertEqual(provenance["tag"], "v0.0.1")
+        self.assertEqual(provenance["tag"], "v0.0.13")
         self.assertIs(provenance["sourceEdited"], False)
+
+    def test_notice_inventory_matches_distributed_artifacts(self):
+        provenance = json.loads((SOURCE / "assets/studio-upstream.provenance.json").read_text())
+        for name, field in (("studio-upstream.html", "html_sha256"),
+                            ("studio-upstream.NOTICES.txt", "notices_sha256")):
+            self.assertEqual(hashlib.sha256((SOURCE / "assets" / name).read_bytes()).hexdigest(), provenance[field])
+        html = (SOURCE / "assets/studio-upstream.html").read_text()
+        wasm = re.search(r'atob\("([A-Za-z0-9+/=]+)"\)', html)
+        self.assertIsNotNone(wasm)
+        self.assertEqual(hashlib.sha256(base64.b64decode(wasm.group(1))).hexdigest(), provenance["rust"]["wasm_sha256"])
+        crates = {p["name"] for p in provenance["rust"]["packages"]}
+        self.assertTrue({"wasm-bindgen", "serde-wasm-bindgen"} <= crates)
+        notices = (SOURCE / "assets/studio-upstream.NOTICES.txt").read_text()
+        for package in provenance["rust"]["packages"]:
+            self.assertIn(package["name"] + "@" + package["version"], notices)
+            self.assertTrue(package["notices"])
+
+    def test_standalone_rfd4_skills_keep_full_licenses(self):
+        source = ROOT / "open-models-skills/rfd4-proteina"
+        skills = sorted(p.parent for p in source.glob("*/SKILL.md"))
+        self.assertEqual(len(skills), 9)
+        for skill in skills:
+            license_text = (skill / "LICENSE").read_text()
+            self.assertIn((ROOT / "LICENSE-CC-BY-4.0").read_text(), license_text)
+            if (skill / "scripts").is_dir():
+                self.assertIn((ROOT / "LICENSE-RFD4-BSD-3-CLAUSE").read_text(), license_text)
+            exported = ROOT / "skills/bionemo-agent-toolkit/skills" / skill.name / "LICENSE"
+            self.assertEqual(exported.read_text(), license_text)
+        for name in ("NOTICE", "LICENSE-RFD4-BSD-3-CLAUSE"):
+            self.assertEqual((ROOT / name).read_bytes(), (AGGREGATE.parent / name).read_bytes())
 
 
 if __name__ == "__main__":

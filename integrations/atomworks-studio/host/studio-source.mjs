@@ -7,10 +7,10 @@ export function adaptSessionFileController(s, bridge) {
   }
       s = `import {nativeFileNavigation, downloadFile} from ${JSON.stringify(bridge)};\n` + s;
       s = replaceOnce(s, 'onOpened: (response: SessionResponse) => Promise<void>;', 'onOpened: (response: SessionResponse, current?: () => boolean, beginCommit?: () => void) => Promise<void>;');
-      s = replaceOnce(s, '  private openFile(file: File, targetSession: string | null = null): Promise<boolean> {', `  private openFile(file: File, targetSession: string | null = null): Promise<boolean> {
-    return nativeFileNavigation(request => this.openFileInternal(file, request, targetSession), {freshDocument:targetSession === null}).catch(error => { this.options.log(String(error)); return false; });
+      s = replaceOnce(s, '  private openFile(file: File, targetSession: string | null = null, annotatedExample = false): Promise<boolean> {', `  private openFile(file: File, targetSession: string | null = null, annotatedExample = false): Promise<boolean> {
+    return nativeFileNavigation(request => this.openFileInternal(file, request, targetSession, annotatedExample), {freshDocument:targetSession === null}).catch(error => { this.options.log(String(error)); return false; });
   }
-  private openFileInternal(file: File, navigation: any, targetSession: string | null = null): Promise<boolean> {`);
+  private openFileInternal(file: File, navigation: any, targetSession: string | null = null, annotatedExample = false): Promise<boolean> {`);
       s = replaceOnce(s, '  private async loadExample(', `  private async loadExample(example: StudioExample, activeButton: HTMLButtonElement): Promise<void> {
     try { await nativeFileNavigation(request => this.loadExampleInternal(example, activeButton, request), {freshDocument:true}); }
     catch(error) { this.options.log(String(error)); }
@@ -22,11 +22,11 @@ export function adaptSessionFileController(s, bridge) {
     catch(error) { this.options.log(String(error)); }
   }
   private async combineFileInternal(request: any): Promise<void> {`);
-      s = replaceOnce(s, 'this.performOpen(file, generation, targetSession)', 'this.performOpen(file, generation, targetSession, navigation)');
-      s = replaceOnce(s, 'private async performOpen(file: File, generation: number, targetSession: string | null)', 'private async performOpen(file: File, generation: number, targetSession: string | null, request: any)');
+      s = replaceOnce(s, 'this.performOpen(file, generation, targetSession, annotatedExample)', 'this.performOpen(file, generation, targetSession, annotatedExample, navigation)');
+      s = replaceOnce(s, 'private async performOpen(file: File, generation: number, targetSession: string | null, annotatedExample: boolean)', 'private async performOpen(file: File, generation: number, targetSession: string | null, annotatedExample: boolean, request: any)');
       s = replaceOnce(s, 'const isCurrent = () => generation === this.openGeneration', 'const isCurrent = () => request.current() && generation === this.openGeneration');
-      s = replaceOnce(s, 'this.prepareImport(file, isCurrent)', 'this.prepareImport(file, isCurrent, request.signal)');
-      s = replaceOnce(s, 'private async prepareImport(file: File, isCurrent: () => boolean)', 'private async prepareImport(file: File, isCurrent: () => boolean, signal: AbortSignal)');
+      s = replaceOnce(s, 'this.prepareImport(file, isCurrent, annotatedExample)', 'this.prepareImport(file, isCurrent, annotatedExample, request.signal)');
+      s = replaceOnce(s, 'private async prepareImport(file: File, isCurrent: () => boolean, annotatedExample: boolean)', 'private async prepareImport(file: File, isCurrent: () => boolean, annotatedExample: boolean, signal: AbortSignal)');
       s = replaceOnce(s, 'this.chooseImportOptions(inspection.message, form)', 'this.chooseImportOptions(inspection.message, form, signal)');
       s = replaceOnce(s, 'private chooseImportOptions(message: string, form: FormData)', 'private chooseImportOptions(message: string, form: FormData, signal: AbortSignal)');
       s = replaceOnce(s, '      this.importDialog = dialog;', `      this.importDialog = dialog;
