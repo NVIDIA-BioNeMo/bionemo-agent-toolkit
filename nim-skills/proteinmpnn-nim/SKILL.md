@@ -12,8 +12,6 @@ permissions:
 
 # ProteinMPNN NIM
 
-<!-- nv-carps: dummy edit to trigger NIM skill validation. -->
-
 Design protein sequences for a supplied backbone PDB. Use this guide for
 first-pass hosted/local usage; load supplemental files only when needed:
 
@@ -74,12 +72,29 @@ This NIM's cache mount is `/home/nvs/.cache/nim`, not `/opt/nim/.cache`.
 When `PROTEINMPNN_NIM_URL` is supplied, the service is already managed elsewhere;
 use that URL and do not start another Docker container.
 
-Readiness:
+Readiness (at most 60 probes, with a timeout on each request):
 
 ```bash
-proteinmpnn_nim_url="${PROTEINMPNN_NIM_URL:-http://localhost:8000}"
-until curl -sf "${proteinmpnn_nim_url%/}/v1/health/ready"; do sleep 5; done
+(
+  proteinmpnn_nim_url="${PROTEINMPNN_NIM_URL:-http://localhost:8000}"
+  for attempt in {1..60}; do
+    if curl --fail --silent --show-error --output /dev/null \
+      --connect-timeout 5 --max-time 10 \
+      "${proteinmpnn_nim_url%/}/v1/health/ready"; then
+      exit 0
+    fi
+    if [ "$attempt" -lt 60 ]; then sleep 5; fi
+  done
+  printf 'ProteinMPNN readiness failed after 60 probes: %s\n' \
+    "${proteinmpnn_nim_url%/}/v1/health/ready" >&2
+  exit 1
+)
 ```
+
+Submit inference only after this check succeeds. If it fails, stop and inspect
+the selected service's startup logs, model-download progress, and connectivity;
+report the failure instead of polling indefinitely or launching a second NIM.
+The request timeouts and sleeps both contribute to the total wait.
 
 ## Instructions
 
