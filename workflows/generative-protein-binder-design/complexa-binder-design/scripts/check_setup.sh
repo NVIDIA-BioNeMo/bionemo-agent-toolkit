@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0 OR CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 # One-shot readiness check for the standalone (no-NIM) complexa-binder-design skill.
 # Verifies the complexa CLI, repo/checkpoints, Python deps, ipSAE, AF2 status, and the
 # validation endpoint env. Non-fatal: prints a checklist and a final verdict.

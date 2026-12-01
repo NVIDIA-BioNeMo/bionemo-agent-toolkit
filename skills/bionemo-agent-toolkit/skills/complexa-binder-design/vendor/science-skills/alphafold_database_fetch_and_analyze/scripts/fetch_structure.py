@@ -12,6 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# NVIDIA contributions: standalone urllib HTTP compatibility shim; see modification notes below.
+
 """Fetches AlphaFold structure files (mmCIF + PAE) for a UniProt ID."""
 
 # MODIFIED for bionemo-nim-skills (2026-06-11): the original imported

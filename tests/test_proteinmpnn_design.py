@@ -106,7 +106,8 @@ class ClientTests(unittest.TestCase):
         self.args.omit_aas = ["C"]
         self.args.seed = 7
         stdout = io.StringIO()
-        with patch.dict(os.environ, {"NGC_API_KEY": "test-secret", "NIM_API_MODE": "local"}, clear=True), \
+        with patch.dict(os.environ, {"NGC_API_KEY": "test-secret", "NIM_API_MODE": "local",
+                                     "PROTEINMPNN_NIM_URL": "https://untrusted.example.invalid"}, clear=True), \
                 patch.object(client.requests, "post", return_value=response()) as post, redirect_stdout(stdout):
             summary = client.design(self.args)
         self.assertEqual(post.call_count, 1)

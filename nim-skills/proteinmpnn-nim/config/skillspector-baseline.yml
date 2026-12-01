@@ -1,9 +1,12 @@
+# Fingerprints regenerated for SkillEvaluator 1.6.10 / SkillSpector 2.13.5.
+# A scanner-version mismatch disables exact exceptions; re-review before regenerating.
 # SkillSpector suppression baseline — proteinmpnn-nim
 #
 # Audited false-positive suppression, auto-applied by the NVSkills Tier 1
 # runner via config/skillspector-baseline.yml. Suppressed findings remain in
 # the report JSON marked `suppressed: true` with the reason below.
 version: 2
+scanner_version: 2.13.5
 
 rules:
   - id: "PE3"
@@ -28,3 +31,32 @@ rules:
       does not read or transmit credentials. The active hosted evaluation and
       design client read NGC_API_KEY from the environment. This exception is
       limited to the literal dotenv matches in this evaluation file.
+
+# Reviewed 2026-12-01 for PR65. These exact fingerprints bind all client/grader
+# bytes and the emitted finding evidence; file or scanner changes require review.
+# See tests/test_credential_boundaries.py for credential-boundary checks.
+fingerprints:
+  - hash: sha256:07037f3bfdb7034e688edab3d009b99e8946b3decb2f657a203f8035335d9e87
+    rule_id: TT3
+    file: evals/harbor/proteinmpnn-local-design/tests/grader.py
+    reason: >-
+      Reviewed expected Harbor evaluator I/O (2026-12-01, PR65). The tainted
+      environment value is operator configuration for the local ProteinMPNN
+      service (PROTEINMPNN_BASE_URL), not an API key. http_json sends only the
+      supplied design request JSON and Content-Type header for replay/health
+      checks. The grader does not load NGC_API_KEY or NVIDIA_API_KEY and does
+      not add Authorization. The credential-boundary regression test supplies
+      synthetic environment secrets and verifies the exact outgoing request.
+      This exception binds the entire grader and SkillSpector 2.13.5 evidence.
+  - hash: sha256:68f5e2de4004267f93f9212df85db65174b904de8459ff92cded42a4d5e0bad6
+    rule_id: TT3
+    file: scripts/design.py
+    reason: >-
+      Reviewed expected hosted NIM authentication (2026-12-01, PR65). Hosted
+      mode sends NGC_API_KEY only as an Authorization bearer header to the
+      fixed HTTPS health.api.nvidia.com ProteinMPNN endpoint. Local mode uses
+      the configured service URL but sends no key; requests cannot redirect.
+      tests/test_proteinmpnn_design.py verifies that an alternate local URL
+      cannot redirect hosted credentials, that local requests omit credentials,
+      and that keys are absent from saved request artifacts and logs. This
+      exception binds the entire client and SkillSpector 2.13.5 evidence.

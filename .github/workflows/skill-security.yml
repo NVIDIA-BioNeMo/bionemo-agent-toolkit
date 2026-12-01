@@ -35,16 +35,16 @@ jobs:
       - name: Test scan selection and failure handling
         run: python -m unittest discover -s tests -p test_scan_skills.py
       - name: Install pinned SkillSpector
-        # SkillSpector 2.13.3, matching the NVCARPS SkillEvaluator 1.6.6 scan.
-        # Pin the release commit so GitHub main changes cannot alter this check.
+        # Match the immutable release pinned by NVCARPS SkillEvaluator 1.6.10.
+        # Exact baseline fingerprints are tied to this scanner version.
         run: |
-          pip install "git+https://github.com/NVIDIA/skillspector.git@38a1dfe93325d2f8bfcd4f8d0241eed706334915"
+          pip install "https://github.com/NVIDIA/SkillSpector/releases/download/v2.13.5/skillspector-2.13.5-py3-none-any.whl#sha256=f79f5ad1d826f6e1fadfcc68ea11d3668895fe729a3a7351beffbf416aae1b76"
           python - <<'PY'
           from importlib.metadata import version
           actual = version("skillspector")
           print(f"SkillSpector {actual}")
-          if actual != "2.13.3":
-              raise SystemExit("Expected SkillSpector 2.13.3")
+          if actual != "2.13.5":
+              raise SystemExit("Expected SkillSpector 2.13.5")
           PY
       - name: Scan selected skills (offline)
         env:

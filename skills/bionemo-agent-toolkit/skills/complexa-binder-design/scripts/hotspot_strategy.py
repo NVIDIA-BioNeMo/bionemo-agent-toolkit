@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0 OR CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Evidence-based binder-hotspot strategy from a UniProt entry JSON.
 
 WHY (verified on our 7-target run): UniProt ``Active site`` / ``Binding site``

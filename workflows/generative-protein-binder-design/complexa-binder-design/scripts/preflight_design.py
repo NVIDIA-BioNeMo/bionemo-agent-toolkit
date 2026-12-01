@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0 OR CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Pre-flight design planner / validator — run BEFORE app.py to see, per target,
 exactly what would be conditioned on and whether it satisfies the design rules.
 No GPU, no Slurm: just fetch the structure + UniProt, choose hotspots, re-align

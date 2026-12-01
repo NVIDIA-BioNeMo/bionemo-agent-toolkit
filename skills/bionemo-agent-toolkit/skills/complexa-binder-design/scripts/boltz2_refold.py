@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0 OR CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Stage-3 holo refold: independent Boltz2 prediction of each binder-target complex.
 
 This is the bridge between Complexa generation and `validate_binders.py`:

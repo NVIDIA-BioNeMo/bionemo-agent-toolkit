@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0 OR CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 # Fetch the Dunbrack ipSAE script (MIT) into vendor/ipsae/ipsae.py.
 # ipSAE is third-party and NOT redistributed with this skill; this script pulls it
 # from the canonical source so validate_binders.py can compute ipSAE_min.

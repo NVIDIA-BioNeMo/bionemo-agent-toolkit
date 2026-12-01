@@ -1,0 +1,28 @@
+name: verified-plugin-integrity
+
+on:
+  pull_request:
+    paths:
+      - "verified-plugins/nvidia-bionemo/**"
+      - ".claude-plugin/marketplace.json"
+      - ".gitattributes"
+      - "docs/verified-plugins/**"
+      - "scripts/check_verified_plugin.py"
+      - "tests/test_verified_plugin.py"
+      - ".github/workflows/verified-plugin.yml"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check imported release and package integrity guards
+        run: python -m unittest discover -s tests -p test_verified_plugin.py -v

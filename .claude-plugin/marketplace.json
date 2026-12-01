@@ -13,6 +13,11 @@
             "name": "bionemo-agent-toolkit",
             "source": "./skills/bionemo-agent-toolkit",
             "description": "NVIDIA BioNeMo agent skills for life sciences \u2014 protein folding, molecular docking, generative chemistry, genomics, protein design, and biomarker discovery as ready-to-call tools."
+        },
+        {
+            "name": "nvidia-bionemo",
+            "source": "./verified-plugins/nvidia-bionemo",
+            "description": "Signed BioNeMo release snapshot: 43 life-sciences skills for biomolecular, genomics, simulation and scientific workflows."
         }
     ]
 }

@@ -12,6 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# NVIDIA contributions: standalone urllib HTTP compatibility shim; see modification notes below.
+
 """Uniprot tools for accessing UniProtKB, UniParc, and UniRef."""
 
 # MODIFIED for bionemo-nim-skills (2026-06-11): replaced the

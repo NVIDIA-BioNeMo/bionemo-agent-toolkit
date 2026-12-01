@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0 OR CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 # Set up AlphaFold2-Multimer params for Complexa's reward-guided search (best-of-n /
 # beam-search / fk-steering / mcts). Downloads the public AF2 params (no auth) if
 # missing and creates the `params/` subdir layout colabdesign expects.
