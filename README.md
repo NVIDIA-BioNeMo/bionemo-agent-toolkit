@@ -190,6 +190,22 @@ optional `references/`, and optional `scripts/`. The generated aggregate lives i
 with the native plugin marketplaces, [`plugins`](plugins) temporarily remains a
 symlink to `skills`.
 
+## Verified plugin release
+
+The `nvidia-bionemo` release lives at
+[`verified-plugins/nvidia-bionemo/`](verified-plugins/nvidia-bionemo). It is an exact snapshot of the
+release signed in the verification playground, including its evaluation
+evidence, benchmark, Plugin Card, licenses, notices and signature.
+
+This release snapshot is separate from the generated
+`skills/bionemo-agent-toolkit/` aggregate. Nightly source sync continues to
+maintain that aggregate; it does not rewrite the signed release. Both entries
+are available in the repository's Claude marketplace.
+
+See [the verified-release workflow](docs/verified-plugins.md) for integrity
+checks, catalog registration and updates. Publication also requires the
+applicable product release and OSRB clearance.
+
 ## License
 
 The toolkit uses these default licenses, with separately licensed bundles

@@ -63,6 +63,14 @@ catalog files into the aggregate, including signatures, benchmarks, and skill
 cards. Native skills retain validation artifacts generated directly in the
 aggregate by BAT's signing service. The nightly sync uses the same commands.
 
+The separately verified release in `verified-plugins/nvidia-bionemo/` is an immutable
+snapshot rather than generator output. Do not run the aggregate generator
+against that directory or copy changing source skills into it. Import the full
+reviewed and signed package for each release, including its evidence and
+notices, then update the provenance record and run
+`python scripts/check_verified_plugin.py`. Changes inside the release snapshot
+require renewed verification; see [the release workflow](docs/verified-plugins.md).
+
 ### Onboarding a source repo
 
 Add `components.d/<slug>.yml`, meet the requirements below, and open a PR:

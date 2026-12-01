@@ -1,3 +1,6 @@
 # Generated bundle includes upstream shader/string whitespace verbatim.
 integrations/atomworks-studio/assets/studio.html -whitespace linguist-generated=true
 skills/bionemo-agent-toolkit/atomworks-studio/assets/studio.html -whitespace linguist-generated=true
+
+# Preserve the signed release snapshot, including upstream whitespace and line endings.
+verified-plugins/nvidia-bionemo/** -text -whitespace
