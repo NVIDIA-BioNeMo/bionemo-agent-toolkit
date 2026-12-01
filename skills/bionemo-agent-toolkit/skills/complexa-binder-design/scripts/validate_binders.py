@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0 OR CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 """Validate Proteina-Complexa binders against the pipeline gate (Stage 3).
 
 For each designed binder this computes, on an *independent* Boltz2 refold:

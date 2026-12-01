@@ -1,0 +1,111 @@
+# Reviewed 2026-12-01 for PR65; rationale is recorded with each finding below.
+# Exact fingerprints bind complete source text, finding evidence, and scanner
+# version. New source/scanner content requires review. No glob rules are added.
+version: 2
+scanner_version: 2.13.3
+rules: []
+fingerprints:
+  - hash: sha256:ecf4f932ea3f38f528191928946f518779aad44a8f9dfe545614c13a59a40416
+    rule_id: PE3
+    file: references/complexa-cli.md
+    reason: >-
+      Reviewed setup documentation (2026-12-01, PR65). The matched dotenv token
+      describes complexa init writing the user's own checkout configuration.
+      This document later shows AF2_DIR, RF3_CKPT_PATH, and RF3_EXEC_PATH model
+      and executable paths. It does not read or transmit a credential file.
+  - hash: sha256:76e717a6c48af2f07992289562b25fde27b6688909942937ce6e3d9b2687d76d
+    rule_id: PE3
+    file: references/setup.md
+    reason: >-
+      Reviewed setup documentation (2026-12-01, PR65). The matched dotenv token
+      documents complexa init writing configuration in the user's own checkout,
+      not access to another application's secrets. The surrounding instructions
+      configure model weights, executable locations, and the selected checkout.
+  - hash: sha256:473aa78d468bd4470778c5e24db55f7522cf2bed70f4924c8fbfb0a0d9ab1c70
+    rule_id: PE3
+    file: scripts/validate_binders.py
+    reason: >-
+      Reviewed expected NIM credential loading (2026-12-01, PR65). The match is
+      a comment documenting the skill-local dotenv fallback. load_api_key first
+      checks NVIDIA_API_KEY/NGC_API_KEY in the environment, then parses optional
+      user-selected or skill-local files for those same two keys without shell
+      evaluation. main loads the key for hosted NVIDIA Boltz2 authentication;
+      local mode skips key loading. No SSH/cloud credential directories are
+      searched. tests/test_credential_boundaries.py covers precedence and parsing.
+      This exception does not assert redirect handling or a general network audit.
+  - hash: sha256:9de6f612b29b9fba82acc4e126496c4f2e52975216c9dbff7693bcd5519d301a
+    rule_id: AE4
+    file: prompts/hotspot_paperclip.md
+    reason: >-
+      Reviewed Unicode false positive (2026-12-01, PR65). This literature-search
+      prompt uses scientific delta/Angstrom notation, comparison signs, arrows,
+      and normal punctuation. The mixed-script heuristic is not evidence of
+      hidden instructions here; the decoded file contains no formatting controls.
+  - hash: sha256:30b2280abc103cd303a0da9f68d3ac09979861ad2d7b6aa0274396cfb47422f5
+    rule_id: AE4
+    file: references/target-and-hotspots.md
+    reason: >-
+      Reviewed Unicode false positive (2026-12-01, PR65). Target/hotspot guidance
+      uses scientific delta/beta, squared units, Angstrom, comparisons, and
+      presentation symbols. There are no hidden formatting controls; this exact
+      file is readable scientific documentation rather than encoded instructions.
+  - hash: sha256:d1f93e25bfa824ad0f6eedcddb81f87d13006aeee5858c7e18cc1b11075d7209
+    rule_id: AE4
+    file: references/validation.md
+    reason: >-
+      Reviewed Unicode false positive (2026-12-01, PR65). The validation guide
+      uses alpha/beta for protein atom names, Angstrom distances, comparisons,
+      arrows, and normal punctuation. The complete decoded text contains no
+      hidden formatting controls or disguised instruction payload.
+  - hash: sha256:56e09fc335cf58f26e84d4b4677994f4749e45f5b54106dac04af1a2a0076c5d
+    rule_id: AE4
+    file: scripts/pipeline.py
+    reason: >-
+      Reviewed Unicode false positive (2026-12-01, PR65). Scientific alpha/beta
+      atom labels, Angstrom units, and presentation symbols appear in comments,
+      docstrings, and output text. Token inspection found no non-ASCII Python
+      identifiers, and the decoded file has no hidden formatting controls. This
+      accepts only the mixed-script finding, not subprocess or file-write findings.
+  - hash: sha256:b505be70ca1dfc8e3ae8f1d48b35ef138fd8cb495b65ca7f86f1aedacaa094b5
+    rule_id: AE4
+    file: scripts/preflight_design.py
+    reason: >-
+      Reviewed Unicode false positive (2026-12-01, PR65). Alpha/beta atom names,
+      Angstrom distances, arrows, and status/heading symbols occur in comments
+      and human-readable output. There are no non-ASCII Python identifiers or
+      hidden formatting controls in the complete scanned file.
+  - hash: sha256:2f652d7c7ccc337a74f5fc4ffd9a31b32b0182a367b167bc6ea94a1b459dc012
+    rule_id: AE4
+    file: scripts/validate_binders.py
+    reason: >-
+      Reviewed Unicode false positive (2026-12-01, PR65). Alpha/beta atom labels,
+      Angstrom units, and arrows describe structural validation in comments,
+      docstrings, and output strings. There are no non-ASCII Python identifiers
+      or hidden formatting controls. Other rules for this script remain independent.
+  - hash: sha256:91a8a3cf607e7446aeb73f6b43342043a4b5692b72dd8a7f3aae54b18a2b0886
+    rule_id: EA4
+    file: vendor/science-skills/uniprot_database/README.md
+    reason: >-
+      Reviewed warning-text false positive (2026-12-01, PR65). The matched
+      Unlimited queries phrase warns against costly retrieval: count results
+      first, and use search with an explicit limit when bounded output is needed.
+      It does not authorize unbounded agent calls. Bulk mode still requires
+      operator sizing; this exception changes no runtime quotas or limits.
+  - hash: sha256:b066b4cfc8b12e0e2a65f6dbb2fc6a85e4f1d6d3d06deb9465c7694d85f35a87
+    rule_id: OH3
+    file: vendor/science-skills/uniprot_database/scripts/uniprot_tools.py
+    reason: >-
+      Reviewed pagination-comment false positive (2026-12-01, PR65). No Trimming
+      Needed is a comment explaining when the fetched page already fits. The
+      implementation slices results to the remaining requested limit when one
+      is supplied. Unlimited search and streaming remain potentially large;
+      this exception does not claim a default bound or change vendored code.
+  - hash: sha256:a6253724b2dceac486435cdaaf43b4fc56547b09e8b3452626ba6d17969f2555
+    rule_id: PE2
+    file: references/setup.md
+    reason: >-
+      Reviewed restrictive file-permission setup (2026-12-01, PR65). The exact
+      match is chmod 700 on the user's own ~/nimcache_boltz2 directory. It grants
+      access only to the owner and removes group/other permissions. No sudo,
+      user switch, setuid bit, or root access is requested by this command. Other
+      findings about Docker images and setup in this document remain active.

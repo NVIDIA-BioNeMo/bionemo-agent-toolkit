@@ -4,6 +4,7 @@
 # runner via config/skillspector-baseline.yml. Suppressed findings remain in
 # the report JSON marked `suppressed: true` with the reason below.
 version: 2
+scanner_version: 2.13.3
 
 rules:
   - id: "PE3"
@@ -28,3 +29,32 @@ rules:
       does not read or transmit credentials. The active hosted evaluation and
       design client read NGC_API_KEY from the environment. This exception is
       limited to the literal dotenv matches in this evaluation file.
+
+# Reviewed 2026-12-01 for PR65. These exact fingerprints bind all client/grader
+# bytes and the emitted finding evidence; file or scanner changes require review.
+# See tests/test_credential_boundaries.py for credential-boundary checks.
+fingerprints:
+  - hash: sha256:6b8a53d529294d57372243f1e04f5c33f1ce3a745140583a4fca4bcde2caa1b7
+    rule_id: TT3
+    file: evals/harbor/proteinmpnn-local-design/tests/grader.py
+    reason: >-
+      Reviewed expected Harbor evaluator I/O (2026-12-01, PR65). The tainted
+      environment value is operator configuration for the local ProteinMPNN
+      service (PROTEINMPNN_BASE_URL), not an API key. http_json sends only the
+      supplied design request JSON and Content-Type header for replay/health
+      checks. The grader does not load NGC_API_KEY or NVIDIA_API_KEY and does
+      not add Authorization. The credential-boundary regression test supplies
+      synthetic environment secrets and verifies the exact outgoing request.
+      This exception binds the entire grader and SkillSpector 2.13.3 evidence.
+  - hash: sha256:c147bdb5b1fb91af5aa315af94f517fe33b4f0eb3ebdd0da4fcb1a4e7d1a4ef9
+    rule_id: TT3
+    file: scripts/design.py
+    reason: >-
+      Reviewed expected hosted NIM authentication (2026-12-01, PR65). Hosted
+      mode sends NGC_API_KEY only as an Authorization bearer header to the
+      fixed HTTPS health.api.nvidia.com ProteinMPNN endpoint. Local mode uses
+      the configured service URL but sends no key; requests cannot redirect.
+      tests/test_proteinmpnn_design.py verifies that an alternate local URL
+      cannot redirect hosted credentials, that local requests omit credentials,
+      and that keys are absent from saved request artifacts and logs. This
+      exception binds the entire client and SkillSpector 2.13.3 evidence.

@@ -59,3 +59,10 @@ resource-root check will fail again.
 - AFDB numbering == UniProt numbering (AFDB res 837 = ASP837), so UniProt
   feature positions map onto the AFDB model directly; verify identity in the cif.
   Experimental PDBs (RCSB) still need SIFTS/alignment remapping.
+
+## NVIDIA contribution attribution (2026-11-30)
+
+The original Google license blocks are retained. `fetch_structure.py` and
+`uniprot_tools.py` carry the NVIDIA Apache-2.0 contribution header directly below
+those blocks for the documented standalone urllib changes. Preserve this ordering
+and both authorship records when refreshing the vendor snapshot.
