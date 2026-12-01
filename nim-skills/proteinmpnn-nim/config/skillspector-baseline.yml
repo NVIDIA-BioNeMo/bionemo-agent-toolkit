@@ -1,10 +1,12 @@
+# Fingerprints regenerated for SkillEvaluator 1.6.10 / SkillSpector 2.13.5.
+# A scanner-version mismatch disables exact exceptions; re-review before regenerating.
 # SkillSpector suppression baseline — proteinmpnn-nim
 #
 # Audited false-positive suppression, auto-applied by the NVSkills Tier 1
 # runner via config/skillspector-baseline.yml. Suppressed findings remain in
 # the report JSON marked `suppressed: true` with the reason below.
 version: 2
-scanner_version: 2.13.3
+scanner_version: 2.13.5
 
 rules:
   - id: "PE3"
@@ -34,7 +36,7 @@ rules:
 # bytes and the emitted finding evidence; file or scanner changes require review.
 # See tests/test_credential_boundaries.py for credential-boundary checks.
 fingerprints:
-  - hash: sha256:6b8a53d529294d57372243f1e04f5c33f1ce3a745140583a4fca4bcde2caa1b7
+  - hash: sha256:07037f3bfdb7034e688edab3d009b99e8946b3decb2f657a203f8035335d9e87
     rule_id: TT3
     file: evals/harbor/proteinmpnn-local-design/tests/grader.py
     reason: >-
@@ -45,8 +47,8 @@ fingerprints:
       checks. The grader does not load NGC_API_KEY or NVIDIA_API_KEY and does
       not add Authorization. The credential-boundary regression test supplies
       synthetic environment secrets and verifies the exact outgoing request.
-      This exception binds the entire grader and SkillSpector 2.13.3 evidence.
-  - hash: sha256:c147bdb5b1fb91af5aa315af94f517fe33b4f0eb3ebdd0da4fcb1a4e7d1a4ef9
+      This exception binds the entire grader and SkillSpector 2.13.5 evidence.
+  - hash: sha256:68f5e2de4004267f93f9212df85db65174b904de8459ff92cded42a4d5e0bad6
     rule_id: TT3
     file: scripts/design.py
     reason: >-
@@ -57,4 +59,4 @@ fingerprints:
       tests/test_proteinmpnn_design.py verifies that an alternate local URL
       cannot redirect hosted credentials, that local requests omit credentials,
       and that keys are absent from saved request artifacts and logs. This
-      exception binds the entire client and SkillSpector 2.13.3 evidence.
+      exception binds the entire client and SkillSpector 2.13.5 evidence.
