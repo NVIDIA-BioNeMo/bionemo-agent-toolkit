@@ -61,7 +61,7 @@ class StudioDistributionTests(unittest.TestCase):
         self.assertIsNotNone(pin)
         self.assertEqual(provenance["commit"], pin.group(1))
         self.assertEqual(provenance["repository"], "https://github.com/RosettaCommons/atomworks-studio")
-        self.assertEqual(provenance["tag"], "v0.0.13")
+        self.assertEqual(provenance["tag"], "v0.0.14")
         self.assertIs(provenance["sourceEdited"], False)
 
     def test_notice_inventory_matches_distributed_artifacts(self):

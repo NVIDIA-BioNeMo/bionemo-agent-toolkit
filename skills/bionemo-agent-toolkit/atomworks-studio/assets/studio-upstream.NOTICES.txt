@@ -2466,7 +2466,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 CIF WebAssembly Rust dependencies (normal/build, including macros; excludes test-only crates).
 
 ========================================================================
-annotation-studio-core@0.0.13 | BSD-3-Clause
+annotation-studio-core@0.0.14 | BSD-3-Clause
 
 --- LICENSE.md ---
 BSD 3-Clause License

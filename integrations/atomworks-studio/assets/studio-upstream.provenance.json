@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/RosettaCommons/atomworks-studio",
-  "tag": "v0.0.13",
-  "commit": "29c4ef99eb724af1ee2f3f5571f590e5d2f7c419",
+  "tag": "v0.0.14",
+  "commit": "74d5f6d613ed531cbb136724b949d0c8addfb0c1",
   "hooks": [
     "API transport",
     "session events",
@@ -13,11 +13,11 @@
     "defer download URL cleanup"
   ],
   "sourceEdited": false,
-  "html_sha256": "4dd9423f2b7954b7270388c3543809b2f8ae1914b447cb222120303d238373e9",
-  "notices_sha256": "46e5e7f0225f249af96febf370919ad92bf4cf07933c4be045a5ae95d787cd0c",
+  "html_sha256": "4c29ce3ffa82b8f5525e7f8d767fb36cbb4b08c7d921b8e1f06248fbadbe542a",
+  "notices_sha256": "5400d62a17ec05e45f802ed69b2a490be1241d36d70fc2de60d18f92c4b282e3",
   "rust": {
     "target": "wasm32-unknown-unknown",
-    "cargo_lock_sha256": "0c4930619fbc46eaa1617ed6680bc115d1e9ebecc5ebdace7538cfae905ea690",
+    "cargo_lock_sha256": "13c9bafd5941dd4fdbd3259714227a6dbbaa66b857f7c9047c2fae3358901d6e",
     "wasm_sha256": "f50ecf2d24dbff2d84961a1c44141a265e327a3868cffb1a4a8d1d91466e1d1e",
     "tools": {
       "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
@@ -27,7 +27,7 @@
     "packages": [
       {
         "name": "annotation-studio-core",
-        "version": "0.0.13",
+        "version": "0.0.14",
         "license": "BSD-3-Clause",
         "source": null,
         "notices": {

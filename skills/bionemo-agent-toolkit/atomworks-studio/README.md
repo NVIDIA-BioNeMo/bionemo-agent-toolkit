@@ -115,9 +115,9 @@ submission path. Legacy compute records are suggestions only, not active selecti
 
 ## Build and package
 
-Frontend source is public AtomWorks Studio v0.0.13, commit
-`29c4ef99eb724af1ee2f3f5571f590e5d2f7c419`. The CPU editor uses
-`atomworks-studio==0.0.13`. Narrow build-time adapters change transport, session
+Frontend source is public AtomWorks Studio v0.0.14, commit
+`74d5f6d613ed531cbb136724b949d0c8addfb0c1`. The CPU editor uses
+`atomworks-studio==0.0.14`. Narrow build-time adapters change transport, session
 coordination, storage and inline WASM without editing upstream source. Mol* is the
 renderer; Patinae, PWA installation and optional MP4 encoding are excluded.
 
