@@ -2,30 +2,44 @@
 
 `verified-plugins/nvidia-bionemo/` contains the complete release snapshot imported from
 [verification playground MR !9](https://gitlab-master.nvidia.com/ai_tools/verified-plugins-playground/-/merge_requests/9),
-at commit `c4bb9e44ca989a04a20748c418630f135843abcd`. Its identity is
-`nvidia-bionemo`, version `0.2.3`. The provenance and full-tree fingerprint are in
+at commit `e9587ab4397f00ce4a7eabb2194514678a24eb86`. Its identity is
+`nvidia-bionemo`, version `0.2.4`. The provenance and full-tree fingerprint are in
 [`verified-plugins/nvidia-bionemo.json`](verified-plugins/nvidia-bionemo.json).
 
-The snapshot contains 600 files: 43 bundled skills and their resources, plugin
+The snapshot contains 602 files: 43 bundled skills and their resources, plugin
 manifests, license texts and third-party notices, the Plugin Card, benchmark
-and signature. The signature covers 594 resources. It excludes Studio and its
+and signature. The signature covers 596 resources. It excludes Studio and its
 MCP server, frontend and runtime, the nine local RFD4 skill bundles, and the
 RFD4 Studio chat skill. The separate `rfd4-proteina-nim` service client remains.
-The source update also replaces the RiboNN sample with authored synthetic data
-and updates headers, license disclosures and notices.
+The 0.2.4 update adds Claude directory listing metadata, NVIDIA listing artwork,
+Codex listing URLs and an explicit OpenAI local-execution declaration. It also
+includes expanded setup/data-handling documentation and the playground's latest
+Complexa and ProteinMPNN SkillSpector baselines. Earlier release changes,
+including the authored synthetic replacement for the RiboNN sample and the
+license notices, remain in the snapshot. All package files, including generated
+reports and the new signature, are imported without modification.
 
 ## Evaluation evidence retained by the source
 
-The source's `BENCHMARK.md` still labels its assessment **v0.2.1**, with 28 tasks.
-The 0.2.3 evaluation suite has 26 tasks. The raw `.eval-results/` export was
-removed in the source update, and no replacement canonical result is included.
-The Plugin Card also identifies its recorded assessment as v0.2.1. These files
-are imported exactly as supplied; their historical scores do not establish
-performance of 0.2.3. A new signature establishes neither a fresh evaluation
-nor completion of release approval.
+The source's `BENCHMARK.md` now labels the report **v0.2.4** and reports
+**PASS WITH WARNINGS**, with 28 tasks. Its score table is unchanged from the
+previously imported report. The Plugin Card still identifies the recorded
+evaluation as **v0.2.1**. The 0.2.4 evaluation suite has 26 tasks, and no
+canonical `eval-result.json` or raw `.eval-results/` export is included.
 
-The integrity check reports this mismatch and the absent result explicitly in
-`evaluation_evidence`. It confirms migration integrity and does not substitute
+The package README also retains its candidate/unsigned wording from before
+the signature was attached. It and the generated evidence are preserved as
+signed source content. Resolve these source disclosures in the playground's
+review/signing workflow; do not edit them in the imported snapshot.
+
+A matching benchmark version label and a new signature do not establish that
+the current 26-case suite was evaluated. The retained evidence does not
+independently demonstrate fresh 0.2.4 performance or completion of release
+approval.
+
+The integrity check records the benchmark's declared version and the absent
+canonical result in `evaluation_evidence`. Its `benchmark_matches_release`
+field compares version labels only. It confirms migration integrity and does not substitute
 for the NVCARPS evaluation/merge decision. Do not restore raw results from an
 older release or relabel historical scores as a new run. Obtain release-matched
 evidence or an explicit acceptance decision from NVCARPS before publication.

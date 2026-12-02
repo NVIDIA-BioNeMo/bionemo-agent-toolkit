@@ -2,7 +2,7 @@
 
 > ⚠️ **PASS WITH WARNINGS**
 > Best-agent average lift is between 0 and less than +5 points.
-> Tested Date not recorded · v0.2.1 · Claude Code, Codex · 28 tasks × 1 attempt · Self-assessed
+> Tested Date not recorded · v0.2.4 · Claude Code, Codex · 28 tasks × 1 attempt · Self-assessed
 
 ## Does it help?
 
@@ -18,7 +18,7 @@ Yes. Average lift is +4.7 points on Codex (best agent) and +3.5 points on Claude
 | **Overall score** | **81.9** | **98.4** |
 | **Average lift** | **+3.5** | **+4.7** |
 
-Score: with the plugin installed. Lift: change from the same tasks run without it. Efficiency lift compares token use only; Discoverability has no comparable baseline. ✅ 50 or above · ⚠️ 40 to 49 · ❌ below 40.
+Score: with the plugin installed. Lift: change from the same tasks run without it. Efficiency parentheses show token-use change; Discoverability has no comparable baseline. ✅ 50 or above · ⚠️ 40 to 49 · ❌ below 40.
 
 ## Publication checks
 
@@ -43,7 +43,7 @@ Score: with the plugin installed. Lift: change from the same tasks run without i
 
 ## How this was scored
 
-Scores use the supplied per-agent dimension assessments. Security findings remain blocking. Baseline comparisons use matching tasks, agents, models and attempts. Average lift follows the saved assessment's comparable Security, Correctness and Efficiency score changes. The token-use percentages shown in the table are separate from score lift: positive values mean fewer input plus output tokens; negative values mean more.
+Scores use the supplied per-agent dimension assessments. Baseline comparisons use matching tasks, agents, models and attempts. Average lift follows the saved assessment's comparable Security, Correctness and Efficiency score changes. The token-use percentages shown in the table are separate from score lift: positive values mean fewer input plus output tokens; negative values mean more.
 
 ## Provenance
 

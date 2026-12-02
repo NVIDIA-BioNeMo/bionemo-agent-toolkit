@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "name": "nvidia-bionemo",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "path": "verified-plugins/nvidia-bionemo",
   "source_repository": "https://gitlab-master.nvidia.com/ai_tools/verified-plugins-playground",
   "source_merge_request": 9,
-  "source_commit": "c4bb9e44ca989a04a20748c418630f135843abcd",
+  "source_commit": "e9587ab4397f00ce4a7eabb2194514678a24eb86",
   "source_path": "plugins/nvidia-bionemo",
-  "file_count": 600,
-  "signed_resource_count": 594,
-  "inventory_sha256": "eeb6a1300efa3f0bcd2b11df504a5814fa73f4853c468cc07d7cae6a11cbe81b",
+  "file_count": 602,
+  "signed_resource_count": 596,
+  "inventory_sha256": "dad2b1f8342013dd22653be8dadef0afe8a1026c6ce582b4fa9a4eeaa1315534",
   "inventory_method": "sha256 of UTF-8 JSON with sorted keys, compact separators; relative paths map to sha256, bytes and owner executable flag",
-  "signature_file_sha256": "fc9e7ffec3f3fddcb4a32f741a60a52e9f6fa45a2e72c9e802721878df4d9704",
+  "signature_file_sha256": "57175abd075cf5a0010490f479a5ce5d523583472197e4c6a65a887923f41b74",
   "import_policy": "Exact signed source snapshot; package files and generated evidence are not edited during migration. Import integrity is separate from evaluation and release approval.",
   "evaluation_evidence": {
-    "benchmark_version": "0.2.1",
-    "benchmark_matches_release": false,
+    "benchmark_version": "0.2.4",
+    "benchmark_matches_release": true,
     "canonical_result_files": []
   }
 }

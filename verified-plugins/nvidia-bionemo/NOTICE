@@ -9,6 +9,11 @@ except for explicit skill or vendor declarations identified below.
 Full root texts: LICENSE-APACHE-2.0 and LICENSE-CC-BY-4.0.
 The aggregate SPDX expression does not relicense separately declared material.
 
+NVIDIA LISTING ICON
+
+assets/nvidia.png is copied without modification from NVIDIA/skills:
+https://github.com/NVIDIA/skills/blob/63ffe3ca096483d630e3e524cd2b47bfcf0ddb66/plugins/nvidia-skills/assets/nvidia.png
+
 Apache-2.0 skill/documentation exceptions (including their SKILL.md files):
   - skills/codonfm-embed/
   - skills/complexa-binder-design/

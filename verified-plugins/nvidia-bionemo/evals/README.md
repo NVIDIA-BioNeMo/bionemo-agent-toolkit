@@ -1,6 +1,7 @@
 # BioNeMo plugin evaluation suite
 
-This 0.2.3 release candidate has 43 skills and 26 representative offline cases.
+This 0.2.4 release candidate has 43 skills and 26 representative offline cases.
+The case definitions and fixtures are unchanged from the 0.2.3 candidate.
 Codex and Claude each run plugin and baseline variants: 104 planned attempts.
 The local RFD4 and Studio cases were removed with those components; the separate
 RFD4 NIM client remains bundled. Results must be generated for these exact bytes.
