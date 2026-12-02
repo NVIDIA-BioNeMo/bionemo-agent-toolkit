@@ -4,7 +4,7 @@
 """Check that the imported release still matches its reviewed snapshot.
 
 This checks bytes, executable modes, package identity and the signed resource
-inventory. It does not replace NVCARPS signer trust, evaluation or OSRB review.
+inventory. It does not replace NVIDIA Skills signer trust, evaluation or OSRB review.
 """
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 schema_version: 1
 
-# The shared Astra sandbox uses a fixed agent image and does not launch the
+# The shared evaluation sandbox uses a fixed agent image and does not launch the
 # native task's GPU NIM image. Use the hosted execution dataset for CI.
 # The native local-GPU task is retained under harbor/; see README.md to run it
 # in a runtime configured for that image and GPU.

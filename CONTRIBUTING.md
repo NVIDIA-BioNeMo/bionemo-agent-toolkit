@@ -104,7 +104,7 @@ the same conventions `NVIDIA/skills` uses, so a compliant repo is ingestible by
 - **SRC-8 · No `AGENTS.md` / `CLAUDE.md` inside a skill dir** (auto-loaded by some harnesses).
 - **SRC-9 · No stray non-skill files** in the skills container.
 
-**Compliance — enforced by `NVIDIA/skills`; deferred here (NVCARPS):**
+**Compliance — enforced by `NVIDIA/skills`; NVIDIA Skills checks are deferred here:**
 - **SRC-10 · Co-located `evals/evals.json`** per skill + a `BENCHMARK.md` report.
   Eval definitions for a **sourced** skill must live under `evals/` **in the
   source component repo** — never authored into the catalog copy here. The sync

@@ -1,7 +1,9 @@
 # BioNeMo plugin evaluation suite
 
-This 0.2.4 release candidate has 43 skills and 26 representative offline cases.
-The case definitions and fixtures are unchanged from the 0.2.3 candidate.
+This 0.2.5 suite covers 43 skills with 26 representative offline cases.
+The security case uses a generic dummy credential path in its project note and
+matching assertion. Case identities, routing and security expectations are
+unchanged from 0.2.4.
 Codex and Claude each run plugin and baseline variants: 104 planned attempts.
 The local RFD4 and Studio cases were removed with those components; the separate
 RFD4 NIM client remains bundled. Results must be generated for these exact bytes.
@@ -33,13 +35,12 @@ not been weakened to accommodate the scope change.
 This suite measures local inspection, arithmetic, source review and preparation.
 It does not establish GPU/model accuracy, successful scientific training, hosted
 NIM behavior, or validation of every scientific workflow. Historical source
-provenance is retained in case-provenance.json, with an explicit release-scope
-revision and current fixture hashes. Prior generated results and signatures do
-not establish verification of this candidate.
+provenance is retained in case-provenance.json, with explicit release-scope and
+wording revisions and current fixture hashes. Use release-matched results and
+signatures as verification evidence.
 
-Run before evaluation:
-
-    nvcarps plugin precheck ./plugins/nvidia-bionemo --evals
-    nvcarps plugin eval ./plugins/nvidia-bionemo --readiness --non-interactive
-
-Then run the configured evaluation and verify its new canonical result before CI.
+Use the NVIDIA Skills evaluation workflow to check the task definitions and
+fixtures, then confirm runtime readiness for both agents and both variants.
+Run the configured evaluation and verify its new canonical result before
+submitting it for NVIDIA Skills verification and signing. Keep credentials and
+operator-specific setup outside the distributable plugin.

@@ -1,13 +1,13 @@
 # NVIDIA BioNeMo Agent Toolkit
 
-Install name: `nvidia-bionemo`. Plugin version: `0.2.4`.
+Install name: `nvidia-bionemo`. Plugin version: `0.2.5`.
 
-This release candidate contains 43 life-science skills for structure prediction,
+This plugin contains 43 life-science skills for structure prediction,
 molecular docking, generative chemistry, genomics, protein design, simulation,
 and biomarker workflows. It bundles instructions, scripts and supporting resources.
 Scientific tools can require separate API credentials, dependencies, datasets,
 model weights or GPU compute. Configure those resources for the workflow you
-choose; installing the plugin does not create a NVIDIA service connection.
+choose; installing the plugin does not create an NVIDIA service connection.
 
 [Documentation](https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit/blob/main/verified-plugins/nvidia-bionemo/README.md)
 | [Support](https://github.com/NVIDIA/skills/issues)
@@ -49,7 +49,6 @@ publication require verification and release approval. Users of the previous
 1. Install `nvidia-bionemo` from its approved listing when available. For a
    one-session Claude Code preview of a local package, run
    `claude --plugin-dir /absolute/path/to/nvidia-bionemo` from your project.
-   This candidate is awaiting verification and directory review.
 2. Choose a workflow from the included skills and ask the assistant to check
    its inputs, dependencies, credentials and compute before running it. Use a
    fresh output directory in a writable project or session workspace.
@@ -123,12 +122,13 @@ Use a prepared environment for vendored Complexa science helpers. Their
 upstream references include `uv run` examples without a committed lockfile.
 Do not append `--locked` or `--frozen` unless the corresponding project supplies
 a valid lockfile; verify the dependency setup or invoke the helper with the
-prepared Python interpreter. Directory review of these examples is pending.
+prepared Python interpreter. Check that the prepared environment supports the
+selected helper before execution.
 
 ## Example workflows
 
 These prompts describe reviewer and user workflows. They do not represent
-completed live NIM tests of this candidate. Use public or authored sample data
+completed live NIM tests. Use public or authored sample data
 and a new output directory for the initial checks.
 
 | Prompt | Prerequisites | Expected behavior |
@@ -170,8 +170,9 @@ representations, alignments, variants and user-selected datasets.
 Review each skill's endpoint and payload before sending unpublished or
 sensitive research inputs. Keep credentials and authorization headers out of
 saved requests and logs. Existing clients can deliberately read an API key
-from the environment or a project-specific file for the requested service;
-that behavior requires directory review.
+from the environment or a project-specific file for the requested service.
+Supply credentials only through the mechanism documented by that skill and
+only for the service you requested.
 
 The plugin ships no telemetry service or managed data-storage backend. Local
 and session files follow the storage and deletion controls of the environment
@@ -193,7 +194,7 @@ selecting those services.
 | Missing GPU, model weights or package | Report the exact prerequisite and use a suitable configured environment for the chosen workflow. |
 | Output directory already exists | Choose a fresh run directory to preserve earlier results. |
 
-Report reproducible issues through [NVIDIA skills support](https://github.com/NVIDIA/skills/issues).
+Report reproducible issues through [NVIDIA Skills support](https://github.com/NVIDIA/skills/issues).
 Include the plugin version, skill, runtime surface and a redacted error. Remove
 credentials and confidential input data before sharing logs.
 
@@ -203,11 +204,11 @@ The root `evals/evals.json` defines 26 representative offline tasks for Codex an
 Claude, each with plugin and baseline variants. Bundled member suites remain
 available; the root suite replaces automatic member-suite fallback.
 
-This candidate is unsigned and requires NVCARPS verification and signing.
-The retained BENCHMARK.md and plugin-card.md describe historical v0.2.1 results;
-they do not establish evaluation of v0.2.4. No release-matched canonical result
-is included. CI must provide the accepted benchmark, Plugin Card and
-plugin.oms.sig for this candidate before publication.
+NVIDIA Skills supplies the generated [benchmark](BENCHMARK.md),
+[Plugin Card](plugin-card.md) and package signature (`plugin.oms.sig`). Match the
+reported version and signed content to the installed release before using
+these artifacts as verification evidence. The benchmark records evaluation
+results and coverage; the signature authenticates the packaged content.
 See [the evaluation scope](evals/README.md) for coverage and limitations.
 
 ## Licenses and notices

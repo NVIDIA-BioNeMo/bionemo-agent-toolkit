@@ -35,7 +35,7 @@ jobs:
       - name: Test scan selection and failure handling
         run: python -m unittest discover -s tests -p test_scan_skills.py
       - name: Install pinned SkillSpector
-        # Match the immutable release pinned by NVCARPS SkillEvaluator 1.6.10.
+        # Match the immutable release pinned by NVIDIA Skills SkillEvaluator 1.6.10.
         # Exact baseline fingerprints are tied to this scanner version.
         run: |
           pip install "https://github.com/NVIDIA/SkillSpector/releases/download/v2.13.5/skillspector-2.13.5-py3-none-any.whl#sha256=f79f5ad1d826f6e1fadfcc68ea11d3668895fe729a3a7351beffbf416aae1b76"

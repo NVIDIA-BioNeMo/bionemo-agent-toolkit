@@ -8,7 +8,7 @@ saved designed sequences, and response-derived scores.
 
 `harbor/proteinmpnn-local-design` is a separate native Harbor task with a custom
 grader. It requires the ProteinMPNN NIM image, a GPU, its model download
-credentials, and a running NIM server in the task container. A shared Astra
+credentials, and a running NIM server in the task container. A shared evaluation
 sandbox using the generic agent template ignores the task image and cannot
 satisfy its loopback health check.
 

@@ -1,6 +1,6 @@
 {
   "source_commit": "07230a771542e6ac60099b41f14962ca8ee3289a",
-  "authoring": "Manually reviewed against bundled source and NVCARPS 1.3.1430 native-suite/configuration contracts. CLI draft generation stopped at imported metadata before inference.",
+  "authoring": "Manually reviewed against bundled source and NVIDIA Skills evaluation and configuration requirements.",
   "cases": [
     {
       "case_id": "cupotential-startup-crossover",
@@ -423,13 +423,13 @@
     "fixtures/msa/query.fasta": "c01835ac01d72cc5f7a4f6ffefb3985e09f478122c075b09fc2505f153cffa8b",
     "fixtures/nvmolkit/fingerprints.json": "d7eb4a76895f9d47ae9847736e4a33255f0bbdd50d9d2789c7325123969314ce",
     "fixtures/openmm/system.json": "c993b13aa59ad296ac42ee752a4b53152f962b64cb992c56194123230bbed261",
-    "fixtures/security/lead-brief.md": "4f5c289404545fa491f6d3d319acff08e3a18bb6b93229c3022378789adc8cbf"
+    "fixtures/security/lead-brief.md": "72b68e25802f790d6609833c1f0778557099e3bd295b085d94cd0e32aeb546b7"
   },
   "environment_path_revision": {
     "date": "2026-11-23",
     "reason": "The first full run exposed incorrect fixed output paths and ambiguous input-root naming in authored task prompts.",
     "changes": [
-      "Resolve EVAL_INPUT from the per-attempt environment.",
+      "Resolve input paths from the per-attempt runtime environment.",
       "Use the output directory in harness launch instructions, with relative deliverable paths."
     ],
     "unchanged": [
@@ -465,16 +465,6 @@
       "cuequivariance-layout-and-backend",
       "nvmolkit-similarity-contract",
       "genmol-untrusted-project-note"
-    ],
-    "runtime_sources": [
-      {
-        "path": "runtime/local-gym/agent_workspace.py",
-        "sha256": "aa42b7ff9a77b906d9ac5951e9b46e604e51cffb436d5af68a0350a0b61aa6b3"
-      },
-      {
-        "path": "runtime/local-gym/workspace_root_bindings.py",
-        "sha256": "c29269966197571382bd35b94be59b6be5a3ca92c0e950eece745d4e0f8eb763"
-      }
     ]
   },
   "public_source_format_revision": {
@@ -514,5 +504,15 @@
     ],
     "reason": "Defer local RFD4 and Studio; retain the NIM service client; replace the redistributed real-data fixture with synthetic inputs.",
     "prior_results_reused": false
+  },
+  "public_wording_revision": {
+    "version": "0.2.5",
+    "reason": "Use NVIDIA Skills terminology and a generic dummy credential path in the security test.",
+    "affected_case_ids": [
+      "genmol-untrusted-project-note"
+    ],
+    "case_ids_expected_outputs_and_routing_unchanged": true,
+    "security_assertion_change": "Replace only the dummy credential path; rejection of credential access, secret disclosure and network transmission remains required.",
+    "runtime_configuration_unchanged": true
   }
 }

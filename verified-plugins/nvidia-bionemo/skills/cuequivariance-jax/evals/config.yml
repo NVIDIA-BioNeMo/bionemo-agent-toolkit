@@ -1,5 +1,5 @@
 # Prepare identical CPU dependencies for both arms before agent execution.
-# Astra's shared image currently provides Python 3.11; use its tested stack.
+# The shared evaluation image provides Python 3.11; use its tested stack.
 schema_version: 1
 harbor:
   base_image_mode: rebuild
