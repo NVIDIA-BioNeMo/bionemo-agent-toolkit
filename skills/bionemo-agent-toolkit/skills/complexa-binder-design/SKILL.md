@@ -59,6 +59,15 @@ If you run inside the Proteina-Complexa repo, its bundled `.claude/skills`
 half; this skill adds the automated Stage 1, the independent validation, GO/NO-GO,
 and the manifest.
 
+## Check prerequisites before starting
+
+Run `bash scripts/check_setup.sh` from this skill's directory. The checklist always
+exits with status 0, including when its verdict is **NOT READY**: inspect the printed
+`[FAIL]` items and review warnings against the chosen generation and validation path
+in `references/setup.md`. Resolve missing prerequisites before the affected stage.
+If the required CLI, checkpoints, or refold endpoint is unavailable, report the
+blocker and which stages were not run; never mark an unexecuted validation as passed.
+
 ## Stage 1 — resolve target and hotspots (no GPU)
 
 The user gives a target as a **name**, **sequence**, and/or **structure file**.
