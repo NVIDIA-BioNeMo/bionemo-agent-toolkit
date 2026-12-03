@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
   "name": "nvidia-bionemo",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "path": "verified-plugins/nvidia-bionemo",
   "verification_provider": "NVIDIA Skills",
   "product_repository": "https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit",
-  "source_commit": "6e3cf917fe18d8e6b51e4dcf66bcb89e7e778769",
+  "source_commit": "d3b674056f3af4a0784876bab40fe316fa2d5dfa",
   "source_path": "plugins/nvidia-bionemo",
   "file_count": 602,
   "signed_resource_count": 596,
-  "inventory_sha256": "4a49d7f7caa880727517a9c38fe20ea8f36049ffd6b5aed285fd37717747633c",
+  "inventory_sha256": "0e1572da6696e68f3dfed084798004685c8429a756376c8709fc0bc4ca58c63c",
   "inventory_method": "sha256 of UTF-8 JSON with sorted keys, compact separators; relative paths map to sha256, bytes and owner executable flag",
-  "signature_file_sha256": "13579756717786cf51c099ef1e9bbabba28f1ca76226fa3cd054480dde0ace54",
+  "signature_file_sha256": "957c5aee97b4a6a3c775ba33012ab211dc17a50fdaa4ffa3981b793e93a2bdd1",
   "import_policy": "Exact signed source snapshot; package files and generated evidence are not edited during migration. Import integrity is separate from evaluation and release approval.",
   "evaluation_evidence": {
-    "benchmark_version": "0.2.6",
+    "benchmark_version": "0.2.7",
     "benchmark_matches_release": true,
     "canonical_result_files": []
   }

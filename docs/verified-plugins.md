@@ -2,8 +2,8 @@
 
 `verified-plugins/nvidia-bionemo/` contains the complete release snapshot imported
 through NVIDIA Skills at source commit
-`6e3cf917fe18d8e6b51e4dcf66bcb89e7e778769`. Its identity is
-`nvidia-bionemo`, version `0.2.6`. The provenance and full-tree fingerprint are in
+`d3b674056f3af4a0784876bab40fe316fa2d5dfa`. Its identity is
+`nvidia-bionemo`, version `0.2.7`. The provenance and full-tree fingerprint are in
 [`verified-plugins/nvidia-bionemo.json`](verified-plugins/nvidia-bionemo.json).
 
 The snapshot contains 602 files: 43 bundled skills and their resources, plugin
@@ -11,8 +11,8 @@ manifests, license texts and third-party notices, the Plugin Card, benchmark
 and signature. The signature covers 596 resources. It excludes Studio and its
 MCP server, frontend and runtime, the nine local RFD4 skill bundles, and the
 RFD4 Studio chat skill. The separate `rfd4-proteina-nim` service client remains.
-The 0.2.6 update makes the cuEquivariance evaluation setup's host Python calls
-explicit and binds pip's `--python` value in one argument for static inspection.
+The 0.2.7 update points both cuEquivariance evaluation pip install commands at
+the virtual environment's `bin/python` interpreter for static inspection.
 Dependency versions, the CPU package index, certificate handling and setup
 failure handling are unchanged. The earlier public wording, security fixture,
 Claude and Codex listing metadata, NVIDIA artwork, setup/data-handling
@@ -22,15 +22,15 @@ reports and the new signature, are imported without modification.
 
 ## Evaluation evidence retained by the source
 
-The source's `BENCHMARK.md` labels the report **v0.2.6** and reports
+The source's `BENCHMARK.md` labels the report **v0.2.7** and reports
 **PASS WITH WARNINGS**, with 28 tasks. Its score table is unchanged from the
 previously imported report. The Plugin Card still identifies the recorded
-evaluation as **v0.2.1**. The 0.2.6 evaluation suite has 26 tasks, and no
+evaluation as **v0.2.1**. The 0.2.7 evaluation suite has 26 tasks, and no
 canonical `eval-result.json` or raw `.eval-results/` export is included.
 
 A matching benchmark version label and a new signature do not establish that
 the current 26-case suite was evaluated. The retained evidence does not
-independently demonstrate fresh 0.2.6 performance or completion of release
+independently demonstrate fresh 0.2.7 performance or completion of release
 approval.
 
 The integrity check records the benchmark's declared version and the absent
