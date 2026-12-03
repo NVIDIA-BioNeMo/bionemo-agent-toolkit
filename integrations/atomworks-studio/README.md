@@ -43,6 +43,13 @@ successful submission.
 
 ## Compute and runtime
 
+Release preparation: the editor and notices below are updated, but the model
+recipe still uses the previous public runtime (including Open Babel). Restoring
+this integration to the reviewed plugin requires a public RFD4 release with
+AtomWorks 3.1/TMol 1 API migration and opt-in ligand dependencies, followed by a
+new runtime lock and CUDA validation without Open Babel. Do not treat this
+editor update as completion of that runtime migration.
+
 Compute is user-managed. The plugin checks a named SSH host, submits immutable
 requests, checks jobs and collects results/logs. It does not provision, start,
 stop or own machines. The `rfd4-studio-chat` skill guides host choice and setup.
@@ -108,14 +115,17 @@ submission path. Legacy compute records are suggestions only, not active selecti
 
 ## Build and package
 
-Frontend source is public AtomWorks Studio v0.0.1, commit
-`4b419ebd327405035c8cf6ccde7f333d0878888e`. The CPU editor uses
-`atomworks-studio==0.0.1`. Narrow build-time adapters change transport, session
+Frontend source is public AtomWorks Studio v0.0.14, commit
+`74d5f6d613ed531cbb136724b949d0c8addfb0c1`. The CPU editor uses
+`atomworks-studio==0.0.14`. Narrow build-time adapters change transport, session
 coordination, storage and inline WASM without editing upstream source. Mol* is the
 renderer; Patinae, PWA installation and optional MP4 encoding are excluded.
 
-With Node 24, pnpm 11.25, Rust and wasm-pack, check out that Studio revision and
-run `pnpm install --frozen-lockfile` and `pnpm --dir packages/web build:core` there.
+With Node 24, pnpm 11, the pinned Rust toolchain and wasm-pack 0.13.1, check out
+that Studio revision and run `pnpm install --frozen-lockfile` there. The integration
+build recompiles the CIF WASM with Cargo.lock and collects full Rust dependency
+licenses, including wasm-bindgen and serde-wasm-bindgen. Provenance records
+the lockfile, WASM, HTML and notice hashes.
 Then, from this integration directory:
 
 ```sh

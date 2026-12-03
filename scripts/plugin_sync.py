@@ -209,6 +209,20 @@ def sync_studio_runtime(write_files: bool) -> list[str]:
     return ['[studio runtime] ' + d for d in differences]
 
 
+ROOT_NOTICES = ("LICENSE", "LICENSE-APACHE-2.0", "LICENSE-CC-BY-4.0", "LICENSE-RFD4-BSD-3-CLAUSE", "NOTICE")
+
+
+def sync_root_notices(write_files: bool) -> list[str]:
+    problems = []
+    for name in ROOT_NOTICES:
+        source, target = REPO / name, AGGREGATE_ROOT / name
+        if write_files:
+            shutil.copy2(source, target)
+        elif not target.is_file() or source.read_bytes() != target.read_bytes():
+            problems.append(f"[root notice] missing or stale {name}")
+    return problems
+
+
 def check() -> int:
     artifact_roots = source_artifact_roots()
     source = discover_source_skills()
@@ -247,6 +261,7 @@ def check() -> int:
             problems.append(f"[freshness] {name}: {d}")
 
     problems.extend(sync_studio_runtime(False))
+    problems.extend(sync_root_notices(False))
 
     if problems:
         print("Aggregate sync check FAILED:\n")
@@ -306,6 +321,7 @@ def write() -> int:
             print(f"  - removed orphan aggregate skill: {p.name}")
 
     sync_studio_runtime(True)
+    sync_root_notices(True)
 
     print(f"Rebuilt {rebuilt} skill(s) in the aggregate; removed {removed} orphan(s).")
 
