@@ -89,6 +89,13 @@ class StudioDistributionTests(unittest.TestCase):
             self.assertIn((ROOT / "LICENSE-CC-BY-4.0").read_text(), license_text)
             if (skill / "scripts").is_dir():
                 self.assertIn((ROOT / "LICENSE-RFD4-BSD-3-CLAUSE").read_text(), license_text)
+            notice = (skill / "NOTICE").read_text()
+            self.assertIn(skill.name, notice)
+            self.assertIn("NOTICE AND DISCLAIMER", notice)
+            self.assertIn("BSD-3-Clause", notice)
+            self.assertIn("CC-BY-4.0", notice)
+            generated_notice = ROOT / "skills/bionemo-agent-toolkit/skills" / skill.name / "NOTICE"
+            self.assertEqual(generated_notice.read_text(), notice)
             exported = ROOT / "skills/bionemo-agent-toolkit/skills" / skill.name / "LICENSE"
             self.assertEqual(exported.read_text(), license_text)
         for name in ("NOTICE", "LICENSE-RFD4-BSD-3-CLAUSE"):

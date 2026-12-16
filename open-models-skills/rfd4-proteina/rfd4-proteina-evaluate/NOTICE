@@ -1,0 +1,11 @@
+RFD4-Proteina agent skill: rfd4-proteina-evaluate
+
+Source: https://github.com/RosettaCommons/RFD4-Proteina/tree/main/skills/rfd4-proteina-evaluate
+
+Skill text and documentation: CC-BY-4.0 (LICENSE).
+Source code and helper scripts: BSD-3-Clause (LICENSE).
+Copyright (c) 2026, Institute for Protein Design, University of Washington.
+Preserve any more specific attribution or license notices in individual files.
+The complete license copies are intentional: each skill can be distributed independently.
+
+NOTICE AND DISCLAIMER: This software automatically retrieves, accesses or interacts with external materials. Those retrieved materials are not distributed with this software and are governed solely by separate terms, conditions and licenses. You are solely responsible for finding, reviewing and complying with all applicable terms, conditions, and licenses, and for verifying the security, integrity and suitability of any retrieved materials for your specific use case. This software is provided "AS IS", without warranty of any kind. The author makes no representations or warranties regarding any retrieved materials, and assumes no liability for any losses, damages, liabilities or legal consequences from your use or inability to use this software or any retrieved materials. Use this software and the retrieved materials at your own risk.
