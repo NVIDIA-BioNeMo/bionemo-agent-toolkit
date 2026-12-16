@@ -15,12 +15,14 @@ p.add_argument('--output',type=Path,required=True)
 a=p.parse_args()
 repo=Path(__file__).resolve().parents[1]
 if a.output.exists():p.error('Output exists; choose a new directory to preserve local work')
+recipe=json.loads((repo/'integrations/atomworks-studio/scripts/runtime_recipe.json').read_text())
+if recipe.get('distribution_scope') == 'internal_testing':
+    p.error('The Studio profile uses private source for internal testing; public staging is disabled')
 subprocess.run([__import__('sys').executable,str(repo/'scripts/plugin_sync.py'),'--check'],check=True)
 source=repo/'skills/bionemo-agent-toolkit'
 shutil.copytree(source,a.output,ignore=shutil.ignore_patterns('__pycache__','*.pyc','.venv','node_modules'))
 for name in ('LICENSE','LICENSE-APACHE-2.0','LICENSE-CC-BY-4.0','NOTICE'):
     shutil.copy2(repo/name,a.output/name)
-recipe=json.loads((repo/'integrations/atomworks-studio/scripts/runtime_recipe.json').read_text())
 bundles={}
 for skill in sorted((repo/'open-models-skills/rfd4-proteina').iterdir()):
     if not skill.is_dir() or not (skill/'SKILL.md').is_file():continue

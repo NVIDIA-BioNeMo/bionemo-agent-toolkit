@@ -46,7 +46,7 @@ def stage(root, recipe, *, run=subprocess.run):
         raise ValueError('Model checkout cannot be a symbolic link')
     if model.exists():
         if not model.is_dir():raise ValueError('Model checkout path is occupied')
-        verify_source(model,revision,recipe.get('generated_source_hashes'))
+        verify_source(model,revision,recipe.get('generated_source_hashes'),recipe.get('inert_source_links'))
         actual=run(['git','-C',str(model),'rev-parse','HEAD'],check=True,capture_output=True,text=True).stdout.strip()
         if actual!=revision:raise ValueError('Existing checkout revision differs; preserve it and review a separate runtime root')
         return model
@@ -71,7 +71,7 @@ def stage(root, recipe, *, run=subprocess.run):
         git('checkout','--detach',revision)
         if git('rev-parse','HEAD').stdout.strip()!=revision:
             raise ValueError('Fetched source revision differs from review')
-        verify_source(temp,revision,recipe.get('generated_source_hashes'))
+        verify_source(temp,revision,recipe.get('generated_source_hashes'),recipe.get('inert_source_links'))
         if model.exists() or model.is_symlink():
             raise ValueError('Model path appeared during staging; no replacement allowed')
         publish(temp,model)

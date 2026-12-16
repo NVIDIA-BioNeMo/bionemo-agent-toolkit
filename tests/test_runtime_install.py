@@ -47,7 +47,7 @@ class LockedInstallTests(unittest.TestCase):
  def fake_run(self,args,**kwargs):
   self.commands.append((args,kwargs))
   if 'import platform; print(platform.python_version())' in args:return Mock(stdout='3.12.10\n')
-  if len(args)>2 and args[1]=='-c':return Mock(stdout=json.dumps({'torch':'2.14.1+cu132','tmol':'0.1.64','tmol-ops-cu13':'0.1.64'}))
+  if len(args)>2 and args[1]=='-c':return Mock(stdout=json.dumps({'torch':'2.14.1+cu132','tmol':'1.1.0','tmol-ops-cu13':'1.1.0'}))
   return Mock(stdout='')
  def test_lock_is_enforced_and_native_tmol_uses_only_hashed_wheels(self):
   with patch.object(installer,'bootstrap',return_value=self.root/'uv'):
@@ -59,7 +59,7 @@ class LockedInstallTests(unittest.TestCase):
   self.assertIn('tmol,tmol-ops-cu13',sync[0])
   self.assertFalse(any('tmol-0.1.' in str(a) for a,k in self.commands))
   self.assertTrue(all('--no-config' in a for a,k in self.commands if a[0]==str(self.root/'uv')))
-  self.assertEqual(result['packages']['tmol'],'0.1.64')
+  self.assertEqual(result['packages']['tmol'],'1.1.0')
  def test_wrong_lock_refuses_before_bootstrap(self):
   with patch.object(installer,'bootstrap') as boot:
    with self.assertRaisesRegex(ValueError,'lock checksum'):installer.install(self.root,profile=dict(self.profile,lock_sha256='wrong'),run=self.fake_run)
@@ -111,10 +111,12 @@ class PublicDependencyProfileTests(unittest.TestCase):
   self.assertEqual(hashlib.sha256(installer.LOCK.read_bytes()).hexdigest(),profile['lock_sha256'])
   parsed=dict(re.findall(r'^([\w-]+)(?:\[[^]]+\])?==([^ \\\n;]+)',installer.LOCK.read_text(),re.M))
   self.assertEqual(parsed,profile['packages'])
-  self.assertEqual(parsed['atomworks'],'3.0.4')
-  self.assertEqual(parsed['huggingface-hub'],'1.33.0')
-  self.assertEqual(parsed['cuequivariance'],'0.13.0')
-  self.assertNotIn('bionemo-ir',parsed)
+  self.assertEqual(parsed['atomworks'],'3.1.2')
+  self.assertEqual(parsed['tmol'],'1.1.0')
+  self.assertEqual(parsed['cuequivariance'],'0.14.0')
+  self.assertEqual(parsed['bionemo-ir'],'0.2.2')
+  self.assertNotIn('openbabel',parsed)
+  self.assertNotIn('openbabel-wheel',parsed)
   self.assertNotIn('ipykernel',parsed)
   for name in ('tmol','tmol-ops-cu13'):
    artifact=profile['native_wheel_artifacts'][name]
