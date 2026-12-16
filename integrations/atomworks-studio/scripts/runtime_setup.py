@@ -93,6 +93,9 @@ def install(root, *, profile=PROFILE, run=subprocess.run, download=fetch, pass_f
     root=Path(root).resolve();model=root/'model';tools=root/'bootstrap'
     if hashlib.sha256(LOCK.read_bytes()).hexdigest()!=profile['lock_sha256']:
         raise ValueError('Dependency lock checksum mismatch')
+    forbidden = {'openbabel', 'openbabel-wheel'}
+    if any(name.lower().replace('_', '-') in forbidden for name in profile['packages']):
+        raise ValueError('Open Babel is forbidden in the model runtime profile')
     if profile.get('install_mode') != 'public_wheels':
         raise ValueError('Unsupported runtime installation mode')
     uv=bootstrap(tools,profile['uv'],download)
@@ -119,6 +122,8 @@ def install(root, *, profile=PROFILE, run=subprocess.run, download=fetch, pass_f
     installed=json.loads(run([str(python),'-c',
         'import importlib.metadata,json; print(json.dumps({d.metadata["Name"].lower().replace("_","-"):d.version for d in importlib.metadata.distributions()}))'],
         check=True,capture_output=True,text=True).stdout)
+    if any(name.lower().replace('_', '-') in forbidden for name in installed):
+        raise ValueError('Open Babel is installed in the model runtime; rebuild or synchronize the environment')
     expected=profile['packages']
     mismatches={name:installed.get(name.lower().replace('_','-')) for name,version in expected.items()
                 if installed.get(name.lower().replace('_','-'))!=version}
@@ -165,8 +170,9 @@ def host_preflight(run=subprocess.run):
     if platform.system() != RECIPE['platform'] or platform.machine() != RECIPE['architecture']:
         raise ValueError('Studio runtime requires Linux x86_64')
     libc, version = platform.libc_ver()
-    if libc != 'glibc' or tuple(map(int, version.split('.')[:2])) < (2, 28):
-        raise ValueError('Studio runtime requires glibc 2.28 or newer')
+    minimum = tuple(RECIPE['minimum_glibc'])
+    if libc != 'glibc' or tuple(map(int, version.split('.')[:2])) < minimum:
+        raise ValueError('Studio runtime requires glibc ' + '.'.join(map(str, minimum)) + ' or newer')
     result = run(['nvidia-smi', '--query-gpu=driver_version,memory.total',
                   '--format=csv,noheader,nounits'], check=True, capture_output=True, text=True, timeout=30)
     devices = [line.split(',') for line in result.stdout.splitlines() if line.strip()]
@@ -202,7 +208,7 @@ def setup(root, output_root, *, run=subprocess.run, download=fetch):
     if output_root.is_relative_to(root / 'model') or output_root.is_relative_to(root / 'model-bundle'):
         raise ValueError('Output root must be separate from model source and weights')
     host_preflight(run)
-    if PROFILE['packages'] | {'rfd4-proteina': '0.0.1'} != RECIPE['packages']:
+    if PROFILE['packages'] | {'rfd4-proteina': PROFILE['model_package_version']} != RECIPE['packages']:
         raise ValueError('Installer dependencies differ from Studio readiness recipe')
     if PROFILE['lock_sha256'] != RECIPE['dependency_lock_sha256'] or manifest() != RECIPE['model_bundle']:
         raise ValueError('Installer lock or model bundle differs from Studio readiness recipe')
@@ -223,7 +229,7 @@ def setup(root, output_root, *, run=subprocess.run, download=fetch):
         install(root, run=run, download=download, pass_fds=tuple(locks))
         print('Downloading and verifying public model bundle', flush=True)
         download_bundle(root / 'model-bundle')
-        verify_source(model, RECIPE['model_revision'], RECIPE.get('generated_source_hashes'))
+        verify_source(model, RECIPE['model_revision'], RECIPE.get('generated_source_hashes'), RECIPE.get('inert_source_links'))
         checks = readiness(root, run)
         print('All nine Studio checks passed; running short-monomer smoke test', flush=True)
         evidence = smoke(root, run, tuple(locks))

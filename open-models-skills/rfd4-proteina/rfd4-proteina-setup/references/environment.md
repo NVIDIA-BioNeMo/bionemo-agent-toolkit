@@ -64,3 +64,17 @@ C++ runtime against that revision's installation manual and Makefile. Use its
 maintained launcher when an ABI workaround is required; keep any library-loading
 setting scoped to that command and to libraries supplied by the trusted runtime.
 Do not turn a diagnostic workaround into a persistent shell startup setting.
+
+## Internal runtime qualification
+
+The Studio runtime profile in this checkout targets a pinned private RFD4 source
+revision for internal testing. Its Linux CUDA 13 dependency lock uses released
+AtomWorks 3.1.2 and TMol 1.1.0 wheels with RDKit chemistry and excludes Open Babel.
+It requires CPython 3.12.10, glibc 2.34 or newer and the documented CUDA driver/GPU.
+Use a new runtime root when changing the pinned source. Existing environments
+must be synchronized to the hashed lock; readiness rejects Open Babel even if
+the required package versions otherwise match. Do not initialize the private
+AtomWorks submodule: this runtime uses its pinned released wheel.
+
+The profile is a candidate until Linux installation and GPU sampling pass.
+It does not change the verified public plugin's approved release scope.

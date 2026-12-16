@@ -1,0 +1,42 @@
+# Internal RFD4 main a702eb6b6e4e35b3b5934b28f52b48f5b25112e6
+# Linux x86_64 / CPython 3.12.10 / CUDA 13.2
+atomworks[ml]==3.1.2
+biotite>=2.0.0
+rootutils>=1.0.7,<1.1
+hydra-core>=1.3.0,<1.4
+environs>=11.0.0,<12
+huggingface-hub>=1.0,<2
+safetensors>=0.4,<1
+wandb>=0.15.10,<1
+rich>=13.9.4
+loguru
+jaxtyping>=0.2.17,<1
+beartype>=0.18.0,<1
+torch==2.14.1+cu132
+lightning>=2.6.0
+peft>=0.21.2,<0.22
+einops>=0.8.0,<1
+opt_einsum>=3.4.0,<4
+numpy>=2.1.0
+scipy>=1.13.1
+pandas>=2,<3
+pyyaml>=6.0
+toolz
+fire
+networkx
+anarcii>=2.0.8,<3
+assertpy
+tmol[cu13]==1.1.0
+posebusters
+matplotlib
+scikit-learn
+boto3>=1.34,<2
+apache-tvm-ffi>=0.1.14,<0.2; sys_platform == 'linux'
+nvidia-cutlass-dsl>=4.5.2,<4.6; sys_platform == 'linux'
+cuequivariance-torch>=0.14.0,<0.15; sys_platform == 'linux'
+cuequivariance-ops-torch-cu13>=0.14.0,<0.15; sys_platform == 'linux'
+bionemo-ir>=0.2.2,<0.3; sys_platform == 'linux'
+hatchling>=1.27
+py3dmol>=2.2.1
+pymol-remote>=1.1.0
+cuequivariance==0.14.0

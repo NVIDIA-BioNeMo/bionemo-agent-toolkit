@@ -7,7 +7,7 @@ import shlex
 RECIPE = json.loads(Path(__file__).with_suffix('.json').read_text())
 
 BUNDLE_SOURCE = Path(__file__).with_name('public_model_bundle.py').read_text()
-PROBE = Path(__file__).with_name('source_integrity.py').read_text() + '\nPUBLIC_BUNDLE_SOURCE = ' + repr(BUNDLE_SOURCE) + '\n' + '''import hashlib,importlib.metadata,json,os,platform,subprocess,sys
+PROBE = Path(__file__).with_name('source_integrity.py').read_text() + '\nPUBLIC_BUNDLE_SOURCE = ' + repr(BUNDLE_SOURCE) + '\n' + '''import hashlib,importlib.metadata,importlib.util,json,os,platform,subprocess,sys
 from pathlib import Path
 cfg=json.loads(sys.argv[1]); recipe=json.loads(sys.argv[2]); root=Path(cfg['remote_root'])/'model'
 checks={}; details=[]
@@ -16,7 +16,7 @@ checks['python']=platform.python_version()==recipe['python_version']
 revision=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
 checks['revision']=revision==recipe['model_revision']
 try:
-    checks['source']=verify_source(root,recipe['model_revision'],recipe.get('generated_source_hashes'))
+    checks['source']=verify_source(root,recipe['model_revision'],recipe.get('generated_source_hashes'),recipe.get('inert_source_links'))
 except (ValueError,OSError):
     checks['source']=False
 try:
@@ -24,6 +24,16 @@ try:
 except importlib.metadata.PackageNotFoundError:
     checks['dependencies']=False
     details.append('Required runtime dependency is missing')
+forbidden={'openbabel','openbabel-wheel'}
+contaminated=any((dist.metadata.get('Name') or '').lower().replace('_','-') in forbidden
+                 for dist in importlib.metadata.distributions())
+try:
+    contaminated=contaminated or importlib.util.find_spec('openbabel') is not None
+except (ImportError,ValueError):
+    contaminated=True
+if contaminated:
+    checks['dependencies']=False
+    details.append('Open Babel is forbidden in the model runtime; synchronize the reviewed profile')
 entrypoint=root/'.venv/bin/rfd4-generate'
 checks['entrypoint']=entrypoint.is_file() and os.access(entrypoint,os.X_OK)
 if recipe.get('model_bundle'):
@@ -51,8 +61,11 @@ else:
         checks['weights']=checks['weights'] and valid
         if not valid:details.append('Missing, incomplete or incorrect checkpoint: '+expected['name'])
 try:
-    import torch
-    checks['cuda']=torch.cuda.is_available()
+    if contaminated:
+        checks['cuda']=False
+    else:
+        import torch
+        checks['cuda']=torch.cuda.is_available()
 except (ImportError,OSError):
     checks['cuda']=False
     details.append('PyTorch or its native libraries are unavailable')
