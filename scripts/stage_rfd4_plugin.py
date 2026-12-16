@@ -18,7 +18,7 @@ if a.output.exists():p.error('Output exists; choose a new directory to preserve 
 subprocess.run([__import__('sys').executable,str(repo/'scripts/plugin_sync.py'),'--check'],check=True)
 source=repo/'skills/bionemo-agent-toolkit'
 shutil.copytree(source,a.output,ignore=shutil.ignore_patterns('__pycache__','*.pyc','.venv','node_modules'))
-for name in ('LICENSE','LICENSE-APACHE-2.0','LICENSE-CC-BY-4.0','NOTICE'):
+for name in ('LICENSE','LICENSE-APACHE-2.0','LICENSE-CC-BY-4.0','LICENSE-RFD4-BSD-3-CLAUSE','NOTICE'):
     shutil.copy2(repo/name,a.output/name)
 recipe=json.loads((repo/'integrations/atomworks-studio/scripts/runtime_recipe.json').read_text())
 bundles={}

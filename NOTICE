@@ -48,3 +48,42 @@ Toolkit adaptations update helper and test paths for
 open-models-skills/rfd4-proteina/ and add catalog, dependency, and test
 instructions. The generated plugin payload carries the same adapted
 skill files.
+
+PATHS AND COMPLETE LICENSE TEXTS
+
+The RFD4 exceptions apply to these directories under
+open-models-skills/rfd4-proteina/ and their generated copies under
+skills/bionemo-agent-toolkit/skills/ (skills/ in the staged plugin):
+
+  - rfd4-proteina-annotated-cif/
+  - rfd4-proteina-autoresearch/
+  - rfd4-proteina-campaign/
+  - rfd4-proteina-commitment-curves/
+  - rfd4-proteina-evaluate/
+  - rfd4-proteina-generate/
+  - rfd4-proteina-package/
+  - rfd4-proteina-search/
+  - rfd4-proteina-setup/
+
+Skill text and documentation: CC-BY-4.0. Imported helpers under scripts/
+and tests/test_rosetta_helpers.py, tests/test_campaign_workflows.py and
+tests/test_setup_preflight.py: BSD-3-Clause. Full BSD text, including
+copyright and disclaimer: LICENSE-RFD4-BSD-3-CLAUSE. Each skill's LICENSE
+contains its applicable texts and attribution so standalone exports retain
+these terms. These repeated texts are intentional.
+
+ATOMWORKS STUDIO
+
+integrations/atomworks-studio/assets/ and the generated
+skills/bionemo-agent-toolkit/atomworks-studio/assets/ contain the embedded
+Studio application. Studio code: BSD-3-Clause (STUDIO_LICENSE.md).
+Bundled JavaScript and CIF WebAssembly dependency licenses and attributions:
+studio-upstream.NOTICES.txt. Exact source revision, Rust package inventory,
+lockfile, WASM and distributed artifact hashes: studio-upstream.provenance.json.
+The embedded application uses Mol*; it does not bundle the Patinae renderer.
+Toolkit host adapters and build/runtime tooling retain Apache-2.0.
+
+External model source, weights, tools and services retain their own terms;
+these skill and editor licenses do not relicense them.
+
+NOTICE AND DISCLAIMER: This software automatically retrieves, accesses or interacts with external materials.  Those retrieved materials are not distributed with this software and are governed solely by separate terms, conditions and licenses.  You are solely responsible for finding, reviewing and complying with all applicable terms, conditions, and licenses, and for verifying the security, integrity and suitability of any retrieved materials for your specific use case. This software is provided "AS IS", without warranty of any kind. The author makes no representations or warranties regarding any retrieved materials, and assumes no liability for any losses, damages, liabilities or legal consequences from your use or inability to use this software or any retrieved materials. Use this software and the retrieved materials at your own risk.

@@ -45,7 +45,7 @@ const file={text:async()=> 'data_test\n_atom_site.id 1'};
 {
  const {h,controller}=fixture();let finish;
  h.api=async(route)=>{h.calls.push(route);if(route==='/api/import/inspect')return new Promise(resolve=>{finish=resolve;});throw Error('Unexpected API '+route);};
- const request=token(),work=controller.performOpen(file,1,null,request);
+ const request=token(),work=controller.performOpen(file,1,null,false,request);
  for(let i=0;i<20&&!finish;i++)await Promise.resolve();assert.ok(finish);
  request.expire();finish({preset:null,message:'Choose how to import'});
  assert.equal(await work,false);assert.equal(h.dialogs.length,0);assert.equal(h.opened,0);assert.deepEqual(h.calls,['/api/import/inspect']);
@@ -54,11 +54,11 @@ const file={text:async()=> 'data_test\n_atom_site.id 1'};
  const {h,controller,parent}=fixture();let mode='ambiguous';
  h.api=async(route)=>{h.calls.push(route);if(route==='/api/import/inspect')return mode==='ambiguous'?{preset:null,message:'Choose'}:{preset:'minimal',message:'Preserve'};
  if(route==='/api/sessions')return {session_id:'replacement',structure:{}};throw Error('Unexpected API '+route);};
- const request=token(),work=controller.performOpen(file,1,null,request);
+ const request=token(),work=controller.performOpen(file,1,null,false,request);
  for(let i=0;i<30&&!h.dialogs[0]?.open;i++)await Promise.resolve();assert.equal(h.dialogs[0].open,true);request.expire();
  assert.equal(await work,false);assert.equal(h.dialogs[0].open,false);assert.equal(h.dialogs[0].removed,true);
  assert.equal(h.elements.get('import-settings').parentElement,parent);assert.equal(h.opened,0);assert.equal(h.calls.filter(x=>x==='/api/sessions').length,0);
- mode='automatic';controller.openGeneration=2;assert.equal(await controller.performOpen(file,2,null,token()),true);
+ mode='automatic';controller.openGeneration=2;assert.equal(await controller.performOpen(file,2,null,false,token()),true);
  assert.equal(h.opened,1);assert.equal(h.calls.filter(x=>x==='/api/sessions').length,1);
 }
 console.log('Passed actual upstream-controller delayed-inspection expiry, dialog expiry, and successful subsequent import.');
