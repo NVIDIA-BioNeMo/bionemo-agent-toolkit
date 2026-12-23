@@ -4,7 +4,7 @@ description: Validate coding-sequence CSVs, extract public CodonFM/Encodon embed
 license: Apache-2.0
 metadata:
   author: "NVIDIA BioNeMo <bionemofeedback@nvidia.com>"
-  tags: [biology, codonfm, embeddings]
+  tags: "biology, codonfm, embeddings"
 ---
 
 # Extract public Encodon embeddings
@@ -63,7 +63,14 @@ size overrides. Checkpoint-selection questions can be answered without a CSV.
    `src/data/codon_bert_dataset.py`, `src/data/preprocess/codon_sequence.py`,
    `src/inference/encodon.py`, or `src/utils/pred_writer.py` for the relevant
    behavior. Read ZIP members with `zipfile.ZipFile.namelist()` and `.read()`;
-   source inspection does not need extraction. If a checkout is needed, use a
+   source inspection does not need extraction. For a supplied checkout or archive,
+   derive supported task/process names and output filenames from that artifact;
+   the examples below describe the public implementation, not every revision.
+   Scope absence claims to the files actually inspected. Check the complete ZIP
+   member list before claiming that a file is absent from the archive, and inspect
+   the writer before asserting its output names. Distinguish a proposed aggregation
+   strategy from an implemented task or source-defined formula. If a checkout is
+   needed, use a
    new directory from `tempfile.mkdtemp()` or `mktemp -d`, without deleting or
    overwriting an existing directory. For Decodon support questions, inspect
    runner/config and model/inference modules, cite the inspected files, explain
@@ -88,10 +95,19 @@ size overrides. Checkpoint-selection questions can be answered without a CSV.
 | --- | --- | --- |
 | [validate_inputs.py](scripts/validate_inputs.py) | Read-only CSV validation and per-row verdicts | Required CSV path; optional `--context-length` (default `2048`) |
 
-Run the preflight with Python; `CODONFM_SKILL_DIR` is the directory containing this file:
+Resolve the checker from this activated skill's directory and the CSV from the
+supplied inputs. Invoke the checker with those two **literal absolute paths**;
+no skill-directory environment variable is needed. Replace the two placeholder
+paths below before execution. If either path is unknown, report the missing
+input instead of searching outside the supplied locations.
+
+Do not attach path-variable assignments to this command and then expand those
+variables in its arguments: shell argument expansion happens before such
+assignments take effect. Literal paths avoid that failure entirely.
 
 ```bash
-python "$CODONFM_SKILL_DIR/scripts/validate_inputs.py" "$CODONFM_DATA_PATH" \
+python3 "/absolute/activated/codonfm-embed/scripts/validate_inputs.py" \
+    "/absolute/supplied/sequences.csv" \
     --context-length 2048
 ```
 
@@ -119,16 +135,16 @@ python -m src.runner eval \
     --process_item codon_sequence \
     --dataset_name CodonBertDataset \
     --exp_name embed_extract \
-    --model_name "$CODONFM_MODEL_NAME" \
-    --checkpoint_path "$CODONFM_CHECKPOINT_PATH" \
-    --data_path "$CODONFM_DATA_PATH" \
+    --model_name "${CODONFM_MODEL_NAME:?Set to the matching architecture}" \
+    --checkpoint_path "${CODONFM_CHECKPOINT_PATH:?Set to the checkpoint path}" \
+    --data_path "${CODONFM_DATA_PATH:?Set to the supplied CSV path}" \
     --context_length 2048 \
     --num_nodes 1 \
     --num_gpus 1 \
     --num_workers 0 \
     --val_batch_size 2 \
-    --out_dir "$CODONFM_RUN_DIR" \
-    --predictions_output_dir "$CODONFM_RUN_DIR/predictions"
+    --out_dir "${CODONFM_RUN_DIR:?Set to a fresh output directory}" \
+    --predictions_output_dir "${CODONFM_RUN_DIR:?Set to a fresh output directory}/predictions"
 ```
 
 For a low-cost demonstration, `encodon_80m` matches
