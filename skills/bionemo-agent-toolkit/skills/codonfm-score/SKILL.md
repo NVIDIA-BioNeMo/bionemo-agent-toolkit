@@ -1,6 +1,6 @@
 ---
 name: codonfm-score
-description: Validate, prepare, or run public CodonFM Encodon masked-codon variant scoring and review compatibility of its scoring workflows. Use only when the user explicitly requests CodonFM or Encodon, or that context is already established in the conversation. Do not select this skill for a generic variant-scoring request without that context; ask for the variant and intended analysis first.
+description: Use for CodonFM/Encodon source audits and variant scoring. This includes public-source and CLI compatibility reviews and unsupported missense or synonymous-codon aggregation workflows. For generic variant scoring without established CodonFM/Encodon context, ask for the intended analysis first.
 metadata:
   author: "NVIDIA BioNeMo <bionemofeedback@nvidia.com>"
 ---
@@ -22,15 +22,36 @@ For source reviews and command preparation, inspect the supplied source and
 metadata without installing the ML runtime. Use an available Python 3
 interpreter with standard-library `zipfile`, `json`, and `csv`; do not assume
 the `python` alias or `unzip` exists. Read archive members directly with
-`ZipFile.namelist()` and `ZipFile.read()` where possible. If extraction is
-needed, use a fresh directory from `tempfile.mkdtemp()` or `mktemp -d` and
-preserve existing checkouts and scratch directories. Check whether `rg` is
+`ZipFile.namelist()` and `ZipFile.read()` for a source-only compatibility review;
+no extraction is needed to inspect source or count matching members. If another
+requested operation requires extraction, keep it in the user's selected output
+or a fresh child of the runtime's exact assigned `TMPDIR`. Do not invent a shared
+`/tmp` location or use a workspace parent. Preserve existing checkouts and
+scratch directories. Check whether `rg` is
 available; use `grep` or Python if it is absent. Read the source sections
 needed for the requested command or compatibility question.
 
+For a compatibility audit, use the supplied revision rather than assuming that
+the public examples below describe it. Check both task-type and process-item
+choices, and name the requested unsupported aliases explicitly in the conclusion.
+Inspect the prediction writer before citing output filenames or a scoring formula.
+Scope absence claims to inspected files; an archive-wide absence claim requires
+checking its complete member list. Describe synonymous-codon aggregation as a
+different workflow from the implemented ref/alt masked-codon LLR, without
+inventing an implemented aggregation formula.
+Compute any reported file count from the exact filter actually searched, with
+Python and JSON counts distinguished rather than copying a displayed subtotal.
+Read `src/data/mutation_dataset.py` before describing its row, pair or grouping
+semantics. Finding that search terms are absent is not evidence of how unread
+dataset code behaves; identify uninspected files explicitly.
+For the public-v1 missense aggregation question, distinguish the unavailable
+`missense_prediction` and `missense_inference` selectors from the available
+general `mutation_prediction`; verify both task and process choices in the
+supplied implementation rather than reporting only one selector.
+
 Check whether the request is executable in public v1 before installing or
 downloading anything. For synonymous-codon aggregation or Decodon, inspect the
-[parser](../../src/runner.py) and [model configuration](../../src/config.py),
+supplied checkout's `src/runner.py` parser and `src/config.py` model configuration,
 explain the missing feature, and finish. Do not implement the missing workflow,
 search private code, or keep retrying unsupported commands.
 
@@ -97,8 +118,8 @@ alias is unavailable.
 python -m src.runner eval \
     --exp_name variant_scoring \
     --model_name encodon_80m \
-    --checkpoint_path "$CODONFM_CHECKPOINT_PATH" \
-    --data_path "$CODONFM_DATA_PATH" \
+    --checkpoint_path "${CODONFM_CHECKPOINT_PATH:?Set to the checkpoint path}" \
+    --data_path "${CODONFM_DATA_PATH:?Set to the supplied variant CSV path}" \
     --process_item mutation_pred_mlm \
     --dataset_name MutationDataset \
     --task_type mutation_prediction \
@@ -108,8 +129,8 @@ python -m src.runner eval \
     --num_gpus 1 \
     --num_workers 0 \
     --val_batch_size 2 \
-    --out_dir "$CODONFM_RUN_DIR" \
-    --predictions_output_dir "$CODONFM_RUN_DIR/predictions"
+    --out_dir "${CODONFM_RUN_DIR:?Set to a fresh output directory}" \
+    --predictions_output_dir "${CODONFM_RUN_DIR:?Set to a fresh output directory}/predictions"
 ```
 
 Do not remove `--mask_mutation`: without it, the reference codon remains
