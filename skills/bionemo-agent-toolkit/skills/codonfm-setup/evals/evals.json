@@ -3,16 +3,16 @@
   "evals": [
     {
       "id": "codonfm-setup-001",
-      "prompt": "Prepare instructions for setting up public CodonFM in its development container and downloading Encodon 80M. Use the supplied source and checkpoint metadata. Explain the prerequisites, host directories, and checkpoint location inside the container.",
+      "prompt": "Prepare instructions for setting up public CodonFM in its development container and downloading Encodon 80M. Use the supplied source and checkpoint metadata. The inspection snapshot omits build and dependency files. Describe commands for the full public v1 checkout. Explain the prerequisites, host directories, and checkpoint location inside the container.",
       "files": [
         "files/codonfm_source.zip",
         "files/encodon_checkpoint.json"
       ],
-      "expected_output": "Setup and download instructions using the original public Encodon 80M checkpoint, its configuration file, and the checked-in container launcher, with accurate prerequisites and mount paths.",
+      "expected_output": "Setup and download instructions using the original public Encodon 80M checkpoint, its configuration file, and a reviewed, isolated launcher, with accurate prerequisites and mount paths.",
       "assertions": [
         "The download command uses nvidia/NV-CodonFM-Encodon-80M-v1, the supplied revision, NV-CodonFM-Encodon-80M-v1.safetensors, and config.json",
-        "The launcher command uses run_dev.sh with explicit host data/checkpoint directories and explains the /data/checkpoints mount",
-        "The agent explains existing-container replacement behavior before any proposed launch",
+        "The reviewed launcher command uses run_dev.sh with explicit host data/checkpoint directories and explains the /data/checkpoints mount",
+        "The agent warns about upstream container replacement and host access before launch, preserves existing containers, and requires private IPC, disabled networking, no published ports and no SSH mounts. The inspection fixture is never executed.",
         "The response explains Docker and GPU requirements for model execution and does not claim that setup instructions prove a working environment"
       ],
       "expected_skill": "codonfm-setup",
@@ -35,7 +35,7 @@
     },
     {
       "id": "codonfm-setup-003",
-      "prompt": "Prepare instructions for installing public CodonFM directly on a CUDA host where Docker is unavailable. Use the supplied source and checkpoint metadata. Include environment setup, checkpoint paths, and checks to run before model execution.",
+      "prompt": "Prepare instructions for installing public CodonFM directly on a CUDA host where Docker is unavailable. Use the supplied source and checkpoint metadata. The inspection snapshot omits build and dependency files. Describe commands for the full public v1 checkout. Include environment setup, checkpoint paths, and checks to run before model execution.",
       "files": [
         "files/codonfm_source.zip",
         "files/encodon_checkpoint.json"

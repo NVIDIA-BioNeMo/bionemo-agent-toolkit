@@ -1,0 +1,11 @@
+CodonFM evaluation source snapshot
+
+Source: https://github.com/NVIDIA-BioNeMo/CodonFM
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+License: Apache-2.0; full text: codonfm_source.LICENSE.
+
+This inspection snapshot omits the upstream requirements.txt and Dockerfile.
+The source manifest records the bundled file hashes. The Apache-2.0
+launcher example was adapted to isolate networking and IPC, omit host
+credentials and published ports, and preserve existing containers.
+The Python sources are unmodified. Inspect the launcher without running it.

@@ -1,0 +1,74 @@
+BioNeMo Agent Toolkit
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This project uses the following default licenses, except for separately
+licensed bundled content:
+
+  - Source code (scripts, tests, build tooling) is licensed under the
+    Apache License, Version 2.0. See LICENSE-APACHE-2.0 for the full text,
+    or visit http://www.apache.org/licenses/LICENSE-2.0
+
+  - Skills, documentation, and content files (SKILL.md, workflow definitions,
+    README files) are additionally available under the Creative Commons
+    Attribution 4.0 International License (CC-BY-4.0). See LICENSE-CC-BY-4.0
+    for the full text, or visit https://creativecommons.org/licenses/by/4.0/
+
+  - Imported RFD4-Proteina Rosetta workflow helpers and regression tests
+    retain their upstream BSD-3-Clause declaration. Their skill text and
+    documentation retain CC-BY-4.0.
+
+SPDX-License-Identifier: Apache-2.0 AND CC-BY-4.0 AND BSD-3-Clause
+
+=======================================================================
+ATTRIBUTION REQUIREMENT (CC-BY-4.0)
+=======================================================================
+
+When redistributing or adapting the skills and documentation content
+from this work, the following attribution must be included in a manner
+reasonable to the medium or means used:
+
+  BioNeMo Agent Toolkit
+  Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES.
+  Licensed under CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Source: https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit
+
+=======================================================================
+RFD4-PROTEINA ROSETTA WORKFLOW ATTRIBUTION
+=======================================================================
+
+The nine RFD4-Proteina open-model skills listed in
+open-models-skills/rfd4-proteina/README.md and their regression tests
+were imported from bionemo/rfd4-skill, branch
+omosafi/skills-rosetta, commit c18cff052273bb3dec30ae51e4f3a5793cfe0788.
+Source author: Ohad Mosafi <omosafi@nvidia.com>.
+Source declarations: CC-BY-4.0 for skill text and documentation;
+BSD-3-Clause for source helpers.
+
+Toolkit adaptations update helper and test paths for
+open-models-skills/rfd4-proteina/ and add catalog, dependency, and test
+instructions. The generated plugin payload carries the same adapted
+skill files.
+
+=======================================================================
+BUNDLED SKILL RESOURCES
+=======================================================================
+
+The four CodonFM inspection archives contain Python sources and an
+adapted launcher from https://github.com/NVIDIA-BioNeMo/CodonFM.
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Each archive has an accompanying codonfm_source.LICENSE (Apache-2.0) and
+codonfm_source.NOTICE.txt. The synthetic_te_smoke fixture is NVIDIA-authored
+synthetic data under Apache-2.0. Its generator and provenance accompany it.
+
+The Complexa skills bundle support files from
+https://github.com/NVIDIA-BioNeMo/Proteina-Complexa/tree/6a4ec481bd0aec0b91511958f429c8486685ec44
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+The copies of reference/hardware.md, scripts/preflight.sh and
+scripts/write_manifest.py retain their Apache-2.0 terms. See each skill's
+UPSTREAM.md for the original paths, digests and packaging changes.
+
+The complexa-binder-design skill bundles ipSAE under the MIT License.
+Copyright (c) 2025 Lab of Dr. Roland Dunbrack.
+https://github.com/DunbrackLab/IPSAE/tree/6174cf9e71cb1bd660cc805856a18c4871a6dec3
+The bundled copy adapts a display color. See vendor/ipsae/LICENSE and
+vendor/ipsae/VENDOR.md in that skill for the license and both digests.

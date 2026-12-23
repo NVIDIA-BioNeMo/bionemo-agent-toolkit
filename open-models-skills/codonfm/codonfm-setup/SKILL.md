@@ -14,12 +14,10 @@ public v1 code and public Encodon checkpoints.
 
 1. Determine whether the user wants instructions, a downloaded checkpoint, a
    working model environment, or a combination of these.
-2. For setup instructions or runtime work, inspect the supplied files and
-   configuration directly: the [runner](../../src/runner.py),
-   [model configuration](../../src/config.py), [Dockerfile](../../Dockerfile),
-   [launcher](../../run_dev.sh), and [requirements](../../requirements.txt).
-   Runtime setup requires a checkout; a supplied source archive is sufficient
-   for preparing instructions.
+2. Inspect `src/runner.py`, `src/config.py` and `run_dev.sh` in the supplied
+   source. The offline archive contains an adapted launcher for inspection
+   only. It omits `Dockerfile` and `requirements.txt`. Check those files in a
+   full v1 checkout before runtime setup.
 3. Check the [public-v1 boundaries](#public-v1-boundaries). For an unsupported
    request, inspect `MODEL_ARCHITECTURES` in `src/config.py`, the model modules,
    and any requested script before explaining the boundary and ending that
@@ -84,34 +82,35 @@ If a prerequisite is missing, follow Failure handling below.
 2. Confirm `docker info` succeeds. Docker must have NVIDIA Container Toolkit
    configured for `--gpus all`; host GPU visibility alone does not establish
    container GPU access. Verify access in the launched container below.
-3. Run `bash -n run_dev.sh` before launching it.
-4. Resolve existing absolute host paths for data and checkpoints. Always pass
-   both path flags to the launcher rather than relying on `/data/codonfm`
-   defaults. Create missing project directories only as needed for the request.
-5. Check for an existing container before launch:
+3. **Warn before any launch.** The upstream v1 development launcher can
+   stop and delete an existing container, share the host network and IPC,
+   and expose host SSH credentials even through a read-only mount.
+   Never run it unchanged. Check the reviewed copy with `bash -n run_dev.sh`
+   before launch. A successful syntax check alone cannot establish safety.
+4. Inspect the intended full checkout and build context for secrets. Use
+   a reviewed local copy of `run_dev.sh` that keeps private IPC, disables
+   networking, publishes no ports, and binds only the approved checkout,
+   data and checkpoint directories. Do not mount home, SSH, host account
+   files or daemon sockets. Verify the paths resolve to dedicated project
+   directories. Require approval for the build, mounts and launch.
+5. Check for a name conflict before launch. Preserve a running or stopped
+   container and stop on conflict. Never automatically replace it.
 
 ```bash
 docker ps -a --filter name='^/codon-fm-dev-container$'
 ```
 
-If an exact-name container is running, `run_dev.sh` stops and removes it; tell
-the user before replacement. If it is stopped, the script cannot reuse the
-name, so obtain confirmation before removing it with
-`docker rm codon-fm-dev-container`. If removal is declined, preserve the
-container, skip this launch, and report the name conflict.
-
-The public script uses host networking/IPC and mounts the user's SSH directory
-read-only; disclose this before execution. It has no opt-out flags for these
-settings. If they conflict with the user's constraints, use the direct-host
-path when feasible; otherwise report that container launch remains blocked.
-
 ## Build and launch
 
-Set `CODONFM_REPO_DIR`, `CODONFM_DATA_DIR`, and `CODONFM_CHECKPOINT_DIR` to
-existing absolute paths chosen for the project.
+Use the following command only from a reviewed full checkout with the
+isolated launcher described above. If only the upstream launcher is
+available, skip the launch and offer the direct-host path. Never execute
+the evaluation fixture. The offline shell needs no host networking, shared
+IPC, SSH access or published port. A build or download may require network
+access. Obtain separate approval and stage downloads on the host.
 
 ```bash
-cd "${CODONFM_REPO_DIR:?Set the repository path}"
+cd "${CODONFM_REPO_DIR:?Set the reviewed repository path}" &&
 bash run_dev.sh \
     --data-dir "${CODONFM_DATA_DIR:?Set the host data path}" \
     --checkpoints-dir "${CODONFM_CHECKPOINT_DIR:?Set the host checkpoint path}"
@@ -162,11 +161,11 @@ dependency versions. The [CLI documentation](https://huggingface.co/docs/hugging
 describes installation and supported options. Public ungated downloads do not
 require `hf auth login`.
 
-Set `CODONFM_CHECKPOINT_DIR` to an absolute writable directory in the environment
-running `hf`: the chosen host checkpoint root on the host, or `/data/checkpoints`
-inside the launched container. Host shell variables are not automatically set
-inside the container. Use supplied metadata for exact filenames and revisions;
-keep the weights and `config.json` together.
+Set `CODONFM_CHECKPOINT_DIR` to the approved writable host directory.
+Use the host for an authorized download before launching an offline
+container. The same directory appears as `/data/checkpoints` inside it.
+Use supplied metadata for exact filenames and revisions. Keep the weights
+and `config.json` together.
 
 For the public 1B checkpoint:
 
