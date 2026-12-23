@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+# Modified 2026-11-23: added upstream SPDX annotations; see substantive NVIDIA changes below.
 # Copyright 2026 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");

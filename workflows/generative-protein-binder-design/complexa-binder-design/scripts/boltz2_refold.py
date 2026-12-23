@@ -14,16 +14,16 @@ chains `validate_binders.py` for apo + ipSAE + apo/holo RMSD + gate + rank.
 Reads the API key from $NVIDIA_API_KEY / $NGC_API_KEY (hosted only; local needs none).
 
 Examples
-  NVIDIA_API_KEY=nvapi-... python boltz2_refold.py \
+  python boltz2_refold.py \
       --run-dir outputs/pdl1 --pdbs inference/.../*.pdb \
       --validate scripts/validate_binders.py --hotspots outputs/pdl1/hotspots.json
   python boltz2_refold.py --run-dir outputs/pdl1 --pdbs *.pdb --endpoint local
 """
 from __future__ import annotations
-import argparse, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, json, os, subprocess, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
-from boltz2_endpoint import HOSTED_URL, LOCAL_URL
+from boltz2_endpoint import HOSTED_URL, LOCAL_URL, child_environment, open_request
 THREE_TO_ONE = {
     "ALA":"A","ARG":"R","ASN":"N","ASP":"D","CYS":"C","GLN":"Q","GLU":"E","GLY":"G",
     "HIS":"H","ILE":"I","LEU":"L","LYS":"K","MET":"M","PHE":"F","PRO":"P","SER":"S",
@@ -39,25 +39,16 @@ def chain_seqs(pdb_path: str) -> dict[str, str]:
     return {c: "".join(r) for c, r in chains.items()}
 
 
-def _validate_endpoint(url: str) -> str:
-    """Allow only http(s) Boltz2 endpoints (hosted=https, local NIM=http localhost).
-    Rejects any other scheme so a mis-set URL/env can't redirect the request."""
-    if urllib.parse.urlparse(url).scheme not in ("https", "http"):
-        raise ValueError(f"refusing non-http(s) Boltz2 endpoint: {url!r}")
-    return url
-
-
 def post_with_retry(url: str, body: dict, headers: dict, max_retries: int = 5,
                     base_delay: float = 10.0, timeout: int = 1200) -> dict:
     """POST JSON with exponential backoff on 429 / 5xx / transient network errors.
     Honors a Retry-After header when present."""
-    url = _validate_endpoint(url)
     data = json.dumps(body).encode()
     last = None
     for attempt in range(max_retries + 1):
         try:
             req = urllib.request.Request(url, data=data, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - scheme validated above
+            with open_request(req, timeout=timeout) as r:
                 return json.loads(r.read().decode())
         except urllib.error.HTTPError as e:
             last = e
@@ -101,17 +92,23 @@ def main() -> int:
     ap.add_argument("--run-dir", required=True, type=Path)
     ap.add_argument("--pdbs", nargs="+", required=True, help="Complexa complex PDB(s)")
     ap.add_argument("--endpoint", choices=["hosted", "local"], default="hosted")
-    ap.add_argument("--url", default=None, help="override the Boltz2 URL")
+    ap.add_argument("--url", default=None, help="override the local endpoint only")
     ap.add_argument("--target-chain", default="A")
     ap.add_argument("--binder-chain", default="B")
     ap.add_argument("--throttle", type=float, default=5.0,
                     help="seconds to wait between holo calls (avoid rate limits)")
     ap.add_argument("--max-retries", type=int, default=5)
-    ap.add_argument("--validate", default=None, help="path to validate_binders.py to chain after")
+    ap.add_argument("--validate", choices=["scripts/validate_binders.py"],
+                    help="run only the validator bundled with this skill")
     ap.add_argument("--hotspots", default=None, help="hotspots.json passed to validate_binders.py")
     a = ap.parse_args()
 
-    url = a.url or (HOSTED_URL if a.endpoint == "hosted" else LOCAL_URL)
+    if a.endpoint == "hosted" and a.url is not None:
+        ap.error("--url is only available for unauthenticated local requests")
+    validator = Path(__file__).resolve().with_name("validate_binders.py")
+    if a.validate and (validator.is_symlink() or not validator.is_file()):
+        ap.error("a regular bundled validator is required")
+    url = HOSTED_URL if a.endpoint == "hosted" else (a.url or LOCAL_URL)
     key = None if a.endpoint == "local" else (os.getenv("NVIDIA_API_KEY")
                                               or os.getenv("NGC_API_KEY"))
     if a.endpoint == "hosted" and not key:
@@ -143,13 +140,18 @@ def main() -> int:
     print(f"=== {n_ok} holo refold(s) written ===")
 
     if a.validate and n_ok:
-        cmd = [sys.executable, a.validate, "--run-dir", str(a.run_dir),
+        env = child_environment()
+        if key:
+            env["NVIDIA_API_KEY"] = key
+        elif a.endpoint == "local":
+            env["BOLTZ2_URL"] = url
+        cmd = [sys.executable, str(validator), "--run-dir", str(a.run_dir),
                "--endpoint", a.endpoint, "--target-chain", a.target_chain,
                "--binder-chain", a.binder_chain]
         if a.hotspots:
             cmd += ["--hotspots", a.hotspots]
         print("=== running:", " ".join(cmd), "===", flush=True)
-        return subprocess.run(cmd).returncode
+        return subprocess.run(cmd, env=env).returncode
     return 0
 
 

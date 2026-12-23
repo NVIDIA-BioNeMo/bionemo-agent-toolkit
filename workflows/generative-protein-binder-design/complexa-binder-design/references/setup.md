@@ -14,15 +14,16 @@ CLI on a GPU host. There is **no NIM / HTTP service** involved. Do this once per
 ## 1. Install Proteina-Complexa + download weights
 
 ```bash
-git clone https://github.com/NVIDIA-Digital-Bio/Proteina-Complexa
+git clone --no-checkout https://github.com/NVIDIA-Digital-Bio/Proteina-Complexa
 cd Proteina-Complexa
+git checkout --detach abf53e953640d574ccfd687967513676f6ea7197  # release 1.0.0
 
 # (a) UV env (recommended, no Docker):
 ./env/build_uv_env.sh                # FULL install — required (see note)
 source .venv/bin/activate
 # (b) OR the upstream image:  docker run --gpus all -it proteina-complexa
 
-complexa init            # writes .env (Phase 1) — re-run `complexa init uv|docker` to emit env.sh
+complexa init            # writes approved project settings (Phase 1) — re-run `complexa init uv|docker` to emit env.sh
 complexa download --complexa-all   # model + autoencoder checkpoints from NGC
 export COMPLEXA_REPO=$PWD           # the skill reads this
 ```
@@ -48,11 +49,11 @@ runs the scripts (the Proteina-Complexa `.venv` is convenient):
 ```bash
 # in the Proteina-Complexa venv (uv) or any py>=3.10 env:
 uv pip install numpy biotite pyyaml        # or: pip install numpy biotite pyyaml
-bash scripts/fetch_ipsae.sh              # vendors the MIT ipSAE script into vendor/ipsae/
 ```
 
 > `biotite` + `pyyaml` are required for Stage 1 (structure parsing, crop, target
-> registration). `numpy` for validation scoring. ipSAE is fetched, not bundled.
+> registration). `numpy` for validation scoring. The MIT-licensed ipSAE script is
+> bundled at `vendor/ipsae/ipsae.py`; no download step is needed.
 
 ## 3. AF2 reward — configure it OR bypass it (pick one)
 
@@ -101,10 +102,11 @@ model family than Complexa's reward/evaluate:
   up yourself:
 
   ```bash
-  docker login nvcr.io -u '$oauthtoken' -p "$NGC_API_KEY"      # once
+  set +x  # Keep the key out of shell traces.
+  printf '%s\n' "${NGC_API_KEY:?Export NGC_API_KEY}" | docker login nvcr.io -u '$oauthtoken' --password-stdin
   mkdir -p ~/nimcache_boltz2 && chmod 700 ~/nimcache_boltz2
   docker run -d --name boltz2 --gpus device=0 --shm-size=8g \
-      -e NGC_API_KEY -v ~/nimcache_boltz2:/opt/nim/.cache -p 8000:8000 \
+      -e NGC_API_KEY -v ~/nimcache_boltz2:/opt/nim/.cache -p 127.0.0.1:8000:8000 \
       nvcr.io/nim/mit/boltz2:latest                            # OpenFold3 NIM analogously
   curl -fsS http://localhost:8000/v1/health/ready && echo READY
   export BOLTZ2_URL=http://localhost:8000/biology/mit/boltz2/predict   # validator reads this

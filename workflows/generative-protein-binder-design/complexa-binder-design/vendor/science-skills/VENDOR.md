@@ -17,8 +17,10 @@ repo: resolve a target structure from AFDB and read UniProt features for hotspot
   prediction API (`/api/prediction/<acc>`, which resolves the current model
   version — the legacy `…model_v4.cif` path is stale; models are now v6).
 - `alphafold_database_fetch_and_analyze/scripts/analyze_plddt.py`,
-  `analyze_pae.py` — confidence / domain-boundary analysis. **Unmodified**;
-  pure stdlib (`dependencies = []`), run with `python3` directly.
+  `analyze_pae.py` — confidence / domain-boundary analysis. Executable code unchanged;
+  pure stdlib (`dependencies = []`), run with `python3` directly. SPDX annotations
+  were added on 2026-11-23; their original Google copyright/license notices and
+  executable statements are retained.
 - `uniprot_database/scripts/uniprot_tools.py` — `get`/`search`/`map`/`count`/
   `sparql`/`stream` over UniProtKB; `get <ACC>` returns the full entry incl.
   `features` (Active site / Binding site / Site / Mutagenesis / …) used to seed
@@ -37,7 +39,9 @@ package installed via `uv` inline-script metadata. To run standalone here with
   interface), aliased as `http_client` so the rest of each file is unchanged.
 
 All AFDB / UniProt query logic is otherwise upstream-verbatim. Each modified file
-carries a `# MODIFIED for bionemo-nim-skills` note. `analyze_*.py` are verbatim.
+carries a `# MODIFIED for bionemo-nim-skills` note. On 2026-11-23 all four scripts
+received SPDX copyright/license annotations and an in-file modification notice.
+`analyze_*.py` otherwise retain their original contents.
 
 ## Structural changes
 

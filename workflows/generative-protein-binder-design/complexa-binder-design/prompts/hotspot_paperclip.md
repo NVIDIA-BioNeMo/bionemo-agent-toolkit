@@ -25,11 +25,15 @@ pipe a remote script into a shell, and never install a package from a URL.
 `paperclip` is optional; if it is not already on `PATH`, skip it and use the
 `WebSearch` fallback described below.
 
-Check availability (installs nothing):
-```bash
-command -v paperclip >/dev/null && paperclip config || echo "paperclip absent -> use WebSearch fallback"
-paperclip login   # only if already installed and not yet authenticated
-```
+Before any Paperclip use, check `command -v paperclip`. If absent,
+stop the Paperclip path and use the documented WebSearch fallback.
+If installed, verify authentication with the installed version's documented
+read-only status check. Never display raw configuration, tokens or credentials.
+If the session is valid, skip login. If signed out, ask for permission
+before login and let the user authenticate interactively. Verify status
+again before proceeding. If status is unknown, permission is declined or
+authentication fails, use the fallback. Do not start login automatically.
+Obtain permission before sending query data to either external service.
 
 Core commands:
 
@@ -44,7 +48,7 @@ paperclip cat  /papers/<paper_id>/meta.json    # title, authors, doi for citatio
 `search` returns paper IDs (`PMC*` / `bio_*` / `med_*` / `arx_*`) and a result-set
 id; `map --from <set>` extracts structured answers across the whole set; `grep`/`cat`
 read individual papers' full text. If the `paperclip` CLI is unavailable or not
-signed in (`paperclip login`), fall back to `WebSearch` over the same query shapes
+signed in, fall back to `WebSearch` over the same query shapes
 and cite URLs instead.
 
 ## Inputs you are given

@@ -42,7 +42,6 @@ import sys
 import tempfile
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -59,7 +58,7 @@ GATE = {
     "hotspot_contact_frac": ("min", 0.20),
 }
 
-from boltz2_endpoint import HOSTED_URL, LOCAL_URL
+from boltz2_endpoint import HOSTED_URL, LOCAL_URL, child_environment, open_request
 
 THREE_TO_ONE = {
     "ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C", "GLN": "Q",
@@ -218,7 +217,8 @@ def run_ipsae(ipsae_py: Path, cif_text: str, pae: np.ndarray,
             json.dumps({"pair_chains_iptm": pair_chains_iptm}))
     cmd = [sys.executable, str(ipsae_py), str(workdir / f"pae_{stem}.npz"),
            str(cif_path), str(pae_cutoff), str(dist_cutoff)]
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True, env=child_environment())
     out_txt = workdir / f"{stem}_{pae_cutoff:02d}_{dist_cutoff:02d}.txt"
     if not out_txt.exists():
         raise RuntimeError(f"ipsae.py produced no output: {proc.stdout}\n{proc.stderr}")
@@ -260,14 +260,12 @@ def boltz2_predict_apo(seq: str, url: str, api_key: str | None,
     headers = {"Content-Type": "application/json"}
     if api_key:  # hosted needs Bearer auth; local NIM needs none
         headers["Authorization"] = f"Bearer {api_key}"
-    if urllib.parse.urlparse(url).scheme not in ("https", "http"):
-        raise ValueError(f"refusing non-http(s) Boltz2 endpoint: {url!r}")
     data = json.dumps(body).encode()
     last = None
     for attempt in range(max_retries + 1):
         try:
             req = urllib.request.Request(url, data=data, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=900) as resp:  # nosec B310 - scheme validated above
+            with open_request(req, timeout=900) as resp:
                 return json.loads(resp.read().decode())
         except urllib.error.HTTPError as e:
             last = e
@@ -329,7 +327,7 @@ def main() -> int:
     ipsae_py = skill_root / "vendor" / "ipsae" / "ipsae.py"
     if not ipsae_py.exists():
         print(f"ERROR: ipSAE script not found at {ipsae_py}.\n"
-              f"       Fetch it once: bash {skill_root}/scripts/fetch_ipsae.sh\n"
+              f"       Restore the complete plugin package; ipSAE is bundled.\n"
               f"       (see {skill_root}/vendor/ipsae/README.md for source + license)",
               file=sys.stderr)
         return 2
@@ -350,14 +348,12 @@ def main() -> int:
         hotspot_conditioned = len(hotspots) > 0
 
     url = HOSTED_URL if args.endpoint == "hosted" else LOCAL_URL
-    env_files: list[Path] = []
-    if args.env_file:
-        env_files.append(Path(args.env_file))
-    if os.environ.get("COMPLEXA_SKILL_ENV"):
-        env_files.append(Path(os.environ["COMPLEXA_SKILL_ENV"]))
-    # Fall back to a dotenv file at the skill root (os.extsep + "env" == ".env").
-    env_files.append(skill_root / (os.extsep + "env"))
-    api_key = None if args.endpoint == "local" else load_api_key(env_files)
+    # Only a user-selected file is eligible for fallback, never the checkout.
+    env_files = [Path(args.env_file)] if args.env_file else []
+    # Offline validation and local requests do not need a hosted credential.
+    credential = None
+    if args.endpoint == "hosted" and not args.no_apo:
+        credential = load_api_key(env_files)
 
     apo_dir = args.apo_dir if args.apo_dir is not None else (run_dir / "validation" / "apo")
     apo_dir.mkdir(parents=True, exist_ok=True)
@@ -414,7 +410,7 @@ def main() -> int:
                 rec["apo_status"] = "skipped (--no-apo, no precomputed apo)"
             else:
                 try:
-                    apo = boltz2_predict_apo(binder_seq, url, api_key)
+                    apo = boltz2_predict_apo(binder_seq, url, credential)
                     apo_cif = apo["structures"][0]["structure"]
                     apo_cif_path.write_text(apo_cif)
                     cps = apo.get("complex_plddt_scores") or apo.get("confidence_scores")

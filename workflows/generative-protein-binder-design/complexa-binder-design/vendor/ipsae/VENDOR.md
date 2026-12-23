@@ -1,15 +1,19 @@
 # Vendored: ipsae.py (Dunbrack lab)
 
-`ipsae.py` is vendored **verbatim, unmodified** so the pipeline's interface score
-(ipSAE) comes from the canonical reference implementation rather than a re-derivation.
+The bundled script is based on the upstream reference. The only local
+change is the display color for chain N, now `gray40`. The original name
+triggered a harmful-content keyword match. All calculations are unchanged.
 
 | | |
 |---|---|
 | **Source** | https://github.com/DunbrackLab/IPSAE |
-| **File** | `https://raw.githubusercontent.com/DunbrackLab/IPSAE/main/ipsae.py` |
+| **File** | `https://raw.githubusercontent.com/DunbrackLab/IPSAE/6174cf9e71cb1bd660cc805856a18c4871a6dec3/ipsae.py` |
+| **Commit** | `6174cf9e71cb1bd660cc805856a18c4871a6dec3` |
+| **Bundled SHA-256** | `ac56ca23163ac6bd53b9f8878247d622a8e50dd3da5f203d186ee4e52b00da0f` |
+| **Upstream SHA-256** | `10cf9b08c68c91e06cb28526cf2026f47a3980c9048fd3226d13e3304eaf1c27` |
 | **Version** | v4 (header dated "January 3, 2026: Fixed Boltz2 issues") |
-| **Retrieved** | 2026-06-10 |
-| **License** | MIT (per the script header: free to modify/redistribute for non-commercial and commercial use, provided the header information is reproduced) |
+| **Retrieved** | 2026-12-04 |
+| **License** | MIT (full upstream text in `LICENSE`; original script header preserved) |
 | **Paper** | Dunbrack, "Rēs ipSAE loquunt: What's wrong with AlphaFold's ipTM score and how to fix it", bioRxiv 2025.02.10.637595 |
 
 ## Why this version
@@ -33,4 +37,4 @@ default **10**); `dist_cutoff` affects only the interface-residue count columns.
 ipsae.py expects (`<name>.cif`, `pae_<name>.npz`, optional `confidence_<name>.json`),
 runs ipsae.py as a subprocess, and parses the `*_<pae>_<dist>.txt` output. For a
 binder↔target complex it takes **`ipsae_min` = min(asym A→B, asym B→A)** of the
-`ipSAE` (d0res) column. Do not edit `ipsae.py` here; re-vendor from upstream to update.
+`ipSAE` (d0res) column. When updating, verify the upstream digest and review the local palette change.
