@@ -4,7 +4,7 @@ description: >
   Use Boltz2 NIM for biomolecular structure prediction and binding affinity. Invoke for Boltz2, protein structures, protein-ligand/DNA/RNA complexes, SMILES or CCD ligands, pIC50/IC50 affinity scoring, mmCIF output, hosted NVIDIA API calls, or local Docker deployment.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 ---
 
 # Boltz2 NIM
@@ -47,12 +47,10 @@ image/version and should not be assumed.
 
 For local setup answers, copy the preflight below before `docker login`,
 `docker run`, readiness, and the no-auth local request. Do not invent a cache
-default or drop the `.env` load or `NVIDIA_API_KEY` fallback.
+default. Use only exported variables and preserve the `NVIDIA_API_KEY` fallback.
 
 ```bash
-set -a
-[ -f .env ] && . ./.env
-set +a
+set +x  # Keep credentials out of traces. Use exported variables only.
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
@@ -60,7 +58,7 @@ fi
 : "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY}"
 : "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE}"
 
-echo "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
 mkdir -p "${LOCAL_NIM_CACHE}"
 chmod 755 "${LOCAL_NIM_CACHE}"
@@ -69,7 +67,7 @@ docker run --rm --name boltz2 --gpus all \
   --shm-size=16G \
   -e NGC_API_KEY \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/mit/boltz2:1.6.0
 ```
 
@@ -96,10 +94,10 @@ url = (
 )
 headers = {"Content-Type": "application/json"}
 if HOSTED:
-    api_key = os.getenv("NGC_API_KEY")
-    if not api_key:
-        raise SystemExit("NGC_API_KEY is required for the hosted API")
-    headers["Authorization"] = f"Bearer {api_key}"
+    token = os.environ.get("NGC_API_KEY")
+    if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+        raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
+    headers["Authorization"] = f"Bearer {token}"
 
 payload = {
     "polymers": [{
@@ -113,7 +111,7 @@ payload = {
     "step_scale": 1.638,
     "output_format": "mmcif",
 }
-response = requests.post(url, headers=headers, json=payload, timeout=300)
+response = requests.post(url, headers=headers, allow_redirects=False, json=payload, timeout=300)
 response.raise_for_status()
 result = response.json()
 ```

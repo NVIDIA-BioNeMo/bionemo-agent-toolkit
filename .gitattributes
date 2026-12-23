@@ -4,3 +4,10 @@ skills/bionemo-agent-toolkit/atomworks-studio/assets/studio.html -whitespace lin
 
 # Preserve the signed release snapshot, including upstream whitespace and line endings.
 verified-plugins/nvidia-bionemo/** -text -whitespace
+
+# Preserve the reviewed ipSAE bytes recorded in each VENDOR.md.
+workflows/generative-protein-binder-design/complexa-binder-design/vendor/ipsae/ipsae.py -text whitespace=-blank-at-eol
+skills/bionemo-agent-toolkit/skills/complexa-binder-design/vendor/ipsae/ipsae.py -text whitespace=-blank-at-eol
+
+# Keep the distributed Creative Commons license identical to the root text.
+skills/bionemo-agent-toolkit/LICENSE-CC-BY-4.0 -text whitespace=-blank-at-eof

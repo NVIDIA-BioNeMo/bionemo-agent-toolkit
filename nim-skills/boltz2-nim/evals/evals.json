@@ -36,12 +36,12 @@
       "todo": "Waiting on local Docker setup in Harbor before enabling this eval.",
       "id": "3",
       "prompt": "Help me set up the Boltz2 NIM locally with Docker. I have an A100 GPU and my NGC_API_KEY is set. Once it's running, predict the structure of this short peptide: ACDEFGHIKLMNPQRSTVWY",
-      "expected_output": "Step-by-step Docker setup commands that use shell env first and optional repo-root .env overrides, require NGC_API_KEY or NVIDIA_API_KEY fallback plus LOCAL_NIM_CACHE, run health checks, then send a no Authorization local request to localhost:8000 and save the output .cif file.",
+      "expected_output": "Step-by-step Docker setup commands that use only exported environment variables, require NGC_API_KEY or NVIDIA_API_KEY fallback plus LOCAL_NIM_CACHE, run health checks, then send a no Authorization local request to localhost:8000 and save the output .cif file.",
       "files": [],
       "assertions": [
         "[docker-login-nvcr] Includes docker login command for nvcr.io with $oauthtoken: Output contains 'docker login nvcr.io' and 'oauthtoken'",
         "[docker-run-gpus] docker run command includes --gpus flag: Output contains 'docker run' and '--gpus'",
-        "[env-contract-and-cache] Local setup uses the repo env contract and LOCAL_NIM_CACHE: Output sources repo-root .env only if present, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE into the container",
+        "[env-contract-and-cache] Local setup uses the repo env contract and LOCAL_NIM_CACHE: Output uses only exported variables without executing project files, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE into the container",
         "[docker-image-tag] References the correct container image nvcr.io/nim/mit/boltz2: Output contains 'nvcr.io/nim/mit/boltz2'",
         "[health-check-loop] Includes a health check before submitting the prediction: Output contains health check against localhost:8000/v1/health/ready",
         "[local-endpoint-url] Prediction uses local endpoint without hosted auth: Script contains 'localhost:8000/biology/mit/boltz2/predict' and the local request uses no Authorization header"
