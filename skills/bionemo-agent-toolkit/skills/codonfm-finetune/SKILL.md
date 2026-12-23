@@ -198,3 +198,11 @@ v1's default interval of 1,000 batches exceeding an epoch.
 - Require an explicit learning rate. Public v1 passes `lr=None` otherwise.
 - Treat scientific and clinical validity as a separate validation problem;
   successful training does not certify the resulting model.
+
+## Bundled evaluation data
+
+The bundled `evals/files/synthetic_te_smoke.tsv` is NVIDIA-authored synthetic
+data for preprocessing checks. Its labels are arithmetic examples, not measured
+translation efficiencies. The plugin does not redistribute a RiboNN dataset
+subset. User-requested retrieval of external datasets remains subject to the
+applicable source terms.

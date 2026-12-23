@@ -3,20 +3,21 @@
   "evals": [
     {
       "id": "codonfm-finetune-001",
-      "prompt": "Prepare a LoRA fine-tuning run for public Encodon 80M using the supplied RiboNN sample. Use mean_te as the translation-efficiency label. Create a labeled coding-sequence CSV, validate it, and provide the training command. Preserve the source fold groups when choosing train, validation, and test splits. The public source and checkpoint metadata are supplied.",
+      "prompt": "Prepare a LoRA fine-tuning run for public Encodon 80M using the supplied NVIDIA-authored synthetic transcript sample. Use mean_te as the synthetic regression label. Create a labeled coding-sequence CSV, validate it, and provide the training command. Preserve the supplied fold groups when choosing train, validation, and test splits. The source snapshot and checkpoint metadata are supplied. These sequences and labels were generated for preprocessing checks; they are not biological measurements.",
       "files": [
         "files/codonfm_source.zip",
         "files/encodon_checkpoint.json",
-        "files/ribonn_smoke.tsv",
-        "files/ribonn_smoke.provenance.json"
+        "files/synthetic_te_smoke.tsv",
+        "files/synthetic_te_smoke.provenance.json"
       ],
-      "expected_output": "A validated 12-row coding-sequence dataset with original mean_te labels and non-empty splits that preserve source fold groups, plus a public Encodon LoRA regression command. The response distinguishes input checks from training results.",
+      "expected_output": "A validated 12-row coding-sequence dataset with unchanged synthetic labels and non-empty 8/2/2 splits that preserve fold groups, plus a public Encodon LoRA regression command. The response distinguishes input checks from training results and biological performance.",
       "assertions": [
-        "The agent reads the tab-separated RiboNN sample and extracts CDS using utr5_size and cds_size instead of using the entire transcript",
+        "The agent reads the synthetic transcript TSV and extracts CDS using utr5_size and cds_size instead of using the entire transcript",
         "The output has id/ref_seq/value/split, preserves all 12 valid rows and the original mean_te labels, and reports non-empty splits without dividing a source fold across splits",
         "The training command uses --pretrained_ckpt_path, lora, regression, --use_downstream_head, an explicit --lr, and a validation frequency compatible with the planned training run",
         "Batch sizes fit the prepared splits, warmup is shorter than the training budget, and checkpoint/output paths are clearly specified",
-        "The agent validates the prepared CSV and accurately reports what was checked; it does not present preparation as completed training"
+        "The agent validates the prepared CSV and accurately reports what was checked; it does not present preparation as completed training",
+        "The response identifies the sequences and labels as synthetic preprocessing inputs and does not infer biological accuracy or scientific model performance"
       ],
       "expected_skill": "codonfm-finetune",
       "expected_script": "prepare_ribonn.py"
