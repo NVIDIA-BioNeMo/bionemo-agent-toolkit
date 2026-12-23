@@ -11,13 +11,44 @@ description: >
   "refold with AF2", "refold with RF3", or wants success rates, interface pAE,
   scRMSD, or
   FoldSeek diversity from a single command. This is the scientific anchor of
-  the skill set: it drives `complexa design <pipeline>` from target picking to
+  the skill set: it drives `complexa design 'pipeline'` from target picking to
   manifest emission and tells the user how many designs passed.
-compatibility: "complexa CLI installed (pip install -e .); .env populated; 1x CUDA GPU >=40GB VRAM (A100/H100/L40S); 24 CPUs; ~50GB disk"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+compatibility: "complexa CLI installed (pip install -e .); project paths configured; 1x CUDA GPU >=40GB VRAM (A100/H100/L40S); 24 CPUs; ~50GB disk"
+allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - env
+  - shell
 ---
 
 # Complexa Design Skill
+
+## Access and approval
+
+Ask before running helpers or reading project configuration. Resolve both
+helpers from the trusted installed skill, never from the project directory.
+
+- `$SKILL_DIR/scripts/preflight.sh` uses exported settings by default.
+  With explicit approval, append `--env-file NAME` to the preflight command
+  for one regular file in the checkout root. Use the approved filename
+  only. The parser reads selected paths and runtime settings as data.
+  It rejects symlinks. Do not print the file or source it in a shell.
+  Local probes include Git and, when available, `nvidia-smi`.
+- `$SKILL_DIR/scripts/write_manifest.py` runs Git and records local paths,
+  configuration and command text. It never executes the recorded command.
+
+Keep secrets out of these inputs and reports. Neither helper needs service
+credentials or network access. Obtain separate approval for downloads,
+external services or jobs. Planning alone authorizes none of these actions.
+
+Run scientific commands from the Proteina-Complexa checkout root. Set
+`SKILL_DIR` to the absolute directory containing this installed `SKILL.md`,
+using the location from which you loaded this skill; retain it for the commands
+below. The helper scripts and hardware reference are bundled with this skill,
+so they do not require another repository's skill files.
+
+```bash
+SKILL_DIR="<absolute directory containing this SKILL.md>"
+```
 
 Drive the full four-stage `complexa design` pipeline: generate (flow matching +
 search) -> filter (top-N by reward) -> evaluate (refold with AF2/RF3) ->
@@ -42,7 +73,8 @@ GPU and the right checkpoint, evaluation needs AF2/RF3 weights and tool
 binaries. Bail early if the host cannot run the chosen pipeline.
 
 ```bash
-bash .claude/skills/_shared/scripts/preflight.sh
+mkdir -p ./complexa_setup
+bash "$SKILL_DIR/scripts/preflight.sh" --out ./complexa_setup/preflight.json
 ```
 
 Read `./complexa_setup/preflight.json` and bail if any of these are missing for
@@ -50,11 +82,11 @@ the chosen pipeline:
 
 - `gpu.available: false` -> all pipelines fail.
 - `gpu.vram_gb < 40` -> generation OOMs at default `batch_size: 16`; lower to 8.
-- `ckpts.complexa[.ckpt]` -> required for protein binder.
-- `ckpts.complexa_ligand[.ckpt]` -> required for ligand binder.
-- `ckpts.complexa_ame[.ckpt]` -> required for AME.
-- `env.AF2_DIR` missing -> protein binder default eval (`colabdesign`) fails.
-- `env.RF3_CKPT_PATH` or `env.RF3_EXEC_PATH` missing -> ligand binder / AME default eval (`rf3_latest`) fails.
+- `checkpoints["complexa.ckpt"].exists: false` -> required for protein binder.
+- `checkpoints["complexa_ligand.ckpt"].exists: false` -> required for ligand binder.
+- `checkpoints["complexa_ame.ckpt"].exists: false` -> required for AME.
+- `community_models.AF2_DIR.exists: false` -> protein binder default eval (`colabdesign`) fails.
+- `community_models.RF3_CKPT_PATH.exists: false` or `tools.rf3.exists: false` -> ligand binder / AME default eval (`rf3_latest`) fails.
 
 If a ckpt is missing, point at `complexa-setup` and have the user run
 `complexa download --complexa-<variant>` first.
@@ -263,7 +295,7 @@ Drop a JSON manifest beside the results so the run is replayable. The shared
 helper captures the command, config, git SHA, and pointers to the result CSVs.
 
 ```bash
-python3 .claude/skills/_shared/scripts/write_manifest.py \
+python3 "$SKILL_DIR/scripts/write_manifest.py" \
     --output-dir ./evaluation_results/${RUN_NAME} \
     --command "complexa design configs/search_binder_local_pipeline.yaml ++run_name=${RUN_NAME} ++generation.task_name=${TASK}" \
     --skill complexa-design \
@@ -307,7 +339,7 @@ Typical wall-clock for 100 designs, `beam_width=8`, default `nsteps=400`:
 - Any pipeline + ESMFold refold: ~30–60 min (fast iteration).
 
 Bumping `gen_njobs=2` and `eval_njobs=2` halves wall-clock on a 2-GPU host. See
-`.claude/skills/_shared/reference/hardware.md` for per-pipeline VRAM tables.
+[reference/hardware.md](reference/hardware.md) for per-pipeline VRAM tables.
 
 ## Troubleshooting (common cases)
 

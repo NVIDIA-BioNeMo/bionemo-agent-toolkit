@@ -48,3 +48,27 @@ Toolkit adaptations update helper and test paths for
 open-models-skills/rfd4-proteina/ and add catalog, dependency, and test
 instructions. The generated plugin payload carries the same adapted
 skill files.
+
+=======================================================================
+BUNDLED SKILL RESOURCES
+=======================================================================
+
+The four CodonFM inspection archives contain Python sources and an
+adapted launcher from https://github.com/NVIDIA-BioNeMo/CodonFM.
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Each archive has an accompanying codonfm_source.LICENSE (Apache-2.0) and
+codonfm_source.NOTICE.txt. The synthetic_te_smoke fixture is NVIDIA-authored
+synthetic data under Apache-2.0. Its generator and provenance accompany it.
+
+The Complexa skills bundle support files from
+https://github.com/NVIDIA-BioNeMo/Proteina-Complexa/tree/6a4ec481bd0aec0b91511958f429c8486685ec44
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+The copies of reference/hardware.md, scripts/preflight.sh and
+scripts/write_manifest.py retain their Apache-2.0 terms. See each skill's
+UPSTREAM.md for the original paths, digests and packaging changes.
+
+The complexa-binder-design skill bundles ipSAE under the MIT License.
+Copyright (c) 2025 Lab of Dr. Roland Dunbrack.
+https://github.com/DunbrackLab/IPSAE/tree/6174cf9e71cb1bd660cc805856a18c4871a6dec3
+The bundled copy adapts a display color. See vendor/ipsae/LICENSE and
+vendor/ipsae/VENDOR.md in that skill for the license and both digests.

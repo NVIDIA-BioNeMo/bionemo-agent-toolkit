@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# Upstream: NVIDIA-BioNeMo/Proteina-Complexa@6a4ec481bd0aec0b91511958f429c8486685ec44
+# Source: .claude/skills/_shared/scripts/write_manifest.py
 """write_manifest.py — emit run_manifest.json for a Proteina-Complexa run.
 
 This is the R8/R9 replayable-artifact emitter shared by all `complexa-*` skills.
@@ -7,7 +11,7 @@ It captures:
   * Timestamp (UTC, ISO-8601)
   * The skill that produced the run, and the resolved `complexa …` command
   * The Hydra-resolved config (copied inline from <output_dir>/.hydra/config.yaml)
-  * Git SHA of the repo (resolved by walking up from this file to pyproject.toml)
+  * Git SHA of the scientific checkout (walk up from cwd to pyproject.toml)
   * Per-checkpoint SHA-256 over the first 4096 bytes + size  (4K truncation is
     intentional — model files are multi-GB and full hashes are slow; the first
     4K still detects accidental re-downloads or path mix-ups)
@@ -171,7 +175,7 @@ def collect_csv_pointers(output_dir: Path, cap: int = MAX_CSV_POINTERS) -> list[
 def main() -> int:
     args = parse_args()
     output_dir = Path(args.output_dir).resolve()
-    repo_root = find_repo_root(Path(__file__).resolve())
+    repo_root = find_repo_root(Path.cwd())
 
     config_text, config_path = read_hydra_config(output_dir)
     ckpt_fields = scan_ckpt_keys(config_text) if config_text else {}

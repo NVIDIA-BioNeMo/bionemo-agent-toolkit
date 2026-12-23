@@ -1,21 +1,32 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# Upstream: NVIDIA-BioNeMo/Proteina-Complexa@6a4ec481bd0aec0b91511958f429c8486685ec44
+# Source: .claude/skills/_shared/scripts/preflight.sh
 # preflight.sh — Probe local system for Proteina-Complexa readiness; emit JSON.
 #
 # Probes GPU (name/VRAM/count/driver/CUDA), disk free in $CKPT_PATH, the six
 # canonical Complexa ckpts, the six tool binaries (foldseek/mmseqs/dssp/hbplus/
-# sc/rf3), .env loadability + required-var presence, community model paths
+# sc/rf3), optional project settings and required variable presence, community model paths
 # (AF2_DIR/ESM_DIR/RF3_CKPT_PATH), and git SHA. Every probe degrades to
 # {available:false} / {exists:false} rather than failing.
 #
-# Usage: bash preflight.sh [--quiet] [--out PATH] [--help]
+# Usage: bash preflight.sh [--quiet] [--env-file NAME] [--out PATH] [--help]
 set -euo pipefail
 
-QUIET=0; OUT="./preflight.json"
+command -v python3 >/dev/null 2>&1 || { echo "python3 is required" >&2; exit 2; }
+
+QUIET=0; OUT="./preflight.json"; ENV_FILE=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --quiet) QUIET=1; shift ;;
+        --env-file)
+            [[ -n "${2:-}" && "$2" != */* && "$2" != -* && -z "$ENV_FILE" ]] || {
+                echo "Select one configuration filename in this checkout" >&2; exit 2;
+            }
+            ENV_FILE="$2"; shift 2 ;;
         --out)   OUT="${2:-}"; shift 2 ;;
-        --help|-h) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --help|-h) printf '%s\n' 'Usage: bash preflight.sh [--quiet] [--env-file NAME] [--out PATH] [--help]'; exit 0 ;;
         *) echo "Unknown flag: $1" >&2; exit 2 ;;
     esac
 done
@@ -23,26 +34,94 @@ done
 json_str() {
     local v="${1-}"
     if command -v python3 >/dev/null 2>&1; then
-        python3 -c 'import json,sys; sys.stdout.write(json.dumps(sys.argv[1]))' "$v"
+        python3 -I -c 'import json,sys; sys.stdout.write(json.dumps(sys.argv[1]))' "$v"
     else
         printf '"%s"' "$(printf '%s' "$v" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
     fi
 }
 
-# Source .env in a subshell and dump variables we care about as KEY<TAB>VALUE.
-ENV_FILE="$PWD/.env"; ENV_LOADED=false
+# Parse the checkout's dotenv as data; never execute its contents. Only the
+# allowlisted environment keys below are returned. ${NAME} references expand
+# against other allowlisted values, HOME or PWD, without a shell.
+ENV_LOADED=false
 declare -A V=()
-if [[ -f "$ENV_FILE" ]]; then
+if [[ -n "$ENV_FILE" ]]; then
+    # Only an explicitly selected regular file in the working directory is eligible.
     ENV_LOADED=true
-    DUMP=$(bash -c '
-        set -a
-        source "'"$ENV_FILE"'" 2>/dev/null || true
-        set +a
-        for k in LOCAL_CODE_PATH LOCAL_DATA_PATH CKPT_PATH LOCAL_CHECKPOINT_PATH \
-                 COMPLEXA_RUNTIME FOLDSEEK_EXEC MMSEQS_EXEC DSSP_EXEC HBPLUS_EXEC \
-                 SC_EXEC RF3_EXEC_PATH AF2_DIR ESM_DIR RF3_CKPT_PATH; do
-            printf "%s\t%s\n" "$k" "${!k-}"
-        done' 2>/dev/null || true)
+    DUMP=$(python3 -I - "$ENV_FILE" <<'DOTENV_PY'
+import os
+import re
+import shlex
+import stat
+import sys
+from pathlib import Path
+
+requested = (
+    "LOCAL_CODE_PATH", "LOCAL_DATA_PATH", "CKPT_PATH", "LOCAL_CHECKPOINT_PATH",
+    "COMPLEXA_RUNTIME", "FOLDSEEK_EXEC", "MMSEQS_EXEC", "DSSP_EXEC", "HBPLUS_EXEC",
+    "SC_EXEC", "RF3_EXEC_PATH", "AF2_DIR", "ESM_DIR", "RF3_CKPT_PATH",
+)
+assignment = re.compile(r"(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\Z")
+reference = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+values = {}
+try:
+    fd = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, encoding="utf-8") as config:
+        if not stat.S_ISREG(os.fstat(config.fileno()).st_mode):
+            raise SystemExit("Expected a regular configuration file")
+        text = config.read(65537)
+        if len(text) > 65536:
+            raise SystemExit("Configuration file exceeds the size limit")
+except (OSError, UnicodeError):
+    raise SystemExit("Cannot read the selected configuration file") from None
+for raw_line in text.splitlines():
+    match = assignment.fullmatch(raw_line.strip())
+    if match is None or match.group(1) not in requested:
+        continue
+    key, raw_value = match.groups()
+    lexer = shlex.shlex(raw_value, posix=True)
+    lexer.whitespace_split = True
+    lexer.commenters = "#"
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        continue
+    if len(tokens) == 1:
+        values[key] = tokens[0]
+    elif not tokens:
+        values[key] = ""
+
+
+def lookup(match):
+    key = match.group(1)
+    if key in values:
+        return values[key]
+    if key in requested:
+        return os.environ.get(key, match.group(0))
+    if key == "HOME":
+        return os.environ.get("HOME", match.group(0))
+    if key == "PWD":
+        return str(Path.cwd())
+    return match.group(0)
+
+
+def resolve(value):
+    for _ in range(len(values) + 1):
+        if len(value) > 4096:
+            raise SystemExit("Configuration path exceeds the size limit")
+        expanded = reference.sub(lookup, value)
+        if expanded == value:
+            break
+        value = expanded
+    return value
+
+
+for key in requested:
+    value = resolve(values.get(key, ""))
+    if "\t" not in value and "\n" not in value and "\r" not in value:
+        print(f"{key}\t{value}")
+DOTENV_PY
+    ) || { echo "Cannot read the Complexa dotenv as data" >&2; exit 2; }
     while IFS=$'\t' read -r k v; do [[ -n "$k" ]] && V["$k"]="$v"; done <<<"$DUMP"
 fi
 # Fall through to live env for any unset keys
@@ -154,7 +233,7 @@ PRETTY="$DOC"
 if command -v jq >/dev/null 2>&1; then
     PRETTY=$(printf '%s' "$DOC" | jq . 2>/dev/null || printf '%s' "$DOC")
 elif command -v python3 >/dev/null 2>&1; then
-    PRETTY=$(printf '%s' "$DOC" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin), indent=2))' 2>/dev/null || printf '%s' "$DOC")
+    PRETTY=$(printf '%s' "$DOC" | python3 -I -c 'import json,sys; print(json.dumps(json.load(sys.stdin), indent=2))' 2>/dev/null || printf '%s' "$DOC")
 fi
 
 printf '%s\n' "$PRETTY" > "$OUT"
