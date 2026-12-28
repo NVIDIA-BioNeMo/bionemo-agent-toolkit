@@ -8,7 +8,9 @@ Arguments: input CSV path; optional context length including CLS and SEP.
 Output: JSON summary and per-row verdicts on stdout, or an error object.
 Exit codes: 0 clean, 1 row findings to review, 2 file/schema/argument error.
 
-Uses only the standard library. Reports input problems without claiming to run
+This checker is one read-only part of the CodonFM embedding guide. It has
+no network or model access. The report can contain private row identifiers.
+Keep stdout in an approved destination. Uses only the standard library. Reports input problems without claiming to run
 the model or reproducing every pandas/tokenizer coercion. Never writes inputs.
 """
 
