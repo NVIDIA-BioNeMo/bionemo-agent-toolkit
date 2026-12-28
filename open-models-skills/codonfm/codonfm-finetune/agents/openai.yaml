@@ -1,4 +1,4 @@
 interface:
   display_name: "CodonFM Fine-tuning"
-  short_description: "Fine-tune public Encodon models on labeled data"
-  default_prompt: "Use $codonfm-finetune to prepare and validate an Encodon fine-tuning run on my labeled data."
+  short_description: "Review CodonFM data preparation and download permissions"
+  default_prompt: "Use $codonfm-finetune for my explicit CodonFM input review. Keep it local and ask before writing files or contacting a public dataset host."
