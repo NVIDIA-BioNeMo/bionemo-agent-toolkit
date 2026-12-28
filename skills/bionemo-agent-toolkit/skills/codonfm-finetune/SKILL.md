@@ -167,10 +167,12 @@ the sequence-level command, change/add:
 Always keep `--mask_mutation` for masked-codon variant inputs.
 Use `--extract-seq` to construct the context around a variant in a full CDS;
 already prepared contexts can omit it. Choose split ratios for the dataset;
-a held-out test split is optional for training. Public v1 can reuse existing
-`train_idx.npy`, `val_idx.npy`, and `test_idx.npy` files. Verify that the files
-belong to the current CSV before reuse. If their provenance is uncertain,
-choose a fresh output directory.
+a held-out test split is optional for training. Public v1 looks for
+`train_idx.npy`, `val_idx.npy`, and `test_idx.npy` beside the input CSV.
+Verify that the files belong to the current CSV before reuse. If their
+provenance is uncertain, put only the prepared CSV in a clean input directory
+and point `--data_path` to that copy. Changing `--out_dir` leaves the index
+lookup unchanged. Preserve the original files.
 
 ## Execute and outputs
 
