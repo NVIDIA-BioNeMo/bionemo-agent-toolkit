@@ -1,7 +1,14 @@
-# Setup — standalone (open `complexa` CLI, no NIM)
+# Setup and access boundaries
 
-This skill drives the **open Proteina-Complexa release** directly via its `complexa`
-CLI on a GPU host. There is **no NIM / HTTP service** involved. Do this once per host.
+The CLI runs locally. Optional lookups and hosted services can send data off
+the machine. The wrapper requires an approved installation on a trusted PATH.
+Do not select a program from a project file or an environment override.
+
+Before running a helper, obtain approval for local programs and output
+writes. External lookups may disclose identifiers or search terms. Hosted
+validation may send private sequences and structures to a third party.
+Confirm the destination and payload separately. Keep credentials, file paths
+and raw requests out of shared logs. A review permits no execution.
 
 ## 0. Hardware & OS
 
@@ -129,7 +136,6 @@ a local Boltz2 NIM.
 | Var | Purpose |
 |---|---|
 | `COMPLEXA_REPO` | absolute path to the trusted Proteina-Complexa checkout (required for generation) |
-| `COMPLEXA_BIN` | approved `complexa` on PATH or `<repo>/.venv/bin/complexa` |
 | `COMPLEXA_CONFIG` | approved YAML file inside the checkout's `configs/` tree (default `configs/search_binder_local_pipeline.yaml`) |
 | `COMPLEXA_OUTPUTS` | skill run-dir root (default `outputs`) |
 | `COMPLEXA_TIMEOUT_S` | per-`complexa design` subprocess timeout in seconds, 1 to 86400 (default 21600) |
@@ -149,7 +155,6 @@ python scripts/preflight_design.py <target>       # Stage 1 end-to-end (no GPU)
 
 ```bash
 export COMPLEXA_REPO=/path/to/Proteina-Complexa
-export COMPLEXA_BIN=$COMPLEXA_REPO/.venv/bin/complexa   # if not on PATH
 
 # Stage 1 — plan target + hotspots (no GPU)
 python scripts/preflight_design.py <target>           # name, UniProt accession, or PDB

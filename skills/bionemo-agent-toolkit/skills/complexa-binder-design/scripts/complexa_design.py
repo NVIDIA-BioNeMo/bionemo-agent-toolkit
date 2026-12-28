@@ -8,16 +8,12 @@ your local checkout ($COMPLEXA_REPO) and reads the generated complex PDBs from
 `./inference/`. Hotspots and binder length are target-dict-driven upstream, so
 register the target first (`complexa target add ...`) and select it with --task-name.
 
-Examples
-  COMPLEXA_REPO=/path/to/Proteina-Complexa \
-    python complexa_design.py run --task-name <task-name> --run-name <run> \
-      --algorithm best-of-n --num-samples 8 --seed 0 --out outputs/<run>
-  python complexa_design.py extract outputs/<run>/inference/**/complex_0.pdb
-
-See references/complexa-cli.md for the full override list.
+Launching the local process requires prior user approval. Review the installed
+program and checkout first. It may write sensitive files. The wrapper accepts
+only its named options and never takes the program name from a request.
 """
 from __future__ import annotations
-import argparse, os, sys, time
+import argparse, sys, time
 from pathlib import Path
 
 from runtime_safety import checked_name, checkout, copy_regular, local_path, run_checked
@@ -33,7 +29,7 @@ DEFAULT_CONFIG = "configs/search_binder_local_pipeline.yaml"
 
 def build_argv(a) -> list[str]:
     verb = "generate" if a.mode == "generate" else "design"
-    argv = [a.cli_bin, verb, a.config, f"++run_name={a.run_name}"]
+    argv = ["complexa", verb, a.config, f"++run_name={a.run_name}"]
     if a.task_name:
         argv.append(f"++generation.task_name={a.task_name}")
     if a.algorithm:
@@ -52,7 +48,6 @@ def build_argv(a) -> list[str]:
         argv.append(f"++ckpt_name={a.ckpt_name}")
     if a.autoencoder_ckpt_path:
         argv.append(f"++autoencoder_ckpt_path={a.autoencoder_ckpt_path}")
-    argv.extend(a.override or [])  # Checked at the process boundary.
     return argv
 
 
@@ -86,7 +81,6 @@ def cmd_run(a) -> None:
     if a.task_name:
         checked_name(a.task_name)
     argv = build_argv(a)
-    print("cwd:", root, file=sys.stderr)
     print("command:", argv[1], "(arguments omitted)", file=sys.stderr)
     t0 = time.time()
     proc = run_checked(argv, cwd=root, capture=False, timeout=21600)
@@ -132,11 +126,9 @@ def main() -> None:
         sp.add_argument("--eval-njobs", type=int)
         sp.add_argument("--ckpt-path"); sp.add_argument("--ckpt-name")
         sp.add_argument("--autoencoder-ckpt-path")
-        sp.add_argument("--cli-bin", default=os.environ.get("COMPLEXA_BIN", "complexa"))
-        sp.add_argument("--override", nargs="*", help="extra ++key=value Hydra overrides")
         sp.add_argument("--out", help="copy discovered complex PDBs here")
 
-    sp = sub.add_parser("run", help="build + run complexa, then discover/extract")
+    sp = sub.add_parser("run", allow_abbrev=False, help="build + run complexa, then discover/extract")
     add_run_args(sp)
     sp = sub.add_parser("extract", help="extract per-chain sequences from complex PDB(s)")
     sp.add_argument("pdb", nargs="+")

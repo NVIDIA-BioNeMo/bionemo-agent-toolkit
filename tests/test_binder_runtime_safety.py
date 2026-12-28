@@ -155,3 +155,37 @@ class RuntimeSafetyTests(unittest.TestCase):
         self.assertTrue(calls)
         for call in calls:
             self.assertIn("allow_pickle=False", ast.unparse(call))
+
+    def test_wrapper_rejects_program_selection_and_arbitrary_arguments(self):
+        import contextlib
+        import io
+
+        with patch.object(sys, "path", [str(SKILL / "scripts"), *sys.path]):
+            import complexa_design as wrapper
+        with patch.dict(os.environ, {"COMPLEXA_BIN": "untrusted"}), patch.object(wrapper, "cmd_run") as run:
+            for option in ("--cli-bin", "--override", "--cli"):
+                with self.subTest(option=option), patch.object(
+                    sys, "argv", ["wrapper", "run", option, "untrusted"]
+                ), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                    wrapper.main()
+                self.assertEqual(error.exception.code, 2)
+            run.assert_not_called()
+        for name in ("complexa_design.py", "pipeline.py", "check_setup.sh"):
+            self.assertNotIn("COMPLEXA_BIN", (SKILL / "scripts" / name).read_text())
+        self.run_process.assert_not_called()
+
+    def test_vendor_blocks_bulk_queries_and_path_injection_before_network(self):
+        import runpy
+
+        path = SKILL / "vendor/science-skills/uniprot_database/scripts/uniprot_tools.py"
+        with patch("urllib.request.urlopen") as request:
+            vendor = runpy.run_path(str(path))
+            for option in ("stream_results", "get_count", "sparql_query", "run_id_mapping"):
+                self.assertNotIn(option, vendor)
+            for kwargs in ({"limit": None}, {"limit": 2}, {"dataset": "../other"}, {"output_format": "xml"}):
+                with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                    list(vendor["search_proteins"]("test", **kwargs))
+            for value in ("../other", "x?key=value", "a/b", "user@host", ""):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    vendor["get_entry"](value)
+            request.assert_not_called()

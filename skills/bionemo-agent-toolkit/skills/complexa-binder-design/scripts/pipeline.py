@@ -3,6 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Orchestrator for the Complexa protein-binder-design pipeline (public release).
 
+Review local process launches and file writes with the user before execution.
+Remote requests can disclose search terms, identifiers, sequences or structures.
+Obtain separate permission for each service and its payload. Do not publish raw
+events, command arguments, credentials, working directories or input records.
+
 `run(...)` is a GENERATOR that yields `Event`s so a caller can stream stage-by-stage
 progress. Modes:
 
@@ -60,7 +65,6 @@ VALIDATE_BINDERS = SCRIPTS / "validate_binders.py"
 
 # Open Proteina-Complexa release (https://github.com/NVIDIA-Digital-Bio/Proteina-Complexa).
 # Set COMPLEXA_REPO to your local checkout; Stage 2 runs the `complexa` CLI there.
-COMPLEXA_BIN = os.environ.get("COMPLEXA_BIN", "complexa")
 COMPLEXA_CONFIG = os.environ.get("COMPLEXA_CONFIG", "configs/search_binder_local_pipeline.yaml")
 
 
@@ -766,7 +770,7 @@ def submit_complexa(task_name: str, run_name: str, n_devices: int = 1,
     repo = _complexa_repo()
     checked_name(task_name)
     checked_name(run_name)
-    cmd = [COMPLEXA_BIN, "design", COMPLEXA_CONFIG,
+    cmd = ["complexa", "design", COMPLEXA_CONFIG,
            f"++run_name={run_name}",
            f"++generation.task_name={task_name}",
            f"++generation.search.algorithm={algorithm}",

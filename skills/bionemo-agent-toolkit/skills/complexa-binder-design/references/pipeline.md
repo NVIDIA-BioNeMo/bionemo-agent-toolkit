@@ -1,5 +1,11 @@
 # Pipeline — stages, handoffs, loop, layout
 
+Before running a helper, obtain approval for local programs and output
+writes. External lookups may disclose identifiers or search terms. Hosted
+validation may send private sequences and structures to a third party.
+Confirm the destination and payload separately. Keep credentials, file paths
+and raw requests out of shared logs. A review permits no execution.
+
 ## Stage 1 — target + hotspots (automated, no GPU)
 
 Resolve one design-ready structure (PDB → AFDB → provided file → fold), define a

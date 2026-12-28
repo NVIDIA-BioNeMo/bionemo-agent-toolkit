@@ -1,5 +1,11 @@
 # complexa-binder-design (Agent Skill)
 
+Before running a helper, obtain approval for local programs and output
+writes. External lookups may disclose identifiers or search terms. Hosted
+validation may send private sequences and structures to a third party.
+Confirm the destination and payload separately. Keep credentials, file paths
+and raw requests out of shared logs. A review permits no execution.
+
 De novo protein binder design as an **Agent Skill**, powered by NVIDIA
 **Proteina-Complexa** — a generative model that **co-designs the binder sequence and
 full-atom structure together** (no inverse-folding step) with reward-guided

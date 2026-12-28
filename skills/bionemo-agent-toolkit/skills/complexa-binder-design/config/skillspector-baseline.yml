@@ -33,24 +33,6 @@ fingerprints:
       Angstrom distances, arrows, and status/heading symbols occur in comments
       and human-readable output. There are no non-ASCII Python identifiers or
       hidden formatting controls in the complete scanned file.
-  - hash: sha256:7f430e42abdff2b31bf50c2c4f5de07365dbefc1d0578d004ce2441602c8638d
-    rule_id: EA4
-    file: vendor/science-skills/uniprot_database/README.md
-    reason: >-
-      Reviewed warning-text false positive (2026-12-01, PR65). The matched
-      Unlimited queries phrase warns against costly retrieval: count results
-      first, and use search with an explicit limit when bounded output is needed.
-      It does not authorize unbounded agent calls. Bulk mode still requires
-      operator sizing; this exception changes no runtime quotas or limits.
-  - hash: sha256:d18c28e87d93c31ab59db8c8df162e61b90c80642d94914a5759157e78c60dad
-    rule_id: OH3
-    file: vendor/science-skills/uniprot_database/scripts/uniprot_tools.py
-    reason: >-
-      Reviewed pagination-comment false positive (2026-12-01, PR65). No Trimming
-      Needed is a comment explaining when the fetched page already fits. The
-      implementation slices results to the remaining requested limit when one
-      is supplied. Unlimited search and streaming remain potentially large;
-      this exception does not claim a default bound or change vendored code.
   - hash: sha256:37b83dfb3d799120b372145158250ea11972c93b042863d2724e7abd376ad1ab
     rule_id: AST4
     file: scripts/runtime_safety.py
