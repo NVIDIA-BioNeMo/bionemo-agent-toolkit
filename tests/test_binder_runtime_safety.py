@@ -73,6 +73,57 @@ class RuntimeSafetyTests(unittest.TestCase):
             forwarded = self.run_process.call_args.kwargs["env"]
             self.assertEqual(forwarded, {"PATH": "/usr/bin", allowed: env[allowed]})
 
+    def test_output_label_preserves_simple_names_and_disambiguates_uploads(self):
+        self.assertEqual(safety.output_label("existing.v2-1"), "existing.v2-1")
+        labels = set()
+        for stem in ("my input", "my-input", "my  input", "測試", "données", "../escape", "x" * 255):
+            label = safety.output_label(stem)
+            self.assertEqual(label, safety.output_label(stem))
+            self.assertLessEqual(len(label), 100)
+            self.assertNotIn(label, labels)
+            labels.add(label)
+            out = safety.local_path(self.root, safety.checked_name(label) + "_app")
+            self.assertEqual(out.parent, self.root)
+        with self.assertRaises(ValueError):
+            safety.checked_name("../escape")
+
+    def test_proxy_opt_in_is_limited_to_the_download_helpers(self):
+        os.environ.update(HTTP_PROXY="http://proxy.invalid:80", HTTPS_PROXY="http://unused.invalid",
+                          https_proxy="http://proxy.invalid:8080", NO_PROXY="localhost,127.0.0.1",
+                          ALL_PROXY="http://unused.invalid", OTHER_TOKEN="ignored")
+        base = {"PATH": "/usr/bin"}
+        expected = dict(base, http_proxy="http://proxy.invalid:80", https_proxy="http://proxy.invalid:8080",
+                        no_proxy="localhost,127.0.0.1")
+        for script in safety._DOWNLOAD_HELPERS:
+            with patch.dict(os.environ, COMPLEXA_USE_PROXY="0"):
+                safety.run_checked([sys.executable, script])
+                self.assertEqual(self.run_process.call_args.kwargs["env"], base)
+            with patch.dict(os.environ, COMPLEXA_USE_PROXY="1"):
+                safety.run_checked([sys.executable, script])
+                self.assertEqual(self.run_process.call_args.kwargs["env"], expected)
+        os.environ["COMPLEXA_USE_PROXY"] = "1"
+        for script in safety._HELPERS - safety._DOWNLOAD_HELPERS:
+            safety.run_checked([sys.executable, script])
+            self.assertEqual(self.run_process.call_args.kwargs["env"], base)
+        safety.run_checked(self.command, cwd=self.root)
+        self.assertEqual(self.run_process.call_args.kwargs["env"], base)
+        safety.run_checked([sys.executable, safety._VALIDATOR, "--endpoint", "hosted"],
+                           validator_env={"NVIDIA_API_KEY": "hosted-only"})
+        self.assertEqual(self.run_process.call_args.kwargs["env"], dict(base, NVIDIA_API_KEY="hosted-only"))
+
+    def test_proxy_validation_blocks_credentials_and_cgi_injection(self):
+        os.environ.update(COMPLEXA_USE_PROXY="1", REQUEST_METHOD="GET", HTTP_PROXY="http://ignore.invalid")
+        cmd = [sys.executable, next(iter(safety._DOWNLOAD_HELPERS))]
+        safety.run_checked(cmd)
+        self.assertEqual(self.run_process.call_args.kwargs["env"], {"PATH": "/usr/bin"})
+        self.run_process.reset_mock()
+        for value in ("http://user:secret@proxy.invalid", "file:///tmp/a", "http://proxy.invalid:99999",
+                      "http://invalid host", "http://[", "https://proxy.invalid/?token=secret"):
+            with patch.dict(os.environ, HTTPS_PROXY=value), self.assertRaises(ValueError) as err:
+                safety.run_checked(cmd)
+            self.assertNotIn("secret", str(err.exception))
+        self.run_process.assert_not_called()
+
     def test_file_copy_is_private_and_rejects_redirects(self):
         source = self.root / "input.txt"
         source.write_text("sample")

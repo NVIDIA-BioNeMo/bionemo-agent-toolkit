@@ -32,6 +32,14 @@ Only use a trusted checkout and PATH. The launcher accepts the installed
 target selection through overrides. Use dedicated local directories without
 symlink redirects for outputs. Review the paths and configuration before use.
 
+For the bundled UniProt and AlphaFold download helpers, review the proxy
+and bypass list with the user first. Set `COMPLEXA_USE_PROXY=1` for the
+approved run to pass `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` to those
+helpers. Lowercase settings take precedence. Use HTTP(S) proxy URLs without
+embedded credentials. The launcher keeps these settings out of the validator
+and other child processes. Input filenames stay unchanged. The launcher
+derives a safe output directory name for spaces, Unicode or long names.
+
 From one request — "design binders for `<target>`" — to ranked, **independently
 validated** binders. Each returned binder is a **co-designed sequence + predicted
 binder–target complex**, gated by interface confidence, by whether the binder

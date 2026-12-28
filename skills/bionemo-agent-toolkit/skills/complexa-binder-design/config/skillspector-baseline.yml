@@ -51,7 +51,7 @@ fingerprints:
       implementation slices results to the remaining requested limit when one
       is supplied. Unlimited search and streaming remain potentially large;
       this exception does not claim a default bound or change vendored code.
-  - hash: sha256:06a1c2731d6f44904af2a057a2e97ee8843229fe64ec246663e05b54b621c745
+  - hash: sha256:37b83dfb3d799120b372145158250ea11972c93b042863d2724e7abd376ad1ab
     rule_id: AST4
     file: scripts/runtime_safety.py
     reason: >-

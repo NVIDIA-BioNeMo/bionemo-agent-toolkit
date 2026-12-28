@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterator
 
-from runtime_safety import checked_name, checkout, copy_regular, local_path, open_lock
+from runtime_safety import checked_name, checkout, copy_regular, local_path, open_lock, output_label
 from runtime_safety import run_checked as _run
 
 # UniProt accession + PDB-ID shapes, for classifying a free-text target.
@@ -1110,7 +1110,7 @@ def run(mode: str = "score_existing", *, run_dir: str | None = None,
             if target_file:
                 ext = Path(target_file).suffix.lower()
                 spec = {"cif_path": target_file} if ext == ".cif" else {"pdb_path": target_file}
-                label = Path(target_file).stem
+                label = output_label(Path(target_file).stem)
             elif target_text:
                 spec = resolve_target_spec(target_text)
                 label = spec.get("uniprot") or spec.get("pdb") or "target"

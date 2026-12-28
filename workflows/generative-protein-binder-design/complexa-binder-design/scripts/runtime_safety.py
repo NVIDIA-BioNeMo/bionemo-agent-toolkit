@@ -3,6 +3,7 @@
 """Process and filesystem checks for operator-approved local operations."""
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -11,17 +12,21 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from boltz2_endpoint import child_environment
 
 _ROOT = Path(__file__).resolve().parents[1]
 _VALIDATOR = _ROOT / "scripts/validate_binders.py"
+_DOWNLOAD_HELPERS = {
+    _ROOT / "vendor/science-skills/uniprot_database/scripts/uniprot_tools.py",
+    _ROOT / "vendor/science-skills/alphafold_database_fetch_and_analyze/scripts/fetch_structure.py",
+}
 _HELPERS = {
+    *_DOWNLOAD_HELPERS,
     _VALIDATOR,
     _ROOT / "scripts/fetch_target_msa_colabfold.py",
     _ROOT / "vendor/ipsae/ipsae.py",
-    _ROOT / "vendor/science-skills/uniprot_database/scripts/uniprot_tools.py",
-    _ROOT / "vendor/science-skills/alphafold_database_fetch_and_analyze/scripts/fetch_structure.py",
 }
 
 
@@ -50,6 +55,16 @@ def checked_name(value: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", value):
         raise ValueError("Expected a simple local name, without path separators")
     return value
+
+
+def output_label(stem: str) -> str:
+    """Keep the input path intact and derive one bounded output component."""
+    if len(stem) <= 100 and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", stem):
+        return stem
+    # Keep distinct names distinct when normalization removes characters.
+    prefix = re.sub(r"[^A-Za-z0-9]+", "_", stem).strip("_")[:80] or "input"
+    suffix = hashlib.sha256(os.fsencode(stem)).hexdigest()[:12]
+    return f"{prefix}_{suffix}"
 
 
 def copy_regular(source: Path, directory: Path, name: str) -> Path:
@@ -100,6 +115,33 @@ def _executable(value: str, expected: str) -> str:
     return str(path)
 
 
+def _download_proxies() -> dict[str, str]:
+    """Forward only opt-in proxy settings to the two public download helpers."""
+    if os.environ.get("COMPLEXA_USE_PROXY") != "1":
+        return {}
+    proxies = {}
+    for key in ("http_proxy", "https_proxy", "no_proxy"):
+        # Match urllib's lowercase precedence and ignore CGI's HTTP_PROXY header.
+        value = os.environ.get(key)
+        if value is None and not (key == "http_proxy" and "REQUEST_METHOD" in os.environ):
+            value = os.environ.get(key.upper())
+        if not value:
+            continue
+        if key != "no_proxy":
+            try:
+                url = urlsplit(value)
+                valid = (url.scheme in {"http", "https"} and url.hostname and url.port != 0
+                         and url.username is None and url.path in {"", "/"}
+                         and not url.query and not url.fragment
+                         and not re.search(r"[\x00-\x20\x7f\\]", value))
+            except ValueError:
+                valid = False
+            if not valid:
+                raise ValueError(f"Expected an HTTP(S) proxy without credentials in {key}")
+        proxies[key] = value
+    return proxies
+
+
 def run_checked(cmd, *, cwd=None, timeout=1800, capture=True, validator_env=None):
     """Run a known helper with separate arguments and a minimal environment."""
     argv = [str(arg) for arg in cmd]
@@ -127,6 +169,8 @@ def run_checked(cmd, *, cwd=None, timeout=1800, capture=True, validator_env=None
         script = Path(argv[1])
         if script not in _HELPERS or local_path(_ROOT, str(script)) != script or not script.is_file():
             raise ValueError("Only regular bundled helpers are allowed")
+        if script in _DOWNLOAD_HELPERS:
+            env.update(_download_proxies())
         if validator_env is not None:
             if script != _VALIDATOR or argv.count("--endpoint") != 1 or argv[-1] == "--endpoint":
                 raise ValueError("Only the validator accepts endpoint settings")
