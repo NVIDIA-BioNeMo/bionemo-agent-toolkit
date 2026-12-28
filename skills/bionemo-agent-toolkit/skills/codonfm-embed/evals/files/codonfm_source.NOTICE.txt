@@ -8,4 +8,9 @@ This inspection snapshot omits the upstream requirements.txt and Dockerfile.
 The source manifest records the bundled file hashes. The Apache-2.0
 launcher example was adapted to isolate networking and IPC, omit host
 credentials and published ports, and preserve existing containers.
-The Python sources are unmodified. Inspect the launcher without running it.
+The launcher uses the local image ID returned by the build. Modified
+Python files restrict deserialization, use explicit dataset classes and
+data fields, or normalize indentation. The examples reject object arrays
+and checkpoints that require arbitrary Python objects. These adaptations
+apply only to this offline fixture. Do not run the archive or assume an
+upstream installation includes the same safeguards.
