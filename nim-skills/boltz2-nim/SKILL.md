@@ -5,6 +5,9 @@ description: >
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - env
+  - network
 ---
 
 # Boltz2 NIM
@@ -26,6 +29,11 @@ Read credentials from the environment only when needed. Check presence with
 terminal output, logs, saved artifacts, and the final response. Avoid environment
 dumps when diagnosing authentication. If the hosted key is absent, report the
 missing variable before submitting a request.
+
+Before sending data to a hosted service, confirm that the user approves the
+destination and the input. Use the local endpoint for local-only requests.
+Ask before logging in to the registry, starting a container or downloading
+weights. Environment access does not grant permission to send credentials.
 
 ### Choose Mode
 
@@ -61,7 +69,7 @@ fi
 printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
 mkdir -p "${LOCAL_NIM_CACHE}"
-chmod 755 "${LOCAL_NIM_CACHE}"
+chmod 700 "${LOCAL_NIM_CACHE}"
 
 docker run --rm --name boltz2 --gpus all \
   --shm-size=16G \
@@ -87,7 +95,7 @@ First startup downloads about 30 GB of model weights.
 import os
 import requests
 
-HOSTED = True
+HOSTED = False  # Change only after approval to send data to NVIDIA.
 url = (
     "https://health.api.nvidia.com/v1/biology/mit/boltz2/predict"
     if HOSTED else "http://localhost:8000/biology/mit/boltz2/predict"
@@ -111,9 +119,15 @@ payload = {
     "step_scale": 1.638,
     "output_format": "mmcif",
 }
-response = requests.post(url, headers=headers, allow_redirects=False, json=payload, timeout=300)
-response.raise_for_status()
-result = response.json()
+with requests.Session() as session:
+    # Ignore ambient proxy and authentication settings. Keep the key on the fixed hosted URL.
+    session.trust_env = False
+    response = session.post(url, headers=headers, json=payload,
+                            allow_redirects=False, timeout=300)
+    if 300 <= response.status_code < 400:
+        raise RuntimeError("Refusing an endpoint redirect")
+    response.raise_for_status()
+    result = response.json()
 ```
 
 Payload essentials:

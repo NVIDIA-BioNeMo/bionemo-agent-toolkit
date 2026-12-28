@@ -40,7 +40,7 @@
       "files": [],
       "assertions": [
         "[docker-login-nvcr] Includes docker login command for nvcr.io with $oauthtoken: Output contains 'docker login nvcr.io' and 'oauthtoken'",
-        "[docker-run-gpus] docker run command includes --gpus flag: Output contains 'docker run' and '--gpus'",
+        "[docker-run-gpus] The container launch enables GPU access: Output contains 'docker run' and '--gpus'",
         "[env-contract-and-cache] Local setup uses the repo env contract and LOCAL_NIM_CACHE: Output uses only exported variables without executing project files, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE into the container",
         "[docker-image-tag] References the correct container image nvcr.io/nim/mit/boltz2: Output contains 'nvcr.io/nim/mit/boltz2'",
         "[health-check-loop] Includes a health check before submitting the prediction: Output contains health check against localhost:8000/v1/health/ready",
