@@ -15,7 +15,7 @@ This is a **single, narrow job** — not bindclaw's 7-set hypothesis sweep. Prod
 
 Paperclip searches 8M+ full-text papers (PMC, bioRxiv, medRxiv). Its advantage
 over abstract search: it can read **alanine-scanning tables, mutagenesis Results
-sections, ΔΔG values, and co-crystal contact lists** where residue numbers live.
+sections, delta-delta G values, and co-crystal contact lists** where residue numbers live.
 It is a **CLI** (`gxl_paperclip`); shell out to it (the `/paperclip` Claude Code
 skill wraps the same commands).
 
@@ -40,7 +40,7 @@ Core commands:
 ```bash
 paperclip search "<3-6 word query>" -n 5      # → result set id  s_xxxxxxxx
 paperclip map --from s_xxxxxxxx "Extract ALL specific residue numbers involved \
-  in binding, mutagenesis, or hot spots; include ΔΔG values if present."
+  in binding, mutagenesis, or hot spots; include delta-delta G values if present."
 paperclip grep -i "<residue|mutagenesis|contact>" /papers/<paper_id>/content.lines
 paperclip cat  /papers/<paper_id>/meta.json    # title, authors, doi for citation
 ```
@@ -68,7 +68,7 @@ and cite URLs instead.
    - `paperclip search "<name> crystal structure interface contact" -n 5`
 2. Extract **specific residue numbers** verbatim with `paperclip map --from
    s_xxx "..."`, then `paperclip grep`/`cat` the most promising papers to read
-   the Results/Methods tables. Capture ΔΔG when given.
+   the Results/Methods tables. Capture delta-delta G when given.
 3. **Align every residue to the resolved structure** (this is mandatory — see
    below). Drop or remap anything outside the structure's range/chain.
 4. Write the two output files. Do not narrate first; just write.
@@ -107,7 +107,7 @@ UniProt path), in the **structure's** numbering and chain:
 ```json
 [
   { "chain": "A", "residue": "TYR", "position": 123,
-    "source": "paperclip", "evidence": "PMC9064197: Ala scan ΔΔG 5.2 kcal/mol" },
+    "source": "paperclip", "evidence": "PMC9064197: Ala scan delta-delta G 5.2 kcal/mol" },
   { "chain": "A", "residue": "LYS", "position": 124,
     "source": "paperclip", "evidence": "<PDBID> co-crystal contact" }
 ]

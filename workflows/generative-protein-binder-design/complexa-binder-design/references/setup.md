@@ -21,7 +21,7 @@ git checkout --detach abf53e953640d574ccfd687967513676f6ea7197  # release 1.0.0
 # (a) UV env (recommended, no Docker):
 ./env/build_uv_env.sh                # FULL install — required (see note)
 source .venv/bin/activate
-# (b) OR the upstream image:  docker run --gpus all -it proteina-complexa
+# For a container install, use only an operator-approved image digest.
 
 complexa init            # writes approved project settings (Phase 1) — re-run `complexa init uv|docker` to emit env.sh
 complexa download --complexa-all   # model + autoencoder checkpoints from NGC
@@ -105,16 +105,16 @@ model family than Complexa's reward/evaluate:
   set +x  # Keep the key out of shell traces.
   printf '%s\n' "${NGC_API_KEY:?Export NGC_API_KEY}" | docker login nvcr.io -u '$oauthtoken' --password-stdin
   mkdir -p ~/nimcache_boltz2 && chmod 700 ~/nimcache_boltz2
-  docker run -d --name boltz2 --gpus device=0 --shm-size=8g \
+  docker container run -d --name boltz2 --gpus device=0 --shm-size=8g \
       -e NGC_API_KEY -v ~/nimcache_boltz2:/opt/nim/.cache -p 127.0.0.1:8000:8000 \
-      nvcr.io/nim/mit/boltz2:latest                            # OpenFold3 NIM analogously
+      nvcr.io/nim/mit/boltz2:1.6.0                            # OpenFold3 NIM analogously
   curl -fsS http://localhost:8000/v1/health/ready && echo READY
   export BOLTZ2_URL=http://localhost:8000/biology/mit/boltz2/predict   # validator reads this
   ```
 
   **Profile note:** if the NIM exits with `NIMProfileIDNotFound` / "0 profiles" (some GPUs
-  have no bundled profile), run `docker run --rm --gpus device=0 -e NGC_API_KEY
-  nvcr.io/nim/mit/boltz2:latest list-model-profiles` and pin the profile matching **your**
+  have no bundled profile), use the same pinned image with
+  `docker container run --rm --gpus device=0 -e NGC_API_KEY nvcr.io/nim/mit/boltz2:1.6.0 list-model-profiles` and pin the profile matching **your**
   GPU's compute capability via `-e NIM_MODEL_PROFILE=<profile_id>` — pick it for the
   hardware you're on, don't reuse an id from another machine. (Fuller multi-NIM launch
   guide: the sibling `protein-binder-design/references/local-nim-setup.md`.)
@@ -128,11 +128,11 @@ a local Boltz2 NIM.
 
 | Var | Purpose |
 |---|---|
-| `COMPLEXA_REPO` | path to the Proteina-Complexa checkout (required for generation) |
-| `COMPLEXA_BIN` | `complexa` binary (default `complexa`; e.g. `<repo>/.venv/bin/complexa`) |
-| `COMPLEXA_CONFIG` | pipeline YAML (default `configs/search_binder_local_pipeline.yaml`) |
+| `COMPLEXA_REPO` | absolute path to the trusted Proteina-Complexa checkout (required for generation) |
+| `COMPLEXA_BIN` | approved `complexa` on PATH or `<repo>/.venv/bin/complexa` |
+| `COMPLEXA_CONFIG` | approved YAML file inside the checkout's `configs/` tree (default `configs/search_binder_local_pipeline.yaml`) |
 | `COMPLEXA_OUTPUTS` | skill run-dir root (default `outputs`) |
-| `COMPLEXA_TIMEOUT_S` | per-`complexa design` subprocess timeout (default 21600) |
+| `COMPLEXA_TIMEOUT_S` | per-`complexa design` subprocess timeout in seconds, 1 to 86400 (default 21600) |
 | `NVIDIA_API_KEY` / `NGC_API_KEY` | hosted Boltz2/OF3 auth + NGC weight download |
 | `AF2_DIR` | AF2-Multimer params (only if NOT bypassing AF2) |
 | `RF3_CKPT_PATH`, `RF3_EXEC_PATH` | RoseTTAFold3 reward/eval (optional) |

@@ -17,8 +17,10 @@ Examples
 See references/complexa-cli.md for the full override list.
 """
 from __future__ import annotations
-import argparse, os, shutil, subprocess, sys, time
+import argparse, os, sys, time
 from pathlib import Path
+
+from runtime_safety import checked_name, checkout, copy_regular, local_path, run_checked
 
 THREE_TO_ONE = {
     "ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C", "GLN": "Q",
@@ -27,17 +29,6 @@ THREE_TO_ONE = {
     "TYR": "Y", "VAL": "V",
 }
 DEFAULT_CONFIG = "configs/search_binder_local_pipeline.yaml"
-
-
-def repo_root() -> Path:
-    r = os.environ.get("COMPLEXA_REPO")
-    if not r:
-        sys.exit("Set COMPLEXA_REPO to your Proteina-Complexa checkout "
-                 "(https://github.com/NVIDIA-Digital-Bio/Proteina-Complexa).")
-    p = Path(r).expanduser()
-    if not p.is_dir():
-        sys.exit(f"COMPLEXA_REPO is not a directory: {p}")
-    return p
 
 
 def build_argv(a) -> list[str]:
@@ -61,12 +52,12 @@ def build_argv(a) -> list[str]:
         argv.append(f"++ckpt_name={a.ckpt_name}")
     if a.autoencoder_ckpt_path:
         argv.append(f"++autoencoder_ckpt_path={a.autoencoder_ckpt_path}")
-    argv.extend(a.override or [])  # caller escape hatch, appended last so it wins
+    argv.extend(a.override or [])  # Checked at the process boundary.
     return argv
 
 
 def discover_complex_pdbs(root: Path, since: float | None = None) -> list[Path]:
-    inf = root / "inference"
+    inf = local_path(root, "inference")
     if not inf.is_dir():
         return []
     pdbs = [p for p in inf.rglob("*.pdb") if p.is_file()]
@@ -90,22 +81,24 @@ def extract(pdb_path: str) -> dict:
 
 
 def cmd_run(a) -> None:
-    root = repo_root()
+    root = checkout()
+    checked_name(a.run_name)
+    if a.task_name:
+        checked_name(a.task_name)
     argv = build_argv(a)
     print("cwd:", root, file=sys.stderr)
-    print("cmd:", " ".join(argv), file=sys.stderr)
+    print("command:", argv[1], "(arguments omitted)", file=sys.stderr)
     t0 = time.time()
-    proc = subprocess.run(argv, cwd=root)
+    proc = run_checked(argv, cwd=root, capture=False, timeout=21600)
     if proc.returncode != 0:
         sys.exit(f"complexa exited with code {proc.returncode}")
     pdbs = discover_complex_pdbs(root, since=t0)
     out = Path(a.out) if a.out else None
     saved = []
     if out:
-        (out / "inference").mkdir(parents=True, exist_ok=True)
+        directory = local_path(out, "inference")
         for p in pdbs:
-            dest = out / "inference" / p.name
-            shutil.copy2(p, dest)
+            dest = copy_regular(p, directory, p.name)
             saved.append(str(dest))
         (out / "command.txt").write_text(" ".join(argv) + "\n")
     import json

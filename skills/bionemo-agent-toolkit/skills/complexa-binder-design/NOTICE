@@ -16,7 +16,8 @@ Bundled files are identified below; other components are obtained by the user:
   https://github.com/dunbracklab/IPSAE  (ipsae.py)
   Author: Roland L. Dunbrack Jr., Fox Chase Cancer Center
   License: MIT (see vendor/ipsae/LICENSE).
-  Bundled at vendor/ipsae/ipsae.py with a chain N display color change from commit
+  Bundled at vendor/ipsae/ipsae.py with a chain N display color change and
+  pickle input disabled. Based on upstream commit
   6174cf9e71cb1bd660cc805856a18c4871a6dec3.
   Source and file digest: vendor/ipsae/VENDOR.md.
 

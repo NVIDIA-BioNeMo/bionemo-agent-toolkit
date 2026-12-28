@@ -54,6 +54,8 @@ if len(sys.argv) < 5:
     sys.exit(1)
 
 pae_file_path =    sys.argv[1]
+if pae_file_path.lower().endswith((".pkl", ".pickle")):
+    sys.exit("Pickled input is unsupported. Supply JSON or numeric NPZ data.")
 pdb_path =         sys.argv[2]
 pae_cutoff =       float(sys.argv[3])
 dist_cutoff =      float(sys.argv[4])
@@ -428,11 +430,9 @@ distances = np.sqrt(((coordinates[:, np.newaxis, :] - coordinates[np.newaxis, :,
 if af2:
 
     if os.path.exists(pae_file_path):
-        if pae_file_path.endswith('.pkl'):
-            data = np.load(pae_file_path, allow_pickle=True)
-        else:
-            with open(pae_file_path, 'r') as file:
-                data = json.load(file)
+        # Local security adaptation: AF2 inputs are JSON data only.
+        with open(pae_file_path, 'r') as file:
+            data = json.load(file)
 
         if 'iptm' in data: iptm_af2 =   float(data['iptm'])
         else: iptm_af2=-1.0
@@ -465,7 +465,7 @@ if boltz:
 
     plddt_file_path=pae_file_path.replace("pae","plddt")
     if os.path.exists(plddt_file_path):
-        data_plddt = np.load(plddt_file_path)
+        data_plddt = np.load(plddt_file_path, allow_pickle=False)
 
         raw_plddt = data_plddt['plddt']
         # Only multiply by 100 if the max value is <= 1.0 (meaning it's normalized)
@@ -481,7 +481,7 @@ if boltz:
         cb_plddt = np.zeros(ntokens)
 
     if os.path.exists(pae_file_path):
-        data_pae = np.load(pae_file_path)
+        data_pae = np.load(pae_file_path, allow_pickle=False)
         pae_matrix_boltz=np.array(data_pae['pae'])
         pae_matrix = pae_matrix_boltz[np.ix_(token_array.astype(bool), token_array.astype(bool))]
 

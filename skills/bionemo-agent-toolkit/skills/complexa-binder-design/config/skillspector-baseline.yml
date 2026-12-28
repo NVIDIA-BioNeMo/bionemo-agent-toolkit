@@ -25,15 +25,6 @@ fingerprints:
       uses alpha/beta for protein atom names, Angstrom distances, comparisons,
       arrows, and normal punctuation. The complete decoded text contains no
       hidden formatting controls or disguised instruction payload.
-  - hash: sha256:bbf72717f841943e7d41cb034cd8319d38874e02d23cb8cf230a1e8a25ebbf1b
-    rule_id: AE4
-    file: scripts/pipeline.py
-    reason: >-
-      Reviewed Unicode false positive (2026-12-01, PR65). Scientific alpha/beta
-      atom labels, Angstrom units, and presentation symbols appear in comments,
-      docstrings, and output text. Token inspection found no non-ASCII Python
-      identifiers, and the decoded file has no hidden formatting controls. This
-      accepts only the mixed-script finding, not subprocess or file-write findings.
   - hash: sha256:1018017b6e16b672764aa38edd6c181a37d6e004d0b929b1d04bba4b63831f29
     rule_id: AE4
     file: scripts/preflight_design.py
@@ -60,3 +51,12 @@ fingerprints:
       implementation slices results to the remaining requested limit when one
       is supplied. Unlimited search and streaming remain potentially large;
       this exception does not claim a default bound or change vendored code.
+  - hash: sha256:06a1c2731d6f44904af2a057a2e97ee8843229fe64ec246663e05b54b621c745
+    rule_id: AST4
+    file: scripts/runtime_safety.py
+    reason: >-
+      This single launch site runs only approved bundled helpers, the local
+      Complexa executable or read-only Paperclip commands. It checks program
+      and argument selection, disables the shell, limits the child environment
+      and enforces timeouts. See tests/test_binder_runtime_safety.py. Review
+      the full launcher again if the command boundary changes.

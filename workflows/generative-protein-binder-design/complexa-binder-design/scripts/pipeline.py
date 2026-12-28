@@ -27,12 +27,14 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterator
+
+from runtime_safety import checked_name, checkout, copy_regular, local_path, open_lock
+from runtime_safety import run_checked as _run
 
 # UniProt accession + PDB-ID shapes, for classifying a free-text target.
 _UNIPROT_RE = re.compile(
@@ -63,22 +65,13 @@ COMPLEXA_CONFIG = os.environ.get("COMPLEXA_CONFIG", "configs/search_binder_local
 
 
 def _complexa_repo() -> Path:
-    """Resolve $COMPLEXA_REPO lazily (only Stage 2 needs it; Stage 1 / scoring don't)."""
-    r = os.environ.get("COMPLEXA_REPO")
-    if not r:
-        raise RuntimeError(
-            "Set COMPLEXA_REPO to your Proteina-Complexa checkout "
-            "(https://github.com/NVIDIA-Digital-Bio/Proteina-Complexa) to run generation.")
-    p = Path(r).expanduser()
-    if not p.is_dir():
-        raise RuntimeError(f"COMPLEXA_REPO is not a directory: {p}")
-    return p
+    return checkout()
 
 
 # Back-compat alias used by the extraction/discovery helpers below; resolves to the
 # user's open checkout instead of the old Slurm run-root.
 def _targets_dict() -> Path:
-    return _complexa_repo() / "configs" / "targets" / "targets_dict.yaml"
+    return local_path(_complexa_repo(), "configs", "targets", "targets_dict.yaml")
 
 # Complexa builds O(n^2) pairwise features over the FULL (target + binder) complex,
 # and the JAX AF2-Multimer reward model (beam search) preallocates a big slice of
@@ -147,11 +140,6 @@ class Event:
 
 
 # --------------------------------------------------------------------------- helpers
-def _run(cmd: list[str], cwd: Path | None = None, timeout: int = 1800) -> subprocess.CompletedProcess:
-    return subprocess.run([str(c) for c in cmd], cwd=(str(cwd) if cwd else None),
-                          capture_output=True, text=True, timeout=timeout)
-
-
 def list_run_dirs() -> list[str]:
     """Existing run directories under OUTPUTS that have a validation/ folder."""
     if not OUTPUTS.is_dir():
@@ -572,7 +560,7 @@ def _prune_hotspots(hotspots: list[dict], structure_path: Path,
                     max_dist: float = HOTSPOT_MAX_SPREAD_A) -> tuple[list[dict], list[dict], list[str]]:
     """Enforce epitope sanity (bindclaw convention): a binder grips ONE local patch.
 
-    1. **Compactness** — drop hotspots whose Cβ (Cα fallback) is > ``max_dist`` Å from
+    1. **Compactness** — drop hotspots whose C-beta (C-alpha fallback) is > ``max_dist`` Å from
        the densest hotspot cluster's centroid (removes distal outliers on other
        domains, e.g. CD45 A1169 sitting ~270 residues from the A821-A897 cluster).
     2. **Count cap** — keep at most ``max_residues`` (the ones closest to the centroid).
@@ -589,8 +577,8 @@ def _prune_hotspots(hotspots: list[dict], structure_path: Path,
     except Exception:  # noqa: BLE001 — never let a coord read break the run
         return hs, [], []
 
-    # Cβ (Cα fallback) coordinate per (chain, res_id): insert Cα first, then let Cβ
-    # overwrite so Cβ wins when both are present.
+    # C-beta (C-alpha fallback) coordinate per (chain, res_id): insert C-alpha first, then let C-beta
+    # overwrite so C-beta wins when both are present.
     cbca: dict[tuple[str, int], tuple[float, float, float]] = {}
     for atom_name in ("CA", "CB"):
         m = arr.atom_name == atom_name
@@ -728,19 +716,17 @@ def register_complexa_target(task_name: str, structure_path: Path, hotspots: lis
     directly so a custom target PDB can be staged into the repo's asset tree.)"""
     import fcntl
     import os
-    import shutil
     import tempfile
     import yaml
-    targets_dict = _targets_dict()
+    checked_name(task_name)
+    root = _complexa_repo()
+    targets_dict = local_path(root, "configs", "targets", "targets_dict.yaml")
     targets_dict.parent.mkdir(parents=True, exist_ok=True)
     lock_path = targets_dict.with_suffix(targets_dict.suffix + ".lock")
     # Stage the target PDB inside the repo's asset tree so the CLI/container resolves
     # it regardless of cwd (no host/container path remapping needed on the open CLI).
-    tgt_dir = _complexa_repo() / "assets" / "target_data" / "binder_pipeline"
-    tgt_dir.mkdir(parents=True, exist_ok=True)
-    tgt_pdb = tgt_dir / f"{task_name}.pdb"  # name by task so targets never collide
-    if Path(structure_path).resolve() != tgt_pdb.resolve():
-        shutil.copy2(structure_path, tgt_pdb)
+    tgt_dir = local_path(root, "assets", "target_data", "binder_pipeline")
+    tgt_pdb = local_path(tgt_dir, f"{task_name}.pdb")
     entry = {
         "target_path": str(tgt_pdb),
         "target_input": _target_input_segments(structure_path, chain) or f"{chain}1-500",
@@ -750,15 +736,19 @@ def register_complexa_target(task_name: str, structure_path: Path, hotspots: lis
         "source": "binder-pipeline-runtime",
         "target_filename": task_name,
     }
-    with open(lock_path, "a+") as lk:
+    with open_lock(lock_path) as lk:
         fcntl.flock(lk.fileno(), fcntl.LOCK_EX)
         try:
             data = (yaml.safe_load(targets_dict.read_text()) or {}) if targets_dict.exists() else {}
+            copy_regular(structure_path, tgt_dir, tgt_pdb.name)
             data.setdefault("target_dict_cfg", {})[task_name] = entry
             fd, tmp = tempfile.mkstemp(dir=str(targets_dict.parent), prefix=".td.", suffix=".yaml.tmp")
-            with os.fdopen(fd, "w") as f:
-                yaml.dump(data, f, default_flow_style=False, allow_unicode=True)
-            os.replace(tmp, targets_dict)
+            try:
+                with os.fdopen(fd, "w") as f:
+                    yaml.safe_dump(data, f, default_flow_style=False, allow_unicode=True)
+                os.replace(tmp, targets_dict)
+            finally:
+                Path(tmp).unlink(missing_ok=True)
         finally:
             fcntl.flock(lk.fileno(), fcntl.LOCK_UN)
     return entry
@@ -774,6 +764,8 @@ def submit_complexa(task_name: str, run_name: str, n_devices: int = 1,
     pLDDT) land in the results CSVs. `n_devices` maps to gen/eval GPU parallelism
     (one GPU per job). Synchronous — the CLI blocks until the run completes."""
     repo = _complexa_repo()
+    checked_name(task_name)
+    checked_name(run_name)
     cmd = [COMPLEXA_BIN, "design", COMPLEXA_CONFIG,
            f"++run_name={run_name}",
            f"++generation.task_name={task_name}",
@@ -821,11 +813,11 @@ def _max_aa_fraction(v: str) -> float:
 
 def _find_inference_dir(task_name: str, run_name: str) -> Path | None:
     """Most-recently-modified Complexa inference dir for this run/task."""
-    root = _complexa_repo() / "inference"
+    root = local_path(_complexa_repo(), "inference")
     if not root.exists():
         return None
     cands = sorted([d for d in root.iterdir()
-                    if d.is_dir() and (run_name in d.name or task_name in d.name)],
+                    if not d.is_symlink() and d.is_dir() and (run_name in d.name or task_name in d.name)],
                    key=lambda d: d.stat().st_mtime, reverse=True)
     return cands[0] if cands else None
 
@@ -843,10 +835,11 @@ def _find_combined_csvs(task_name: str, run_name: str) -> list[Path]:
     def _scan(match: str) -> list[Path]:
         hits: list[Path] = []
         repo = _complexa_repo()
-        for root in (repo / "evaluation_results", repo / "inference", repo / "results"):
+        for name in ("evaluation_results", "inference", "results"):
+            root = local_path(repo, name)
             if root.exists():
                 hits += [p for p in root.rglob("binder_results_*.csv")
-                         if match in str(p) and "transposed" not in p.name]
+                         if p.is_file() and not p.is_symlink() and match in str(p) and "transposed" not in p.name]
         return hits
     cands = _scan(run_name) or _scan(task_name)
     # dedup, newest first
@@ -998,23 +991,19 @@ def extract_complexa_designs(run_dir: Path, task_name: str, run_name: str,
     else:
         yield Event("stage2", "info",
                     f"validating ALL {len(usable)} AF2-passing design(s) with Boltz2 (no cap)")
-    design = run_dir / "design"
-    seqs = run_dir / "sequences"
+    checked_name(task_name)
+    design = local_path(run_dir, "design")
+    seqs = local_path(run_dir, "sequences")
     design.mkdir(parents=True, exist_ok=True)
     seqs.mkdir(parents=True, exist_ok=True)
     # Save the raw Complexa results into the run's output dir (co-located).
-    import shutil
-    cdir = run_dir / "complexa"
-    cdir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(csv_path, cdir / csv_path.name)
+    cdir = local_path(run_dir, "complexa")
+    copy_regular(csv_path, cdir, csv_path.name)
     inf = _find_inference_dir(task_name, run_name)
     if inf is not None and inf.exists():
-        (cdir / "backbones").mkdir(exist_ok=True)
+        backbones = local_path(cdir, "backbones")
         for bb in inf.rglob("*.pdb"):
-            try:
-                shutil.copy2(bb, cdir / "backbones" / bb.name)
-            except OSError:
-                pass
+            copy_regular(bb, backbones, bb.name)
     fasta = []
     for i, r in enumerate(usable, 1):
         name = f"rank{i:02d}_{task_name}"
@@ -1024,15 +1013,15 @@ def extract_complexa_designs(run_dir: Path, task_name: str, run_name: str,
             # Complexa writes pdb_path RELATIVE TO THE REPO ROOT ($COMPLEXA_REPO),
             # e.g. "./evaluation_results/.../job_.../*.pdb" — NOT relative to the CSV
             # file. Try the repo root first, then csv_path.parent.
-            if raw.is_absolute():
-                src = raw
-            else:
-                src = _complexa_repo() / raw
-                if not src.exists():
-                    src = csv_path.parent / raw
+            repo = _complexa_repo()
+            src = local_path(repo, str(raw))
+            if not src.exists() and not raw.is_absolute():
+                src = local_path(csv_path.parent, str(raw))
             if src.exists():
-                (design / f"{name}.pdb").write_text(src.read_text())
-    (seqs / "binders_complexa_native.fasta").write_text("\n".join(fasta) + "\n")
+                if src.suffix.lower() != ".pdb":
+                    raise ValueError("Expected a PDB result file")
+                copy_regular(src, design, f"{name}.pdb")
+    local_path(seqs, "binders_complexa_native.fasta").write_text("\n".join(fasta) + "\n")
     yield Event("stage2", "ok",
                 f"extracted {len(usable)} binder sequence(s) → sequences/binders_complexa_native.fasta "
                 f"(source {csv_path.name}, seq col '{seq_col}'"
@@ -1108,7 +1097,7 @@ def run(mode: str = "score_existing", *, run_dir: str | None = None,
                 raise ValueError("score_existing needs run_dir")
             rd = Path(run_dir).expanduser()
             if not rd.is_absolute() and not rd.exists():
-                rd = OUTPUTS / run_dir
+                rd = local_path(OUTPUTS, run_dir)
             yield Event("init", "ok", f"scoring existing run {rd.name}")
             hs = hotspots or (rd / "hotspots.json" if (rd / "hotspots.json").exists() else None)
             ad = apo_dir or (rd / "validation" / "apo" if (rd / "validation" / "apo").exists() else None)
@@ -1130,7 +1119,7 @@ def run(mode: str = "score_existing", *, run_dir: str | None = None,
                 label = target.get("uniprot") or target.get("pdb") or "target"
             else:
                 raise ValueError("full mode needs target_text, target_file, or target spec")
-            rd = OUTPUTS / f"{label}_app"
+            rd = local_path(OUTPUTS, f"{checked_name(label)}_app")
             yield Event("init", "start",
                         f"full run → {rd.name} (N={n_validated}, {conditioning})")
             if spec.get("resolved_from"):

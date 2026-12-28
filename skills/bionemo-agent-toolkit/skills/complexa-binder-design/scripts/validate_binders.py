@@ -7,13 +7,13 @@ For each designed binder this computes, on an *independent* Boltz2 refold:
 
   * ipTM                — from the holo Boltz2 response (``iptm_scores``)
   * complex pLDDT       — holo ``complex_plddt_scores`` (0-1)
-  * binder pLDDT        — mean Cα pLDDT of the binder chain in the holo complex
+  * binder pLDDT        — mean C-alpha pLDDT of the binder chain in the holo complex
   * ipSAE (min)         — canonical Dunbrack ipsae.py on the holo PAE matrix,
                           min over the two asymmetric interface directions
   * apo binder pLDDT    — a *new* Boltz2 prediction of the binder ALONE
-  * binder apo↔holo RMSD— Cα RMSD after Kabsch superposition (binder stability)
+  * binder apo↔holo RMSD— C-alpha RMSD after Kabsch superposition (binder stability)
   * hotspot contact %   — fraction of conditioned hotspots with a binder
-                          Cβ–Cβ contact < 13 Å (Cα for GLY)
+                          C-beta–C-beta contact < 13 Å (C-alpha for GLY)
 
 Gate (all must hold): ipsae_min>=0.45 AND iptm>=0.65 AND binder_plddt>=0.70 AND
 complex_plddt>=0.70 AND apo_binder_plddt>=0.70 AND binder_rmsd<=2.5 AND
@@ -37,7 +37,6 @@ import argparse
 import csv
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import time
@@ -58,7 +57,8 @@ GATE = {
     "hotspot_contact_frac": ("min", 0.20),
 }
 
-from boltz2_endpoint import HOSTED_URL, LOCAL_URL, child_environment, open_request
+from boltz2_endpoint import HOSTED_URL, LOCAL_URL, open_request
+from runtime_safety import run_checked
 
 THREE_TO_ONE = {
     "ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C", "GLN": "Q",
@@ -134,13 +134,13 @@ def chain_sequence(atoms: list[dict], chain: str) -> str:
 
 
 def chain_mean_ca_plddt(atoms: list[dict], chain: str) -> float:
-    """Mean Cα B-factor (=pLDDT) of a chain, normalised to 0-1 (B-factor is 0-100)."""
+    """Mean C-alpha B-factor (=pLDDT) of a chain, normalised to 0-1 (B-factor is 0-100)."""
     bf = [a["bfac"] for a in chain_ca(atoms, chain)]
     return float(np.mean(bf) / 100.0) if bf else float("nan")
 
 
 def residue_cb(atoms: list[dict], chain: str, resnum: int) -> np.ndarray | None:
-    """Cβ coord of a residue (Cα for glycine / missing Cβ)."""
+    """C-beta coord of a residue (C-alpha for glycine / missing C-beta)."""
     res = [a for a in atoms if a["chain"] == chain and a["resnum"] == resnum]
     if not res:
         return None
@@ -168,7 +168,7 @@ def chain_cb_coords(atoms: list[dict], chain: str) -> np.ndarray:
 
 # ----------------------------------------------------------------------------- geometry
 def kabsch_rmsd(P: np.ndarray, Q: np.ndarray) -> float:
-    """Cα RMSD of P onto Q after optimal superposition. P,Q are (N,3), aligned 1:1."""
+    """C-alpha RMSD of P onto Q after optimal superposition. P,Q are (N,3), aligned 1:1."""
     if P.shape != Q.shape or len(P) == 0:
         return float("nan")
     Pc = P - P.mean(axis=0)
@@ -184,7 +184,7 @@ def kabsch_rmsd(P: np.ndarray, Q: np.ndarray) -> float:
 
 def hotspot_contacts(atoms: list[dict], target_chain: str, binder_chain: str,
                      hotspots: list[dict], cutoff: float = 13.0) -> dict:
-    """Fraction of hotspots with a binder Cβ within `cutoff` Å of the hotspot Cβ."""
+    """Fraction of hotspots with a binder C-beta within `cutoff` Å of the hotspot C-beta."""
     binder_cb = chain_cb_coords(atoms, binder_chain)
     details = []
     n_contact = 0
@@ -217,8 +217,9 @@ def run_ipsae(ipsae_py: Path, cif_text: str, pae: np.ndarray,
             json.dumps({"pair_chains_iptm": pair_chains_iptm}))
     cmd = [sys.executable, str(ipsae_py), str(workdir / f"pae_{stem}.npz"),
            str(cif_path), str(pae_cutoff), str(dist_cutoff)]
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          text=True, env=child_environment())
+    proc = run_checked(cmd, timeout=1800)
+    if proc.returncode:
+        raise RuntimeError(f"Bundled validator exited with code {proc.returncode}")
     out_txt = workdir / f"{stem}_{pae_cutoff:02d}_{dist_cutoff:02d}.txt"
     if not out_txt.exists():
         raise RuntimeError(f"ipsae.py produced no output: {proc.stdout}\n{proc.stderr}")

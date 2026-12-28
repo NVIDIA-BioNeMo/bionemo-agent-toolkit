@@ -23,7 +23,8 @@ from __future__ import annotations
 import argparse, json, os, subprocess, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
-from boltz2_endpoint import HOSTED_URL, LOCAL_URL, child_environment, open_request
+from boltz2_endpoint import HOSTED_URL, LOCAL_URL, open_request
+from runtime_safety import run_checked
 THREE_TO_ONE = {
     "ALA":"A","ARG":"R","ASN":"N","ASP":"D","CYS":"C","GLN":"Q","GLU":"E","GLY":"G",
     "HIS":"H","ILE":"I","LEU":"L","LYS":"K","MET":"M","PHE":"F","PRO":"P","SER":"S",
@@ -140,7 +141,7 @@ def main() -> int:
     print(f"=== {n_ok} holo refold(s) written ===")
 
     if a.validate and n_ok:
-        env = child_environment()
+        env = {}
         if key:
             env["NVIDIA_API_KEY"] = key
         elif a.endpoint == "local":
@@ -151,7 +152,10 @@ def main() -> int:
         if a.hotspots:
             cmd += ["--hotspots", a.hotspots]
         print("=== running:", " ".join(cmd), "===", flush=True)
-        return subprocess.run(cmd, env=env).returncode
+        try:
+            return run_checked(cmd, validator_env=env, capture=False, timeout=21600).returncode
+        except subprocess.TimeoutExpired:
+            sys.exit("Bundled validator timed out")
     return 0
 
 
