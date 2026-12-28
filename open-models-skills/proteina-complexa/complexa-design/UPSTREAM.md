@@ -11,7 +11,10 @@ Packaging adaptations: SPDX/source headers; preflight parses allowlisted dotenv
 values as data instead of executing the file, restricts variable expansion to
 those keys plus HOME/PWD, and requires Bash 4+ and Python 3; the help text is self-contained. Manifest
 repository discovery starts from the scientific working directory rather than
-the installed helper's directory. No helper fetch is required at runtime.
+the installed helper's directory. The helper reads the checkout's HEAD and
+local refs directly, without launching a Git executable from the environment.
+It reports `unknown` if the revision is missing or uses an unsupported layout.
+No helper fetch is required at runtime.
 
 License: Apache-2.0, as declared in the upstream `licenses/license_code.txt`;
 the full license is included in the plugin's root `LICENSE-APACHE-2.0`.

@@ -35,7 +35,7 @@ import hashlib
 import json
 import os
 import socket
-import subprocess
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,19 +64,51 @@ def find_repo_root(start: Path) -> Path | None:
 
 
 def git_sha(repo_root: Path | None) -> str:
-    """Best-effort `git rev-parse HEAD`. Returns 'unknown' on any failure."""
+    """Read Git metadata without running checkout-controlled commands."""
     if repo_root is None:
         return "unknown"
+
+    def line(path: Path) -> str:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Expected a regular Git metadata file")
+        with path.open(encoding="utf-8") as stream:
+            return stream.readline(4096).strip()
+
     try:
-        res = subprocess.run(
-            ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
-            capture_output=True, text=True, timeout=5, check=False,
-        )
-        if res.returncode == 0:
-            return res.stdout.strip() or "unknown"
-    except (FileNotFoundError, subprocess.SubprocessError):
-        pass
-    return "unknown"
+        gitdir = repo_root / ".git"
+        if gitdir.is_symlink():
+            return "unknown"
+        common = gitdir
+        if gitdir.is_file():
+            # A linked worktree stores HEAD separately from the shared refs.
+            prefix, sep, target = line(gitdir).partition(": ")
+            if prefix != "gitdir" or not sep:
+                return "unknown"
+            linked = (repo_root / target).resolve()
+            if linked.parent.name != "worktrees" or Path(line(linked / "gitdir")).resolve() != gitdir.resolve():
+                return "unknown"
+            gitdir, common = linked, linked.parent.parent
+        oid = line(gitdir / "HEAD")
+        if oid.startswith("ref: "):
+            ref = oid[5:]
+            if (not ref.startswith("refs/heads/") or "\\" in ref
+                    or any(part in {"", ".", ".."} for part in ref.split("/"))):
+                return "unknown"
+            loose = common / ref
+            if not loose.resolve().is_relative_to(common.resolve()):
+                return "unknown"
+            if loose.exists():
+                oid = line(loose)
+            else:
+                packed = common / "packed-refs"
+                if packed.is_symlink() or not packed.is_file():
+                    return "unknown"
+                with packed.open(encoding="utf-8") as refs:
+                    oid = next((row.split(" ", 1)[0] for row in refs
+                                if row.rstrip().endswith(" " + ref)), "")
+        return oid if re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", oid) else "unknown"
+    except (OSError, ValueError, RuntimeError):
+        return "unknown"
 
 
 def read_hydra_config(output_dir: Path) -> tuple[str | None, str | None]:
