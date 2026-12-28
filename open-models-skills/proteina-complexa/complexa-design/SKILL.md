@@ -34,8 +34,11 @@ helpers from the trusted installed skill, never from the project directory.
   It rejects symlinks. Do not print the file or source it in a shell.
   Local probes include Git and, when available, `nvidia-smi`.
 - `$SKILL_DIR/scripts/write_manifest.py` reads the checkout revision from Git
-  metadata and records local paths, configuration and command text. It runs
-  no external programs. Shell access is for the preflight script only.
+  metadata and records local paths, configuration and command text. The
+  writer itself launches no external programs.
+
+Ask before invoking shell commands for preflight, validation, jobs or
+manifest creation. Approval for one action does not authorize the others.
 
 Keep secrets out of these inputs and reports. Neither helper needs service
 credentials or network access. Obtain separate approval for downloads,

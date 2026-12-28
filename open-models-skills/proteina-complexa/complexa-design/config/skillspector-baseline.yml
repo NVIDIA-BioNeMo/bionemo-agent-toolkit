@@ -4,7 +4,7 @@ version: 2
 scanner_version: 2.13.5
 rules: []
 fingerprints:
-- hash: sha256:5acd46cf6a1f430a11b6805a2b13ce98e555ac429f0d6f4a25b2e4366a96e533
+- hash: sha256:b0ebcb0d528c6248ca0431e8d89dc87982548252f297371d0aefacc17cfc8627
   rule_id: LP4
   file: SKILL.md
   reason: The shell permission covers the bundled Bash preflight, which uses local Git, Python
