@@ -4,7 +4,7 @@ version: 2
 scanner_version: 2.13.5
 rules: []
 fingerprints:
-- hash: sha256:a87022d254834a96ed221405789a2233fd2880182141a8e00e01a2fcade2bba3
+- hash: sha256:34b1514f661b93e3ed26973bd3565d86d00b90256c1b86091d6886c3ca5d61a9
   rule_id: RP1
   file: SKILL.md
   reason: The reported token is the Docker --rm flag. The image argument on the final line is

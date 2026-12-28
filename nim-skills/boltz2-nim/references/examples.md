@@ -1,7 +1,10 @@
 # Boltz2 Examples
 
 These examples are compact patterns to adapt inside answers. Use the exact
-endpoints and auth rules from `api.md`.
+endpoints and auth rules from `boltz2-api.md`.
+
+These examples illustrate individual request fields. Obtain permission before
+transmitting any input to a hosted service. Never put credentials in examples.
 
 ## Hosted Protein Structure
 
@@ -71,10 +74,16 @@ payload = {
 
 ## Save Structures And Affinity
 
+This example creates files and prints results. Confirm that the working directory
+is private, that the user approved these outputs and that logs are access-controlled.
+Stop if a destination already exists. Do not retain raw input or response data by default.
+
 ```python
+import os
+
 for i, structure in enumerate(result["structures"], start=1):
     path = f"boltz2_structure_{i}.cif"
-    with open(path, "w", encoding="utf-8") as handle:
+    with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w", encoding="utf-8") as handle:
         handle.write(structure["structure"])
 
 for i, score in enumerate(result.get("confidence_scores", []), start=1):

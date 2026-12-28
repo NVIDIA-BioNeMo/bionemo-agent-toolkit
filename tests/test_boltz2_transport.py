@@ -30,3 +30,37 @@ class TransportTests(unittest.TestCase):
         options = {kw.arg: kw.value for kw in calls[0].keywords}
         self.assertIs(ast.literal_eval(options["allow_redirects"]), False)
         self.assertIn("timeout", options)
+
+    def test_cache_checks_precede_login_and_reject_unsafe_mounts(self):
+        # A shell function replaces Docker. The snippet never contacts a registry.
+        import os
+        import stat
+        import subprocess
+        import tempfile
+
+        shell = re.search(r"```bash\n(.*?)```", SKILL.read_text(), re.S)[1]
+        stub = 'docker() { printf "%s\\n" "$1"; if [[ $1 == login ]]; then cat >/dev/null; fi; }\n'
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            shared = root / "shared"
+            shared.mkdir()
+            shared.chmod(0o755)
+            (root / "linked").symlink_to(shared, target_is_directory=True)
+            for path in (shared, root / "linked", root / "x:y", "relative", "/", root / "private"):
+                accepted = path == root / "private"
+                result = subprocess.run(
+                    ["/bin/bash", "-c", stub + shell],
+                    env={"PATH": os.defpath, "NVIDIA_API_KEY": "test-only", "LOCAL_NIM_CACHE": str(path)},
+                    capture_output=True, text=True, timeout=10,
+                )
+                with self.subTest(path=path):
+                    self.assertEqual(result.returncode == 0, accepted)
+                    self.assertEqual(result.stdout.splitlines(), ["login", "run"] if accepted else [])
+                    self.assertNotIn("test-only", result.stderr)
+            self.assertEqual(stat.S_IMODE(shared.stat().st_mode), 0o755)
+            self.assertEqual(stat.S_IMODE((root / "private").stat().st_mode), 0o700)
+
+    def test_artifact_example_never_overwrites_a_file(self):
+        example = (SKILL.parent / "references/examples.md").read_text().split("## Save Structures And Affinity")[1]
+        self.assertIn("os.O_EXCL", example)
+        self.assertIn("0o600", example)

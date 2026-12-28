@@ -1,22 +1,39 @@
 ---
 name: boltz2-nim
-description: >
-  Use Boltz2 NIM for biomolecular structure prediction and binding affinity. Invoke for Boltz2, protein structures, protein-ligand/DNA/RNA complexes, SMILES or CCD ligands, pIC50/IC50 affinity scoring, mmCIF output, hosted NVIDIA API calls, or local Docker deployment.
+description: Use only for explicit Boltz2 NIM requests. Review Docker setup, readiness, API payloads, prediction requests and output handling.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
 permissions:
   - env
   - network
+metadata:
+  author: "NVIDIA BioNeMo <bionemofeedback@nvidia.com>"
+  tags: "boltz2, nim, api, docker"
 ---
 
 # Boltz2 NIM
 
-Predict biomolecular structures and optional ligand affinity. Use this
-guide for first-pass hosted/local usage; load supplemental files only when
-needed:
+## Purpose
 
-- `references/api.md`: exact endpoints, schemas, Docker flags, response fields.
+Help a user review a Boltz2 request or use an approved service. The service
+performs prediction. The client examples handle setup, connectivity, request
+formatting and local output. Do not trigger on a molecule name, Docker question
+or general biology discussion alone.
+
+## Prerequisites
+
+Use a trusted Python environment with Requests for the API example. Local
+deployment is an operator task and requires a trusted Docker host. Do not
+start processes or install tools on the user's behalf during a review.
+
+## Inputs
+
+Get the endpoint, request data and requested action from the user. An output
+directory is optional for a review and required before saving results.
+Consult only the relevant references.
+
+- `references/boltz2-api.md`: exact endpoints, schemas, Docker flags, response fields.
 - `references/science.md`: purpose, strengths, limitations, and handoffs.
 - `references/parameters.md`: prediction, sampling, MSA, template, affinity tuning.
 - `references/validation.md`: mmCIF, confidence, affinity, and chemistry checks.
@@ -53,12 +70,21 @@ image/version and should not be assumed.
 
 ## Local Docker
 
-For local setup answers, copy the preflight below before `docker login`,
-`docker run`, readiness, and the no-auth local request. Do not invent a cache
-default. Use only exported variables and preserve the `NVIDIA_API_KEY` fallback.
+The following shell commands are for the operator. The agent has no shell
+permission. Obtain approval for registry access, GPU use and the first download
+(about 30 GB). Review the image and the bind mount first. The registry client
+may save login state. Use a trusted credential store. The container can read
+its supplied key and write to the mounted cache.
+
+Use a dedicated, private cache owned by the operator. Never point the mount
+at an existing shared directory or credentials. Supply the key and cache
+through the process environment. The example maps an exported fallback key
+inside a subshell, without reading a configuration file.
 
 ```bash
-set +x  # Keep credentials out of traces. Use exported variables only.
+(
+set -euo pipefail
+set +x  # Keep credentials out of traces.
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
@@ -66,10 +92,15 @@ fi
 : "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY}"
 : "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE}"
 
-printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+# Refuse relative paths, mount options and symlinks before logging in.
+[[ "$LOCAL_NIM_CACHE" == /* && "$LOCAL_NIM_CACHE" != / && "$LOCAL_NIM_CACHE" != *:* ]]
+[[ "$(realpath -m -- "$LOCAL_NIM_CACHE")" == "$LOCAL_NIM_CACHE" ]]
+umask 077
+mkdir -p -- "$LOCAL_NIM_CACHE"
+[[ -O "$LOCAL_NIM_CACHE" && -d "$LOCAL_NIM_CACHE" && ! -L "$LOCAL_NIM_CACHE" ]]
+[[ "$(stat -c '%a' -- "$LOCAL_NIM_CACHE")" == 700 ]]
 
-mkdir -p "${LOCAL_NIM_CACHE}"
-chmod 700 "${LOCAL_NIM_CACHE}"
+printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
 docker run --rm --name boltz2 --gpus all \
   --shm-size=16G \
@@ -77,15 +108,13 @@ docker run --rm --name boltz2 --gpus all \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
   -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/mit/boltz2:1.6.0
+)
 ```
 
-Readiness:
-
-```bash
-until curl -sf http://localhost:8000/v1/health/ready; do sleep 5; done
-```
-
-First startup downloads about 30 GB of model weights.
+Check readiness separately on the Docker host. Use the loopback health URL
+`http://127.0.0.1:8000/v1/health/ready` without a proxy, redirects or
+credentials. Stop after a bounded wait and report a timeout. A health check
+does not submit data or establish that prediction succeeded.
 
 ## Examples
 
@@ -141,30 +170,25 @@ Payload essentials:
 - Precomputed A3M MSA goes under the protein polymer. The A3M record uses
   `alignment`, `format`, and `rank`; do not use a stale `data` field.
 
-```python
-protein_with_msa = {
-    "id": "A",
-    "molecule_type": "protein",
-    "sequence": "MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPT",
-    "msa": {"msa_search": {"a3m": {
-        "alignment": ">query\nMTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPT",
-        "format": "a3m",
-        "rank": 0,
-    }}},
-}
-```
+For an example of a data-only object, see the A3M section in
+[the payload examples](references/examples.md).
 
-## Save And Report Output
+## Output Format
 
-Save every `.cif` artifact and read the confidence/affinity fields using the
+Results can contain sensitive input data. Ask before writing files, confirm a
+private destination and report the paths without dumping response bodies.
+With approval, save every `.cif` artifact and read the confidence/affinity fields using the
 snippet in [`references/examples.md`](references/examples.md) under **Save
 Structures And Affinity**. Visualize in PyMOL, ChimeraX, or UCSF Chimera. For
 confidence/affinity sanity checks, read `references/validation.md`.
 
-## Limits And Troubleshooting
+## Limitations
 
 - Polymers/request: 12. Ligands/request: 20. Chain length: 4096 residues.
 - Affinity prediction supports one ligand per request and adds runtime.
+
+## Troubleshooting
+
 - `422`: invalid sequence, invalid CCD/SMILES, malformed MSA, or multiple
   affinity ligands.
 - Local URL/auth: local path has no hosted auth header; wait on `/v1/health/ready`.
