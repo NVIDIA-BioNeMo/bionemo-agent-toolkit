@@ -4,9 +4,9 @@ version: 2
 scanner_version: 2.13.5
 rules: []
 fingerprints:
-- hash: sha256:b0ebcb0d528c6248ca0431e8d89dc87982548252f297371d0aefacc17cfc8627
+- hash: sha256:a4fe697e89ba604643679694e1c2084172a61cda16fcad99cab9634d338de4e9
   rule_id: LP4
   file: SKILL.md
-  reason: The shell permission covers the bundled Bash preflight, which uses local Git, Python
+  reason: The shell permission covers the bundled Bash preflight, which uses local Python
     and device probes. The scanner missed these shell operations. No shell tool is preapproved
     and the manifest writer no longer launches a process.

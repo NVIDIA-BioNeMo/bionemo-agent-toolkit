@@ -3,56 +3,43 @@
 # SPDX-License-Identifier: Apache-2.0
 # Upstream: NVIDIA-BioNeMo/Proteina-Complexa@6a4ec481bd0aec0b91511958f429c8486685ec44
 # Source: .claude/skills/_shared/scripts/write_manifest.py
-"""write_manifest.py — emit run_manifest.json for a Proteina-Complexa run.
+"""Write a private, non-executable audit record for a local Complexa directory.
 
-This is the R8/R9 replayable-artifact emitter shared by all `complexa-*` skills.
-It captures:
-
-  * Timestamp (UTC, ISO-8601)
-  * The skill that produced the run, and the resolved `complexa …` command
-  * The Hydra-resolved config (copied inline from <output_dir>/.hydra/config.yaml)
-  * Git SHA of the scientific checkout (walk up from cwd to pyproject.toml)
-  * Per-checkpoint SHA-256 over the first 4096 bytes + size  (4K truncation is
-    intentional — model files are multi-GB and full hashes are slow; the first
-    4K still detects accidental re-downloads or path mix-ups)
-  * Invocation metadata: argv, cwd, user, host
-  * Pointers to result CSVs found under <output_dir> (capped at 50)
-
-Stdlib-only on purpose: this often runs before any venv is active.
-
-Usage:
-    python3 write_manifest.py \\
-        --output-dir /path/to/inference/<run_name> \\
-        --command   "complexa design <config> ++run_name=foo …" \\
-        --skill     complexa-design \\
-        [--out ./run_manifest.json]
+Usage: write_manifest.py --output-dir DIR --skill NAME [--out FILE.json]
+Arguments: use an existing result directory and a new filename in the current
+directory. The legacy --command option is ignored. Do not pass credentials.
+Output: a private JSON inventory without raw arguments, environment values,
+absolute paths, user and host identifiers or inline configuration.
+Exit codes: 0 on success, 2 for invalid input or a refused destination.
 """
 from __future__ import annotations
 
 import argparse
-import getpass
-import hashlib
 import json
 import os
-import socket
 import re
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
-CKPT_KEYS = ("ckpt_path", "ckpt_name", "autoencoder_ckpt_path")
-HASH_FIRST_N_BYTES = 4096
 MAX_CSV_POINTERS = 50
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--output-dir", required=True, help="Run output directory (contains .hydra/config.yaml)")
-    p.add_argument("--command", required=True, help="The complexa invocation that produced the run")
-    p.add_argument("--skill", required=True, help="Skill name (e.g. complexa-design)")
-    p.add_argument("--out", default="./run_manifest.json", help="Manifest path (default: ./run_manifest.json)")
-    return p.parse_args()
+    p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    p.add_argument("--output-dir", type=Path, required=True, help="Local directory to inventory")
+    p.add_argument("--command", help="Deprecated and ignored. Omit this argument.")
+    p.add_argument("--skill", required=True, help="Installed skill name")
+    p.add_argument("--out", type=Path, default=Path("run_manifest.json"), help="New local JSON filename")
+    p.add_argument("--include-relative-paths", action="store_true",
+                   help="Include up to 50 relative CSV filenames after reviewing them for private data")
+    args = p.parse_args()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", args.skill):
+        p.error("Expected a skill name")
+    if args.out.parent != Path(".") or args.out.suffix != ".json":
+        p.error("Use a new JSON filename in the current directory")
+    if not args.output_dir.is_dir() or args.output_dir.absolute() != args.output_dir.resolve():
+        p.error("Expected an existing local directory without links or parent traversal")
+    return args
 
 
 def find_repo_root(start: Path) -> Path | None:
@@ -111,134 +98,41 @@ def git_sha(repo_root: Path | None) -> str:
         return "unknown"
 
 
-def read_hydra_config(output_dir: Path) -> tuple[str | None, str | None]:
-    """Return (config_text, config_path) or (None, None) if .hydra/config.yaml is absent."""
-    candidate = output_dir / ".hydra" / "config.yaml"
-    if not candidate.is_file():
-        return None, None
-    try:
-        return candidate.read_text(encoding="utf-8", errors="replace"), str(candidate)
-    except OSError:
-        return None, str(candidate)
-
-
-def scan_ckpt_keys(config_text: str) -> dict[str, str]:
-    """Pull scalar values for any of CKPT_KEYS out of a Hydra YAML dump.
-
-    Intentionally a tiny line-based parser — stdlib has no YAML module and we
-    only need three well-known keys at any depth. Treats the first scalar after
-    `<key>:` as the value. Hydra resolvers like `${oc.env:CKPT_PATH}` are
-    captured verbatim; the caller can decide whether to hash them.
-    """
-    found: dict[str, str] = {}
-    for raw in config_text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        for key in CKPT_KEYS:
-            prefix = f"{key}:"
-            if line.startswith(prefix):
-                val = line[len(prefix):].strip().strip("'").strip('"')
-                # Skip block-scalar/list markers
-                if val and not val.startswith(("|", ">", "-", "[", "{")):
-                    found.setdefault(key, val)
+def collect_csv_pointers(output_dir: Path) -> list[str]:
+    """Collect only explicitly requested, local relative names."""
+    files = []
+    for path in output_dir.rglob("*.csv"):
+        if not path.is_symlink() and path.is_file() and path.resolve() == path.absolute():
+            files.append(str(path.relative_to(output_dir)))
+            if len(files) == MAX_CSV_POINTERS:
                 break
-    return found
-
-
-def hash_first_4k(path: Path) -> dict[str, Any]:
-    """Return {path, sha256_first_4k, size_bytes, exists} for `path`."""
-    info: dict[str, Any] = {"path": str(path), "exists": False, "sha256_first_4k": None, "size_bytes": None}
-    try:
-        if not path.is_file():
-            return info
-        info["exists"] = True
-        info["size_bytes"] = path.stat().st_size
-        with path.open("rb") as fh:
-            info["sha256_first_4k"] = hashlib.sha256(fh.read(HASH_FIRST_N_BYTES)).hexdigest()
-    except (OSError, ValueError):
-        pass
-    return info
-
-
-def resolve_ckpts(ckpt_fields: dict[str, str]) -> dict[str, dict[str, Any]]:
-    """Build manifest.checkpoints from the scanned ckpt fields.
-
-    Joins `ckpt_path` + `ckpt_name` if both are scalars (no `${…}` interpolation
-    left). Always also records `autoencoder_ckpt_path` if present.
-    """
-    out: dict[str, dict[str, Any]] = {}
-    ckpt_path = ckpt_fields.get("ckpt_path", "")
-    ckpt_name = ckpt_fields.get("ckpt_name", "")
-    ae_path = ckpt_fields.get("autoencoder_ckpt_path", "")
-
-    if ckpt_path and ckpt_name and "${" not in ckpt_path and "${" not in ckpt_name:
-        out["ckpt"] = hash_first_4k(Path(ckpt_path) / ckpt_name)
-    elif ckpt_path or ckpt_name:
-        out["ckpt"] = {"path": f"{ckpt_path}/{ckpt_name}".strip("/"), "exists": False,
-                       "sha256_first_4k": None, "size_bytes": None,
-                       "note": "unresolved Hydra interpolation; cannot hash"}
-
-    if ae_path:
-        if "${" not in ae_path:
-            out["autoencoder_ckpt"] = hash_first_4k(Path(ae_path))
-        else:
-            out["autoencoder_ckpt"] = {"path": ae_path, "exists": False,
-                                       "sha256_first_4k": None, "size_bytes": None,
-                                       "note": "unresolved Hydra interpolation; cannot hash"}
-    return out
-
-
-def collect_csv_pointers(output_dir: Path, cap: int = MAX_CSV_POINTERS) -> list[str]:
-    """Walk output_dir for *.csv files, cap at `cap`, return relative paths."""
-    if not output_dir.is_dir():
-        return []
-    found: list[str] = []
-    for p in sorted(output_dir.rglob("*.csv")):
-        try:
-            found.append(str(p.relative_to(output_dir)))
-        except ValueError:
-            found.append(str(p))
-        if len(found) >= cap:
-            break
-    return found
+    return sorted(files)
 
 
 def main() -> int:
     args = parse_args()
-    output_dir = Path(args.output_dir).resolve()
-    repo_root = find_repo_root(Path.cwd())
-
-    config_text, config_path = read_hydra_config(output_dir)
-    ckpt_fields = scan_ckpt_keys(config_text) if config_text else {}
-
-    manifest: dict[str, Any] = {
+    if args.command:
+        print("Ignoring deprecated --command. Omit it to keep arguments out of process listings.")
+    # Configurations may contain secrets and references to arbitrary local files.
+    # Never read them or follow checkpoint paths for an audit record.
+    manifest = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "skill": args.skill,
-        "command": args.command,
-        "output_dir": str(output_dir),
-        "git_sha": git_sha(repo_root),
-        "repo_root": str(repo_root) if repo_root else None,
-        "config_path": config_path,
-        "config": config_text,
-        "checkpoints": resolve_ckpts(ckpt_fields),
-        "invocation": {
-            "argv": sys.argv,
-            "cwd": os.getcwd(),
-            "user": getpass.getuser(),
-            "host": socket.gethostname(),
+        "git_sha": git_sha(find_repo_root(Path.cwd())),
+        "pointers": {
+            "csv_files": collect_csv_pointers(args.output_dir) if args.include_relative_paths else [],
         },
-        "pointers": {"csv_files": collect_csv_pointers(output_dir)},
-        "notes": {
-            "checkpoint_hash": f"sha256 over first {HASH_FIRST_N_BYTES} bytes (truncated for speed)",
-            "csv_pointers_cap": MAX_CSV_POINTERS,
-        },
+        "notes": {"csv_pointers_cap": MAX_CSV_POINTERS, "replayable": False},
     }
-
-    out_path = Path(args.out).resolve()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(manifest, indent=2, sort_keys=False) + "\n", encoding="utf-8")
-    print(f"Wrote manifest: {out_path}")
+    try:
+        fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(manifest, stream, indent=2)
+            stream.write("\n")
+    except OSError:
+        print("Cannot create a new private manifest. Check the destination and permissions.")
+        return 2
+    print("Created a private audit record. Review it before sharing.")
     return 0
 
 

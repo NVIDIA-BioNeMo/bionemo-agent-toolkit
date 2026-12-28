@@ -7,13 +7,16 @@ Source: NVIDIA-BioNeMo/Proteina-Complexa, full commit
 - `scripts/preflight.sh`: `.claude/skills/_shared/scripts/preflight.sh`.
 - `scripts/write_manifest.py`: `.claude/skills/_shared/scripts/write_manifest.py`.
 
-Packaging adaptations: SPDX/source headers; preflight parses allowlisted dotenv
-values as data instead of executing the file, restricts variable expansion to
-those keys plus HOME/PWD, and requires Bash 4+ and Python 3; the help text is self-contained. Manifest
-repository discovery starts from the scientific working directory rather than
-the installed helper's directory. The helper reads the checkout's HEAD and
-local refs directly, without launching a Git executable from the environment.
-It reports `unknown` if the revision is missing or uses an unsupported layout.
+The toolkit adds SPDX and source headers. The Bash preflight uses exported
+values by default. It parses a single, explicitly selected local configuration
+file as data and restricts variable expansion to named keys, HOME and PWD.
+The report omits raw paths and machine identifiers. The preflight requires
+Bash 4+ and Python 3.
+
+The local manifest writer inspects Git metadata directly. It records only the
+revision when available, a timestamp, a skill name and optional relative CSV
+names. It omits commands, configuration contents and checkpoint hashes. Both
+helpers require a new private report file and refuse to overwrite it.
 No helper fetch is required at runtime.
 
 License: Apache-2.0, as declared in the upstream `licenses/license_code.txt`;

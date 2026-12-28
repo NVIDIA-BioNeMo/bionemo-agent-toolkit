@@ -1,18 +1,9 @@
 ---
 name: complexa-design
-description: >
-  End-to-end Proteina-Complexa design pipeline driver. Reach for this skill whenever
-  the user wants to "design a binder", "design binders for X", "run complexa
-  design", "de novo binder", "PDL1 binder", "TrkA binder", "design proteins for
-  target", "protein binder design", "ligand binder", "design a small-molecule
-  binder", "ATP-binding protein", "AME motif scaffolding", "scaffold a motif
-  near a ligand", "motif + ligand design", "enzyme scaffolding", "flow matching
-  protein design", "beam-search binder", "FK steering", "MCTS protein design",
-  "refold with AF2", "refold with RF3", or wants success rates, interface pAE,
-  scRMSD, or
-  FoldSeek diversity from a single command. This is the scientific anchor of
-  the skill set: it drives `complexa design 'pipeline'` from target picking to
-  manifest emission and tells the user how many designs passed.
+description: Use for explicit Complexa design reviews. Covers local preflight, configuration checks, operator actions, results and private reporting.
+metadata:
+  author: "NVIDIA BioNeMo <bionemofeedback@nvidia.com>"
+  tags: "complexa, preflight, privacy"
 compatibility: "complexa CLI installed (pip install -e .); project paths configured; 1x CUDA GPU >=40GB VRAM (A100/H100/L40S); 24 CPUs; ~50GB disk"
 allowed-tools: Read, Write, AskUserQuestion
 permissions:
@@ -22,44 +13,52 @@ permissions:
 
 # Complexa Design Skill
 
-## Access and approval
+## Purpose
 
-Ask before running helpers or reading project configuration. Resolve both
-helpers from the trusted installed skill, never from the project directory.
+Review an explicitly requested Complexa task, including local readiness,
+configuration, result handling and a minimal audit record. This is a guide.
+The two installed helpers inspect local state and create reports. Neither
+runs a design job. Do not trigger on general computing or biology questions.
 
-- `$SKILL_DIR/scripts/preflight.sh` uses exported settings by default.
-  With explicit approval, append `--env-file NAME` to the preflight command
-  for one regular file in the checkout root. Use the approved filename
-  only. The parser reads selected paths and runtime settings as data.
-  It rejects symlinks. Do not print the file or source it in a shell.
-  Local probes include Git and, when available, `nvidia-smi`.
-- `$SKILL_DIR/scripts/write_manifest.py` reads the checkout revision from Git
-  metadata and records local paths, configuration and command text. The
-  writer itself launches no external programs.
+## Prerequisites
 
-Ask before invoking shell commands for preflight, validation, jobs or
-manifest creation. Approval for one action does not authorize the others.
+Use a trusted installation and a private working directory. Confirm the
+installed location independently of environment variables and project files.
+Never trust a checkout to provide its own executable helpers. If the
+installation cannot be verified, stop at a read-only review.
 
-Keep secrets out of these inputs and reports. Neither helper needs service
-credentials or network access. Obtain separate approval for downloads,
-external services or jobs. Planning alone authorizes none of these actions.
+## Inputs
 
-Run scientific commands from the Proteina-Complexa checkout root. Set
-`SKILL_DIR` to the absolute directory containing this installed `SKILL.md`,
-using the location from which you loaded this skill; retain it for the commands
-below. The helper scripts and hardware reference are bundled with this skill,
-so they do not require another repository's skill files.
+- Required information comes from the user. Confirm the scope and, for a
+  local report, the input directory and new output filename.
+- Optional settings come from a file the user explicitly approves.
 
-```bash
-SKILL_DIR="<absolute directory containing this SKILL.md>"
-```
+## Instructions
 
-Drive the full four-stage `complexa design` pipeline: generate (flow matching +
-search) -> filter (top-N by reward) -> evaluate (refold with AF2/RF3) ->
-analyze (success rate, FoldSeek/MMseqs diversity). Pick the right pipeline
-config for the design intent, validate the run upfront so the user does not
-discover a missing ckpt mid-folding, run it, and emit a replayable manifest +
-per-design success CSV.
+1. Ask separately before local probes, shell commands, downloads or writes.
+   A plan grants no execution permission.
+2. Confirm which fields may leave the machine. Require explicit approval of
+   the destination and payload before sending any data to a hosted service.
+3. If `run_script` is available, restrict it to an approved helper from the
+   trusted installation. Never evaluate shell text or environment files.
+   Keep credentials and local paths out of reports.
+
+## Available Scripts
+
+| Script | Purpose | Arguments |
+| --- | --- | --- |
+| [preflight.sh](scripts/preflight.sh) | Check local readiness without recording host identity or absolute paths | Optional `--env-file`, `--out` and `--quiet` |
+| [write_manifest.py](scripts/write_manifest.py) | Write a private audit record | Required `--output-dir` and `--skill`, optional `--out` |
+
+## Examples
+
+For a review request, return the proposed checks without running them. For
+a report request, confirm that the destination is private and unused first.
+Resolve the helper from the installed package using the trusted skill
+registry. Do not rely on a project path or an inherited environment variable
+to locate executable code. The preflight reads exported settings by default. Only after explicit approval may it read one regular file in
+the working directory using `--env-file NAME`. Neither helper needs network
+access, login credentials or a complete environment listing.
 
 ## What this skill enables
 
@@ -72,14 +71,14 @@ per-design success CSV.
 
 ## Step 1: Pre-flight
 
-Always run the shared preflight before launching a design — generation needs the
+After approval, the operator can run the shared preflight — generation needs the
 GPU and the right checkpoint, evaluation needs AF2/RF3 weights and tool
 binaries. Bail early if the host cannot run the chosen pipeline.
 
-```bash
-mkdir -p ./complexa_setup
-bash "$SKILL_DIR/scripts/preflight.sh" --out ./complexa_setup/preflight.json
-```
+Confirm that the operator approves creating a private `complexa_setup`
+directory and a new `preflight.json` file inside it. The preflight refuses
+to overwrite files or follow output links. Use the trusted installed helper
+only. Review the report locally before sharing any system information.
 
 Read `./complexa_setup/preflight.json` and bail if any of these are missing for
 the chosen pipeline:
@@ -293,20 +292,19 @@ metrics (interface pAE, pLDDT, scRMSD) from the combined CSV, and FoldSeek
 TM-score diversity from `res_div_foldseek_*.csv`. Report top-N designs by
 i_pAE (protein binder) or min_ipAE (ligand binder).
 
-## Step 7: Emit manifest
+## Output Format
 
-Drop a JSON manifest beside the results so the run is replayable. The shared
-helper captures the command, config, git SHA, and pointers to the result CSVs.
+The local JSON audit record contains a timestamp, skill name and available
+Git revision. It excludes the invocation, configuration, hostname, user,
+absolute paths and checkpoint contents. Only request relative CSV names
+with `--include-relative-paths` after checking them for sensitive information.
+The writer accepts a new JSON filename in the working directory. It never
+overwrites an existing report. Share the record only with approval.
 
-```bash
-python3 "$SKILL_DIR/scripts/write_manifest.py" \
-    --output-dir ./evaluation_results/${RUN_NAME} \
-    --command "complexa design configs/search_binder_local_pipeline.yaml ++run_name=${RUN_NAME} ++generation.task_name=${TASK}" \
-    --skill complexa-design \
-    --out ./run_manifest.json
-```
+## Limitations
 
-Surface the manifest path and the result CSV to the user.
+The record cannot replay a command. Keep operator-approved reproducibility
+material in a separate protected location. Never copy secrets into a report.
 
 ## Most-common overrides
 
@@ -345,7 +343,7 @@ Typical wall-clock for 100 designs, `beam_width=8`, default `nsteps=400`:
 Bumping `gen_njobs=2` and `eval_njobs=2` halves wall-clock on a 2-GPU host. See
 [reference/hardware.md](reference/hardware.md) for per-pipeline VRAM tables.
 
-## Troubleshooting (common cases)
+## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
