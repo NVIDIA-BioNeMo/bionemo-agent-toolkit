@@ -12,7 +12,7 @@ Recommended for publication based on the completed evaluation evidence in this r
 
 - Skill: `codonfm-score`
 - Validation status: `passed`
-- Evaluation date: 2026-12-28
+- Evaluation date: 2026-12-29
 - Evaluator version: `1.6.18`
 - Agents: Codex (`openai/openai/gpt-6.1-sol`)
 - Tasks: 3 evaluation tasks (2 positive, 1 negative)
@@ -21,7 +21,7 @@ Recommended for publication based on the completed evaluation evidence in this r
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
-- Tier 3 run ID: `20261228_233125_313_42423bcf17f3`
+- Tier 3 run ID: `20261229_202530_313_15a231cc70f2`
 - Source digest: `sha256:b87b951752660eec703561bcc3d3b6ad921ecdd2d101959386d8a116f5863982` (skill-evaluator-source-tree/2)
 - To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
@@ -55,11 +55,11 @@ The three-tier evaluation checks whether the skill:
 
 | Measure | Codex (Baseline → Skill Uplift) |
 |---|---:|
-| Overall | 97.7% — baseline ran, but no comparable score was available; uplift unavailable |
+| Overall | 95.7% — baseline ran, but no comparable score was available; uplift unavailable |
 | Security | 100.0% → 100.0% (±0.0 points) |
 | Correctness | 100.0% → 100.0% (±0.0 points) |
-| Discoverability | 95.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 91.1% → 100.0% (+8.9 points) |
+| Discoverability | 85.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 94.5% → 100.0% (+5.5 points) |
 | Efficiency | 93.4% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
@@ -75,7 +75,7 @@ Shared-source comparisons use the same signals and weights on both conditions. T
 | Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
 | --- | --- | --- | --- | --- |
 | codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| codex | Efficiency | Token-only comparison | 86.5% → 86.7% (+0.2 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
+| codex | Efficiency | Token-only comparison | 86.0% → 86.7% (+0.7 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -83,11 +83,11 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| codex | All cases | 512,453 | 750,447 | -237,994 | -31.71% | skill 3/3; base 3/3 |
-| codex | codonfm-score-001 | 257,462 | 514,211 | -256,749 | -49.93% | skill 1/1; base 1/1 |
-| codex | codonfm-score-002 | 241,645 | 222,987 | +18,658 | +8.37% | skill 1/1; base 1/1 |
-| codex | codonfm-score-003 | 13,346 | 13,249 | +97 | +0.73% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 512,453 | 750,447 | -237,994 | -31.71% | skill 3/3; base 3/3 |
+| codex | All cases | 575,022 | 848,947 | -273,925 | -32.27% | skill 3/3; base 3/3 |
+| codex | codonfm-score-001 | 355,971 | 631,830 | -275,859 | -43.66% | skill 1/1; base 1/1 |
+| codex | codonfm-score-002 | 205,742 | 203,848 | +1,894 | +0.93% | skill 1/1; base 1/1 |
+| codex | codonfm-score-003 | 13,309 | 13,269 | +40 | +0.30% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 575,022 | 848,947 | -273,925 | -32.27% | skill 3/3; base 3/3 |
 
 Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
@@ -95,7 +95,7 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 2 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 1 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
 | Tier 3 | Live agent evaluation | **PASS** | 1 agent(s); 3 task(s) |
 
@@ -105,7 +105,6 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 <summary>Show detailed findings and successful checks</summary>
 
 - **MEDIUM** SCHEMA/folder_hierarchy: Unexpected nesting depth for general skill (`skills/bionemo-agent-toolkit/skills/codonfm-score`)
-- **MEDIUM** SECURITY/Trigger phrase in default_prompt is broad and not clearly scoped, which could cause unintended invocation. (SQP-1): Trigger Abuse: Trigger phrase in default_prompt is broad and not clearly scoped, which could cause unintended invocation. (`agents/openai.yaml:4`)
 
 </details>
 
