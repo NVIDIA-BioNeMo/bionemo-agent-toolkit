@@ -1,10 +1,9 @@
 # Boltz2 Examples
 
-These examples are compact patterns to adapt inside answers. Use the exact
-endpoints and auth rules from `boltz2-api.md`.
-
-These examples illustrate individual request fields. Obtain permission before
-transmitting any input to a hosted service. Never put credentials in examples.
+Use these examples only for explicit Boltz2 NIM payload or output requests.
+A general Docker question or a molecule name alone is outside their scope.
+The payloads below are drafts. Keep credentials out of them. Confirm the
+destination and input with the user before sending any data.
 
 ## Hosted Protein Structure
 
@@ -74,23 +73,20 @@ payload = {
 
 ## Save Structures And Affinity
 
-This example creates files and prints results. Confirm that the working directory
-is private, that the user approved these outputs and that logs are access-controlled.
-Stop if a destination already exists. Do not retain raw input or response data by default.
+Review an existing response in memory. Match `confidence_scores` to structures
+by sample number. For requested `affinities`, look up the ligand ID and report
+only the requested fields (`affinity_pic50`, `affinity_pred_value` or
+`affinity_probability_binary`). Keep sensitive values out of logs.
 
-```python
-import os
+Export files only with explicit approval.
 
-for i, structure in enumerate(result["structures"], start=1):
-    path = f"boltz2_structure_{i}.cif"
-    with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w", encoding="utf-8") as handle:
-        handle.write(structure["structure"])
-
-for i, score in enumerate(result.get("confidence_scores", []), start=1):
-    print(f"structure {i} confidence_score={score}")
-
-for ligand_id, affinity in result.get("affinities", {}).items():
-    print(ligand_id, affinity["affinity_pic50"][0])
-    print(ligand_id, affinity["affinity_pred_value"][0])
-    print(ligand_id, affinity["affinity_probability_binary"][0])
-```
+1. Confirm a dedicated private directory with the user. Never default to the
+   working directory or follow symlinks.
+2. Before writing, check that the file count matches the request and the total
+   UTF-8 size fits the destination's quota and available space. Stop if either
+   check fails.
+3. Save only the requested `structure` text from `structures`. Generate names
+   from the sample number, such as `boltz2_structure_1.cif`. Never use a path
+   supplied by the response.
+4. Create each file exclusively (`os.O_CREAT | os.O_EXCL`, mode `0o600` on
+   POSIX). Stop on a collision. Keep existing files untouched.

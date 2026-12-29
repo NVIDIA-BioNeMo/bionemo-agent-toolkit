@@ -60,7 +60,19 @@ class TransportTests(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(shared.stat().st_mode), 0o755)
             self.assertEqual(stat.S_IMODE((root / "private").stat().st_mode), 0o700)
 
-    def test_artifact_example_never_overwrites_a_file(self):
-        example = (SKILL.parent / "references/examples.md").read_text().split("## Save Structures And Affinity")[1]
-        self.assertIn("os.O_EXCL", example)
-        self.assertIn("0o600", example)
+    def test_payload_examples_only_construct_data(self):
+        examples = (SKILL.parent / "references/examples.md").read_text()
+        blocks = re.findall(r"```python\n(.*?)```", examples, re.S)
+        self.assertTrue(blocks)
+        for block in blocks:
+            with self.subTest(first_line=block.splitlines()[0]):
+                tree = ast.parse(block)
+                self.assertEqual(len(tree.body), 1)
+                self.assertIsInstance(tree.body[0], ast.Assign)
+                self.assertIsInstance(tree.body[0].value, ast.Dict)
+                self.assertFalse(any(isinstance(node, ast.Call) for node in ast.walk(tree)))
+
+    def test_export_guidance_requires_private_exclusive_files(self):
+        guidance = (SKILL.parent / "references/examples.md").read_text().split("## Save Structures And Affinity")[1]
+        self.assertIn("os.O_EXCL", guidance)
+        self.assertIn("0o600", guidance)

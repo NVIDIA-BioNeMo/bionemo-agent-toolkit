@@ -1,6 +1,6 @@
 ---
 name: boltz2-nim
-description: Use only for explicit Boltz2 NIM requests. Review Docker setup, readiness, API payloads, prediction requests and output handling.
+description: Use only for explicit Boltz2 NIM tasks. Separate examples cover Docker setup, readiness checks, API payloads, approved requests and optional exports.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
@@ -16,10 +16,9 @@ metadata:
 
 ## Purpose
 
-Help a user review a Boltz2 request or use an approved service. The service
-performs prediction. The client examples handle setup, connectivity, request
-formatting and local output. Do not trigger on a molecule name, Docker question
-or general biology discussion alone.
+Handle only the requested task. A payload review needs no service connection.
+Permission to send a request does not authorize saving the response. Do not
+trigger on a molecule name, Docker question or general biology discussion alone.
 
 ## Prerequisites
 
@@ -29,15 +28,16 @@ start processes or install tools on the user's behalf during a review.
 
 ## Inputs
 
-Get the endpoint, request data and requested action from the user. An output
-directory is optional for a review and required before saving results.
+Get the requested task from the user. An endpoint and request data are
+required for submission. A private output directory is optional for review
+and required for export.
 Consult only the relevant references.
 
 - `references/boltz2-api.md`: exact endpoints, schemas, Docker flags, response fields.
 - `references/science.md`: purpose, strengths, limitations, and handoffs.
 - `references/parameters.md`: prediction, sampling, MSA, template, affinity tuning.
 - `references/validation.md`: mmCIF, confidence, affinity, and chemistry checks.
-- `references/examples.md`: compact hosted/local payload patterns.
+- `references/examples.md`: payload examples and optional file export safeguards.
 
 ## Instructions
 
@@ -175,12 +175,13 @@ For an example of a data-only object, see the A3M section in
 
 ## Output Format
 
-Results can contain sensitive input data. Ask before writing files, confirm a
-private destination and report the paths without dumping response bodies.
-With approval, save every `.cif` artifact and read the confidence/affinity fields using the
-snippet in [`references/examples.md`](references/examples.md) under **Save
-Structures And Affinity**. Visualize in PyMOL, ChimeraX, or UCSF Chimera. For
-confidence/affinity sanity checks, read `references/validation.md`.
+Keep results in memory by default. Apply the
+[response checks](references/validation.md#response-checks) and report only
+the requested fields from `confidence_scores` and `affinities`. Keep raw
+responses out of logs. For an approved export, follow the
+[export safeguards](references/examples.md#save-structures-and-affinity)
+and list only the `.cif` paths actually written.
+Saved files can be viewed in PyMOL, ChimeraX or UCSF Chimera.
 
 ## Limitations
 
