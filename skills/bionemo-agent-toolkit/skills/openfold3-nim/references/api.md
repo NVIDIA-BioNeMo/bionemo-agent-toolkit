@@ -2,6 +2,11 @@
 
 ## Endpoints
 
+**Hosted upload.** NVIDIA receives the sequence and any included
+alignments, templates or identifiers. Check the [access requirements](../SKILL.md#instructions)
+and confirm explicit approval for the exact payload and endpoint.
+Keep confidential data local and omit sensitive content from logs.
+
 | Mode | Method | URL |
 |---|---|---|
 | Hosted | POST | `https://health.api.nvidia.com/v1/biology/openfold/openfold3/predict` |
@@ -116,37 +121,10 @@
 
 ## Docker Reference
 
-Provide credentials and the cache path through the environment; this example
-does not load credential files. Keep shell tracing disabled. Registry login
-uses the key on stdin, and the container starts only if login succeeds.
-The container uses the key for entitlement checks and first-run model downloads
-of about 10–15 GB. Local inference is unauthenticated, so the published host
-port binds to loopback.
-
-```bash
-set +x
-
-if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
-  NGC_API_KEY="$NVIDIA_API_KEY"
-fi
-: "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY}"
-export NGC_API_KEY
-: "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE}"
-
-mkdir -p "${LOCAL_NIM_CACHE}"
-chmod 755 "${LOCAL_NIM_CACHE}"
-
-printf '%s\n' "$NGC_API_KEY" | \
-  docker login nvcr.io --username '$oauthtoken' --password-stdin && \
-docker run --rm --name openfold3 \
-  --runtime=nvidia \
-  --gpus "device=0" \
-  --shm-size=16g \
-  -e NGC_API_KEY \
-  -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 127.0.0.1:8000:8000 \
-  nvcr.io/nim/openfold/openfold3:latest
-```
+The [local Docker section](../SKILL.md#local-docker) contains the full
+setup example, including registry authentication and the image digest
+check. Obtain permission for the deployment before running it.
+The flags below describe the same example.
 
 | Flag | Value | Notes |
 |---|---|---|
@@ -154,7 +132,7 @@ docker run --rm --name openfold3 \
 | `--shm-size` | `16g` | Required |
 | `-p` | `127.0.0.1:8000:8000` | Bind the unauthenticated API to the host's loopback address |
 | Cache mount | `/opt/nim/.cache` | ~10–15 GB model weights |
-| Image | `nvcr.io/nim/openfold/openfold3:latest` | v1.4.0 as of 2025 |
+| Image | `nvcr.io/nim/openfold/openfold3` | Use the verified digest for the chosen release |
 
 ---
 
