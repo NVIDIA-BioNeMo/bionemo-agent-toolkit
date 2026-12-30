@@ -4,4 +4,4 @@
 interface:
   display_name: "cuPotential OpenMM simulations"
   short_description: "Plan OpenMM conversion or test a checkpoint restart"
-  default_prompt: "Use $cupotential-openmm to plan a cuPotential force replacement for my supplied OpenMM System. Preserve settings and skip execution."
+  default_prompt: "Use $cupotential-openmm to plan a cuPotential force replacement for my OpenMM System. Preserve settings. Ask before setup or execution."

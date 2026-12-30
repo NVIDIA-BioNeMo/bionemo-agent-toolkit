@@ -133,6 +133,9 @@ def restore(args):
 
 def run(args):
     directory = Path(args.output)
+    print("Warning: creating a private output directory for the model, simulation state, "
+          "checkpoint and logs. A second Python process will test restoration. "
+          "Its stdout and stderr will be saved. Keep these files private.", file=sys.stderr)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
     try:
         raw = Path(args.model).read_bytes()
@@ -173,6 +176,7 @@ def run(args):
         del context, integrator, system
         command = [sys.executable, "-B", str(Path(__file__).resolve()), "restore", "--output", str(directory.resolve())]
         write(directory / "commands.json", {"initial": sys.argv, "restore": command})
+        print("Starting the restore process and recording its output.", file=sys.stderr)
         result = subprocess.run(command, capture_output=True, text=True, check=False, shell=False)
         write(directory / "subprocess_result.json", {"returncode": result.returncode,
               "stdout": result.stdout, "stderr": result.stderr})

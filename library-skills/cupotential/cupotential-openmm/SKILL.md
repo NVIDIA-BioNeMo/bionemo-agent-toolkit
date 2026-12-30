@@ -1,6 +1,6 @@
 ---
 name: cupotential-openmm
-description: Use for cuPotential force and COM conversion examples, optional OpenMM venv setup, CPU reference runs and CPU/CUDA checkpoint save and restore.
+description: Use for individual steps in adapting an OpenMM simulation to cuPotential. Setup, runs and checkpoint writes require approval.
 license: Apache-2.0
 permissions:
   - file_read
@@ -45,10 +45,13 @@ cuPotential plugin, OpenMM and CUDA. No source checkout is necessary.
 
 ## Instructions
 
-Before an authorized run, explain that it uses CPU or GPU resources and writes
-configuration, states and checkpoints. Read only approved inputs and trusted
-restart files. Create a private new output directory for each attempt.
-Limit command execution to requested runs and approved setup.
+**Before execution**, show the commands, CPU or GPU and time limits, resolved
+private output path and estimated disk use. Obtain explicit approval for setup,
+the run and file creation. The CPU helper saves the input, JSON and XML state,
+a checkpoint and logs. It launches a second Python process for restart and
+saves its stdout and stderr. These files may contain private data and remain
+on disk even after failure. Use a new directory per attempt. The helper refuses
+existing paths. Read only approved inputs and trusted restart files.
 
 ### Establish the simulation contract
 

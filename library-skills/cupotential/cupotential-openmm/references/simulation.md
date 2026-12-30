@@ -3,7 +3,9 @@
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-Use the relevant section for force conversion, integration policy or restart.
+Use this reference when adapting a specific OpenMM System to cuPotential
+or testing its checkpoint restart. Route plugin installation issues to
+`cupotential-install` and speed comparisons to `cupotential-benchmark`.
 The API notes below were checked against source 0.3.5. Verify version-specific
 features in the installed plugin before applying them.
 
