@@ -3,5 +3,5 @@
 
 interface:
   display_name: "cuPotential numerical validation"
-  short_description: "Check energies, forces, and simulation validity"
-  default_prompt: "Use $cupotential-validate to investigate my cuPotential results with an appropriate independent reference."
+  short_description: "Compare saved OpenMM energy and force snapshots"
+  default_prompt: "Use $cupotential-validate only to compare these two cuPotential and OpenMM JSON snapshots against my tolerances. Keep both files unchanged."

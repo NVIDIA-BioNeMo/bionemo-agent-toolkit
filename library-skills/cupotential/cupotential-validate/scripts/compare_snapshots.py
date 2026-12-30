@@ -2,7 +2,10 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Compare canonical snapshots. No budgets means diagnostics, never a passing test.
+"""Compare two saved JSON snapshots without running OpenMM.
+
+For acceptance testing, set --require-budgets and require status "passed".
+Otherwise exit 0 also covers diagnostic reports without acceptance criteria.
 
 Usage:
     python /path/to/cupotential-validate/scripts/compare_snapshots.py candidate.json reference.json
@@ -10,6 +13,7 @@ Arguments:
     Candidate and reference JSON files with identical canonical geometry.
     Optional nonnegative budget flags select checks; see --help and
     references/protocols.md for the snapshot schema, metric definitions and units.
+    --require-budgets rejects calls without any budget flags.
 Output:
     JSON on stdout with metrics, budgets, check results and coverage limitations.
     CLI usage errors go to stderr; invalid snapshot input produces JSON on stdout.
@@ -124,6 +128,7 @@ def compare(candidate, reference, budgets=None):
               "inconclusive" if "not_evaluable" in results else
               "passed" if checks else "diagnostic")
     report = {"schema_version": 1, "status": status,
+              "operation": "compare_saved_snapshots",
               "particle_count": len(candidate["positions_nm"]),
               "metrics": metrics, "budgets": budgets, "checks": checks,
               "coverage": {
@@ -156,9 +161,13 @@ def main():
                  "force-relative-l2"):
         parser.add_argument("--" + flag, type=nonnegative,
                             help="Predeclared budget; see references/protocols.md for units")
+    parser.add_argument("--require-budgets", action="store_true",
+                        help="Reject a diagnostic-only invocation without any budget flags")
     args = parser.parse_args()
     budgets = {key: value for key, value in vars(args).items()
-               if key not in ("candidate", "reference") and value is not None}
+               if key not in ("candidate", "reference", "require_budgets") and value is not None}
+    if args.require_budgets and not budgets:
+        parser.error("--require-budgets requires at least one budget flag")
     try:
         candidate = json.loads(args.candidate.read_text())
         reference = json.loads(args.reference.read_text())
