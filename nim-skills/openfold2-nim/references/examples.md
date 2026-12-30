@@ -1,12 +1,7 @@
 # OpenFold2 Examples
 
-Hosted requests transmit sequences, alignments and templates to NVIDIA
-at `health.api.nvidia.com` using a bearer key and may incur charges.
-Check explicit approval for this disclosure before any hosted call.
-Keep confidential inputs local. Use only the documented URLs and verify
-that localhost serves the intended container. Do not follow redirects or
-log secrets, payloads or responses. Reading this guide grants no permission
-to run examples, inspect keys or access files.
+Apply the [approval and storage rules](../SKILL.md#instructions) to
+the specific example you select.
 
 ## Hosted Sequence-Only Smoke Test
 
