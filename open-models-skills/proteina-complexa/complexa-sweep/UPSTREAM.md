@@ -27,3 +27,15 @@ Original upstream SHA-256 digests before the listed packaging adaptations:
 - `preflight.sh`: `f07db96444dc214698f439644b6e63d2456ba1d64bcde00b7959c873b714224a`
 - `write_manifest.py`: `6419e0d6dbdf02cfccf4a0e0b68b923bfebe1dae093e298279256df3e9a46934`
 - `hardware.md`: `0f0527cc22484dadb857f74fadd76bd2b40b6fa23f3573959a8a3b9117bd6c93`
+
+## Additional manuals
+
+The packaged `reference/SWEEP.md` keeps the sweep reference and points to
+one preview in `SKILL.md`. For topics outside the sweep guide, consult the
+corresponding `docs/` files in the Proteina-Complexa checkout at the revision
+above. These manuals are optional and no helper downloads them.
+
+- [Inference](https://github.com/NVIDIA-BioNeMo/Proteina-Complexa/blob/6a4ec481bd0aec0b91511958f429c8486685ec44/docs/INFERENCE.md)
+- [Configuration](https://github.com/NVIDIA-BioNeMo/Proteina-Complexa/blob/6a4ec481bd0aec0b91511958f429c8486685ec44/docs/CONFIGURATION_GUIDE.md)
+- [Evaluation](https://github.com/NVIDIA-BioNeMo/Proteina-Complexa/blob/6a4ec481bd0aec0b91511958f429c8486685ec44/docs/EVALUATION_METRICS.md)
+- [Search metadata](https://github.com/NVIDIA-BioNeMo/Proteina-Complexa/blob/6a4ec481bd0aec0b91511958f429c8486685ec44/docs/SEARCH_METADATA.md)

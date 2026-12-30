@@ -1,13 +1,29 @@
 ---
 name: complexa-sweep
-description: Use this skill whenever the user wants to run a parameter sweep over a Proteina-Complexa design pipeline — cartesian-product hyperparameter scans, Pareto search over generation/reward/evaluation knobs, or any "compare configurations" workflow. Trigger phrases include "sweep beam width", "sweep nsteps", "hyperparameter sweep", "parameter scan", "scan beam_width and temperature", "compare configurations", "find the best generation params", "what's the optimal nsteps", "Pareto search for binder quality vs wall-clock", "complexa sweep", "tune Complexa", "ablate the reward weights", "configs/sweeps", "--sweeper", "run beam_width.yaml". This is the only skill that owns sweeper YAML authoring, cartesian-product expansion, and per-config result ranking.
+description: Proteina-Complexa sweep guide with YAML and CLI examples. Helpers check local settings, GPU and disk or write private Git and CSV reports.
 allowed-tools: Read, Write, AskUserQuestion
 permissions:
   - env
   - shell
+  - file_read
+  - file_write
+  - network
 ---
 
 # complexa-sweep
+
+## Instructions
+
+Use only for an explicit Proteina-Complexa sweep request.
+For guidance alone, skip execution. The CLI examples depend on a separate
+trusted checkout. Each bundled helper performs one local check or report
+and cannot run the workflow. Treat installed skill files as read-only.
+
+**Before execution**, explain the data and files involved. Shell commands
+can inspect the host, run project code and use storage or GPU time. Confirm
+the actions, resource limits and a private output location with the user.
+Use a fresh directory for new reports and stop if the destination exists,
+is a symlink or would affect unrelated data.
 
 ## Access and approval
 
@@ -26,7 +42,7 @@ helpers from the trusted installed skill, never from the project directory.
   records the time, skill name and revision if available. It omits commands,
   configurations and checkpoint hashes. Include relative CSV names only with
   explicit approval via `--include-relative-paths`. Use a new JSON filename
-  in the current directory. The helper refuses to overwrite existing files.
+  in the current directory. Creation is exclusive. A name conflict stops the helper.
 
 Keep secrets out of these inputs and reports. Neither helper needs service
 credentials or network access. Obtain separate approval for downloads,
@@ -133,6 +149,10 @@ python script_utils/generate_inference_configs.py \
 The output lists every axis + value list and prints `DRY RUN — would generate N config pair(s)`.
 
 ## Step 4: Generate configs + loop `complexa design`
+
+Configuration generation writes YAML into the checkout. Confirm the exact
+paths with the user before changing files. Review the preview for collisions
+and use a fresh run name. Separately confirm job submission and compute costs.
 
 Once the dry-run looks right, drop `--dryrun` to materialize `inf_{idx}_{run_name}.yaml` + `eval_{idx}_{run_name}.yaml` pairs under `configs/inference_configs/` and `configs/eval_configs/`. Then loop `complexa design` over the inference configs.
 
