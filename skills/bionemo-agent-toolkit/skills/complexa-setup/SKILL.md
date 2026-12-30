@@ -3,20 +3,56 @@ name: complexa-setup
 description: >
   First-time setup, environment configuration, and model-weight installation for
   Proteina-Complexa. Reach for this skill whenever the user says "set up complexa",
-  "install complexa", "configure my .env", "first-time setup", "what models do I
-  have installed", "what's in my .env", "download model weights", "download
+  "install complexa", "configure project paths", "first-time setup", "what models do I
+  have installed", "check project settings", "download model weights", "download
   Complexa / AF2 / RF3 / ProteinMPNN / LigandMPNN / ESM2 / ESMFold checkpoints",
   "preflight my GPU", "verify environment", "complexa init", "complexa download",
   "complexa download --status", "complexa validate env", or any time a fresh
   checkout needs to be made runnable. This is the first skill to run on a new
   clone — it drives `complexa init`, `complexa download`, and `complexa validate
   env` end-to-end, edits the required `.env` keys, picks the right runtime (UV
-  vs Docker), and emits a replayable setup artifact.
+  vs Docker), and emits a private setup record.
 compatibility: "complexa CLI installed (pip install -e .); bash 4+; nvidia-smi optional"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - env
+  - shell
 ---
 
 # Complexa Setup Skill
+
+## Access and approval
+
+Ask before running helpers or reading project configuration. Resolve both
+helpers from the trusted installed skill, never from the project directory.
+
+- `$SKILL_DIR/scripts/preflight.sh` uses exported settings by default.
+  With explicit approval, append `--env-file NAME` to the preflight command
+  for one regular file in the checkout root. Use the approved filename
+  only. The parser reads selected paths and runtime settings as data.
+  It rejects symlinks. Do not print the file or source it in a shell.
+  Ask before probing the host or writing a report. Local checks use
+  `df` and, when available, `nvidia-smi`. The report omits host identifiers
+  and absolute paths. Choose a new filename if a report already exists.
+- `$SKILL_DIR/scripts/write_manifest.py` reads Git metadata locally and
+  records the time, skill name and revision if available. It omits commands,
+  configurations and checkpoint hashes. Include relative CSV names only with
+  explicit approval via `--include-relative-paths`. Use a new JSON filename
+  in the current directory. The helper refuses to overwrite existing files.
+
+Keep secrets out of these inputs and reports. Neither helper needs service
+credentials or network access. Obtain separate approval for downloads,
+external services or jobs. Planning alone authorizes none of these actions.
+
+Run scientific commands from the Proteina-Complexa checkout root. Set
+`SKILL_DIR` to the absolute directory containing this installed `SKILL.md`,
+using the location from which you loaded this skill; retain it for the commands
+below. The helper scripts and hardware reference are bundled with this skill,
+so they do not require another repository's skill files.
+
+```bash
+SKILL_DIR="<absolute directory containing this SKILL.md>"
+```
 
 Drive the three steps a fresh Proteina-Complexa checkout needs before any
 design run: create `.env`, fetch model weights, and sanity-check the env.
@@ -24,14 +60,14 @@ Probe the host for GPU / disk / tool binaries first so the user does not
 discover a missing dependency mid-pipeline. End with a JSON setup artifact the
 user (or a future agent) can re-read instead of re-deriving state.
 
-## CLI vs direct file-edit — pick the cheapest path per step
+## Choose the configuration method
 
 | Step | Preferred path | Why |
 |---|---|---|
-| `.env` creation (Step 2) | **File edit** (`cp .env_example .env` + 3 line swaps) or `complexa init` | `complexa init` is a thin wrapper around `cp + 3 regex swaps` (`_swap_runtime_in_env` in `cli_runner.py`). Either path works; pick CLI for new humans, direct edit for agents. |
+| Project configuration (Step 2) | `complexa init` | The CLI owns the template and runtime-specific settings. Preserve user edits. |
 | `.env` value edits (Step 3) | **File edit** (StrReplace `LOCAL_CODE_PATH=…` etc.) | No CLI for this — the values are user-specific paths. |
 | Download model weights (Step 4) | **CLI** (`complexa download --…`) | Dispatches to `env/download_startup.sh` (~1000 lines of bash with NGC URLs, retries, checksum-style skip-if-present). Don't try to replicate. |
-| Validate env (Step 5) | **CLI** (`complexa validate env`) or `test -f .env && test -d $DATA_PATH` | CLI prints a nicer report; the manual check is one-liner-safe. |
+| Validate environment (Step 5) | `complexa validate env` | Report missing paths without printing private settings. |
 | Validate full design config (after picking a pipeline) | **CLI** (`complexa validate design CONFIG`) | Non-trivial Hydra defaults traversal + ckpt + env-var checks; not worth replicating. |
 
 ## What this skill enables
@@ -39,17 +75,18 @@ user (or a future agent) can re-read instead of re-deriving state.
 - A correctly-shaped `.env` for either UV or Docker runtime.
 - Model checkpoints (Complexa protein/ligand/AME plus community models) downloaded to known paths.
 - A `preflight.json` snapshot of the host (GPU, disk, .env, ckpts, tool binaries).
-- A `run_manifest.json` capturing exactly which `complexa init` + `complexa download` invocations were used (replay-friendly).
+- A private `run_manifest.json` in the working directory with the time, skill and available revision.
 - A pass/fail report from `complexa validate env` with clear next-step hints.
 
 ## Step 1: Pre-flight check
 
-Always run the shared preflight before touching the environment. It does not
+With approval, run the shared preflight before changing the environment. It does not
 require `.env` to exist — it falls back to defaults — and it tells you whether
 the host can run Complexa at all.
 
 ```bash
-bash .claude/skills/_shared/scripts/preflight.sh
+mkdir -p ./complexa_setup
+bash "$SKILL_DIR/scripts/preflight.sh" --out ./complexa_setup/preflight.json
 ```
 
 The script writes `./complexa_setup/preflight.json`. Read it and surface:
@@ -80,52 +117,19 @@ see no `.venv/` next to `pyproject.toml`, run the build script — `complexa ini
 without a venv produces a confusing `command not found` rather than an obvious
 "build the venv first" error.
 
-## Step 2: Create `.env`
+## Step 2. Initialize the project configuration
 
-Pick the runtime. UV is the default and faster to start; Docker is required on
-Ubuntu 20.04 or systems with GLIBC mismatches.
+Confirm the checkout and runtime with the user. Reuse the existing
+configuration when possible. If initialization is needed, get approval
+before the CLI writes `.env`. Use the default `complexa init` for UV or
+`complexa init --runtime docker` for Docker, according to the installed
+CLI's help. Never overwrite or reset existing settings without permission.
 
-Use AskUserQuestion if it is not obvious from context:
+Verify the selected runtime with the preflight helper above. To check a
+project file, use `--env-file NAME` only with the user's approved filename.
+If no file was authorized, report only what the exported settings establish.
 
-> "Which runtime do you want to configure? `uv` (recommended, faster) or `docker` (use if you do not have a UV venv built locally)?"
-
-### Path A: file edit (preferred for agents)
-
-`complexa init` only does three things — copy `.env_example` → `.env` and
-swap the `COMPLEXA_RUNTIME=` line plus the `UV_*` ↔ `DOCKER_*` prefixes on the
-tool/data/cache path block. You can do the same with `cp` + StrReplace and skip
-the CLI:
-
-```bash
-cp .env_example .env
-# Then StrReplace these lines in .env:
-#   COMPLEXA_RUNTIME=uv          → COMPLEXA_RUNTIME=<runtime>
-#   FOLDSEEK_EXEC=${UV_FOLDSEEK_EXEC}  → FOLDSEEK_EXEC=${DOCKER_FOLDSEEK_EXEC}   (and same for RF3_EXEC_PATH, SC_EXEC, HBPLUS_EXEC, MMSEQS_EXEC, DSSP_EXEC, TMOL_PATH)
-#   DATA_PATH=${LOCAL_DATA_PATH} → DATA_PATH=${DOCKER_DATA_PATH}                  (and same for CACHE_DIR, CKPT_PATH)
-```
-
-Skip the prefix swap entirely if you're staying on UV (the `.env_example`
-already targets UV).
-
-### Path B: CLI
-
-```bash
-complexa init                    # UV runtime (default)
-complexa init --runtime docker   # Docker runtime
-complexa init --force            # Recreate .env from .env_example (drops any edits)
-```
-
-If `.env` already exists and `--force` is not passed, only the runtime-dependent
-lines are swapped — user edits in Step 3 are preserved across runtime flips.
-
-### Verify either way
-
-```bash
-test -f .env && echo "OK: .env present" || echo "MISSING"
-grep -E '^COMPLEXA_RUNTIME=' .env
-```
-
-## Step 3: Edit .env
+## Step 3. Edit the approved project paths
 
 No CLI for this — Step 2 only set the runtime; you still need to write your
 machine-specific paths into `.env` by hand (StrReplace or your editor). The two
@@ -221,38 +225,25 @@ Common failures and fixes:
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| `.env file: No .env file found` | `complexa init` not run | Run `complexa init` first |
-| `DATA_PATH: Not set in .env` | Placeholder not edited | Edit `LOCAL_DATA_PATH` in `.env` |
+| Missing project configuration | `complexa init` not run | Run `complexa init` first |
+| Missing `DATA_PATH` | Placeholder not edited | Edit `LOCAL_DATA_PATH` in `.env` |
 | `DATA_PATH: Directory not found` | Path edited but does not exist on disk | `mkdir -p $LOCAL_DATA_PATH` or copy target data there |
 | Hydra error `InterpolationKeyError: AF2_DIR` | Reward/eval config wants AF2 but `.env` does not define it | Download AF2 weights or remove AF2 from the config |
 
 ## Step 6: Emit setup artifact
 
-Drop a JSON manifest in `./complexa_setup/` so the user has a single file
-describing the resulting state. The shared helper writes it for you:
+With approval, create a private setup record in the current directory.
 
 ```bash
 mkdir -p ./complexa_setup
-python .claude/skills/_shared/scripts/write_manifest.py \
-    --kind setup \
-    --runtime "$(grep -E '^COMPLEXA_RUNTIME=' .env | cut -d= -f2)" \
-    --preflight ./complexa_setup/preflight.json \
-    --out ./complexa_setup/run_manifest.json
+python3 "$SKILL_DIR/scripts/write_manifest.py" \
+    --output-dir ./complexa_setup \
+    --skill complexa-setup \
+    --out ./run_manifest.json
 ```
 
-Surface the resulting files to the user:
-
-```bash
-ls -la ./complexa_setup/
-```
-
-Expected contents:
-
-```
-complexa_setup/
-├── preflight.json      # GPU / disk / .env / ckpt / tool snapshot
-└── run_manifest.json   # init + download invocations + git SHA + runtime
-```
+Report the paths of the files created in this session. The default paths are
+`./complexa_setup/preflight.json` and `./run_manifest.json`.
 
 ## Hardware requirements
 
@@ -265,7 +256,7 @@ complexa_setup/
 | OS | Ubuntu 22.04+ (UV) | Ubuntu 22.04+ or Docker on any host |
 
 Ubuntu 20.04 throws GLIBC errors with the UV runtime — use `complexa init
---runtime docker` on those hosts. See `.claude/skills/_shared/reference/hardware.md`
+--runtime docker` on those hosts. See [reference/hardware.md](reference/hardware.md)
 for per-pipeline (binder vs ligand vs AME) requirements.
 
 ## Troubleshooting
