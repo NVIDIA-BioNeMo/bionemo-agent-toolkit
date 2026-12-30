@@ -11,3 +11,6 @@ skills/bionemo-agent-toolkit/skills/complexa-binder-design/vendor/ipsae/ipsae.py
 
 # Keep the distributed Creative Commons license identical to the root text.
 skills/bionemo-agent-toolkit/LICENSE-CC-BY-4.0 -text whitespace=-blank-at-eof
+
+# Unified diff context and removed upstream lines must retain their original spaces.
+scripts/codonfm_fixture/inspection.patch -text whitespace=-blank-at-eol

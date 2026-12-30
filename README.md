@@ -63,6 +63,10 @@ flow as well. Skills are also discoverable by partner harnesses directly from th
 | **cuEquivariance** | Build equivariant descriptors and custom group representations, and execute equivariant operations with JAX and PyTorch. | [`cuequivariance`](library-skills/cuequivariance), [`cuequivariance-jax`](library-skills/cuequivariance-jax), [`cuequivariance-torch`](library-skills/cuequivariance-torch) |
 | **cuPotential** | Install cuPotential, integrate it with OpenMM, implement custom pair potentials, validate energies and forces, and benchmark simulations. | [`cupotential-install`](library-skills/cupotential/cupotential-install), [`cupotential-openmm`](library-skills/cupotential/cupotential-openmm), [`cupotential-custom-potentials`](library-skills/cupotential/cupotential-custom-potentials), [`cupotential-validate`](library-skills/cupotential/cupotential-validate), [`cupotential-benchmark`](library-skills/cupotential/cupotential-benchmark) |
 
+The [CodonFM score fixture provenance](scripts/codonfm_fixture/README.md)
+records the upstream revision, local adaptations and offline reproducibility checks
+for the inspection archive bundled with `codonfm-score`.
+
 ## Evaluating NIM Skill Lift
 
 NIM skill evaluation has two levels:
