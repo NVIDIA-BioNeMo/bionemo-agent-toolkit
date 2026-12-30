@@ -1,10 +1,10 @@
 ---
 name: cupotential-custom-potentials
-description: Build and validate cuPotential custom pair potentials through its OpenMM expression API, including WCA, LJ fusion, soft-core interactions and live globals. Review path-specific support for alchemical estimators and analytic energy-parameter derivatives.
+description: Use whenever a cuPotential user asks about custom-force support, alchemical parameter derivatives or estimator compatibility, including offline contract reviews. Also covers WCA, LJ-fusion and soft-core expression implementation and validation.
 license: Apache-2.0
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
-  tags: [cupotential, openmm, pair-potentials, alchemy]
+  tags: "cupotential, openmm, pair-potentials, alchemy"
   status: alpha
   version: "0.1.0"
 ---
@@ -46,6 +46,14 @@ Write the requested decision artifact with the required observable, the relevant
 contract provision, the implementation/protocol decision, and remaining evidence
 needs. Importing packages, installing software and running a simulation are
 unnecessary for this mode.
+
+For an estimator assessment, record live lambda updates, coordinate forces,
+checkpoint restoration and analytic `dU/dlambda` as separate capabilities.
+If the requested derivative is unavailable, give a concrete decision: use a
+verified path supplying it, or propose an explicitly changed estimator/protocol
+with its prerequisites. For example, BAR/MBAR needs suitable cross-state energy
+evaluations and sampling; those requirements remain unverified unless supplied.
+An updated lambda or a restored checkpoint does not provide an analytic derivative.
 
 ### CPU reference fallback
 
