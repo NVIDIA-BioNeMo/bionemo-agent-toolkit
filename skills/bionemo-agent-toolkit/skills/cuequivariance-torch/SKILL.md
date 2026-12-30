@@ -1,6 +1,6 @@
 ---
 name: cuequivariance-torch
-description: Use when building or debugging cuEquivariance PyTorch tensor products or equivariant GNNs, especially CPU references, layouts, indexing, and gradients.
+description: Use cuEquivariance PyTorch examples for package and CUDA probes, optional pip installs in a venv, or logged CPU tensor product and GNN checks.
 license: Apache-2.0
 metadata:
   author: Mario Geiger <mgeiger@nvidia.com>
@@ -15,19 +15,19 @@ Execute `cuequivariance` (`cue`) descriptors with `cuequivariance_torch` (`cuet`
 
 ## Inputs
 
-Required inputs: operation, SO3/O3 irreps, layout, device, dtype, and weight ownership; infer from the request or code. Graphs also need source/destination counts and indices. Optional inputs: backend, performance, export targets.
+Infer operation, SO3/O3 irreps, layout, device, dtype and weight ownership from the request or code. For graphs include source/destination counts and indices. Optional targets include backend, performance and export.
 
 ## Instructions
 
-1. Probe once and reuse working PyTorch. **Never recursively delete directories during setup or recovery**, including partial temporary environments; use a fresh unique path when isolation is needed.
-2. Set `method="naive"` at construction for CPU. Match parameters, features, weights, and references in device and dtype. Use float64 for small numerical and gradient checks.
-3. Specify layout and weight ownership explicitly. Derive sizes and output order from the module/descriptor; do not guess multiplicities from a filter.
-4. Finish installation before running the saved script with the completion recipe below. A session/task ID, empty output, or a file write is not completion. Poll that session until it exits and inspect its results.
-5. For an API mismatch, inspect the installed signature/source once. Adapt or explain the requirement; preserve the requested library.
+1. For guidance alone, skip commands. For requested execution, probe once and reuse working packages. Never recursively delete directories during setup or recovery.
+2. For CPU set `method="naive"` at construction. Match devices and dtypes throughout. Prefer float64 for small numerical and gradient checks.
+3. Declare layout and weight ownership. Derive sizes and output order from the module or descriptor.
+4. Finish any setup first. Run the selected example within the task's time limit. Inspect the exit status and numerical results before claiming success.
+5. For API mismatches, check the installed signature once and preserve the requested library.
 
 ## Prerequisites and environment reuse
 
-Probe imports independently with the project's Python; a missing frontend must not hide working PyTorch:
+Probe project imports independently. This loads libraries and reports versions, paths and CUDA availability. Redact private paths before sharing.
 
 ```python
 import importlib
@@ -48,52 +48,53 @@ if "torch" in available:
     print("CUDA build:", torch.version.cuda, "available:", torch.cuda.is_available())
 ```
 
-Choose the next step from the probe:
+- Reuse working imports. If only cuEquivariance is missing, propose adding compatible `cuequivariance-torch` while retaining PyTorch.
+- If PyTorch is missing, verify the project interpreter. Report inaccessible installations separately from new environments.
+- For binary mismatches check the reported package, path and compatibility.
 
-- Imports work: retain the interpreter; install nothing.
-- Only cuEquivariance is missing: install `cuequivariance-torch` in that interpreter; it does not require replacing PyTorch.
-- PyTorch is missing: check the project interpreter (e.g. `.venv/bin/python`). If the requested installation is inaccessible, say so; a new environment cannot verify it.
-- Binary/shared-library mismatch: diagnose the reported package/path and compatibility.
+Only create a venv or install packages with explicit user authorization. Warn that pip can download and run third-party code, fill its cache and write a temporary environment. Use an unprivileged account, approved sources and the project's lockfile when available.
 
-Use one interpreter for pip and execution. Honor project requirements and compatible core/frontend revisions. Retaining installed PyTorch takes priority over setup examples. Optional CUDA/optimization warnings are not failures.
-
-For isolation, create a **new unique** environment. From this skill's directory, use host pip 22.3+ and the bundled [hashed CPU wheels](scripts/torch-cpu-wheels.txt), then [requirements](scripts/requirements.txt):
+For isolation, run from this skill's directory with pip 22.3+. Review the [hashed CPU wheels](scripts/torch-cpu-wheels.txt) and [requirements](scripts/requirements.txt) first.
 
 ```bash
-set -e
-cueq_python=python3  # Set to the selected project interpreter's path.
+set -eu
+cueq_python=$(python3 -c 'import sys; print(sys.executable)')  # Use the selected Python here.
 cueq_env=$(mktemp -d "${TMPDIR:-/tmp}/cueq-cpu.XXXXXX")
 "$cueq_python" -m venv --without-pip "$cueq_env"
-python3 -m pip --python "$cueq_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q --no-deps -r scripts/torch-cpu-wheels.txt
-python3 -m pip --python "$cueq_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q -r scripts/requirements.txt
+"$cueq_python" -m pip --python "$cueq_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q --no-deps -r scripts/torch-cpu-wheels.txt
+"$cueq_python" -m pip --python "$cueq_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q -r scripts/requirements.txt
 cueq_python="$cueq_env/bin/python"
 "$cueq_python" -c 'import sys, torch, cuequivariance_torch; assert torch.version.cuda is None; print("CPU setup complete:", sys.executable, torch.__version__, cuequivariance_torch.__version__)'
 ```
 
-Retain `cueq_python` for execution. For other platforms, use project setup. Without host pip, use installed `uv` with these requirements.
-
-Use approved `PIP_CERT` for a private CA; retain TLS verification. If downloading fails, try a configured CPU mirror/cache or report the blocker. Do not replace CPU wheels with CUDA builds. Finish installs before retrying. See [pip's certificates](https://pip.pypa.io/en/stable/topics/https-certificates/).
+On other platforms follow project setup. Without pip use installed `uv`. Keep TLS verification and the system or approved [PIP_CERT](https://pip.pypa.io/en/stable/topics/https-certificates/) bundle. After a failed download use a configured CPU mirror/cache or report the blocker. Keep CPU wheels.
 
 ### Complete and inspect a run
 
-Save the preamble and checks in `check.py`. Set `cueq_python` to the probe's `sys.executable`, or retain it from setup. Run **after setup exits successfully**:
+Run only reviewed code with the trusted absolute `cueq_python` path from setup or the probe's `sys.executable`. For other checks replace the inline example with the preamble and chosen recipe. Warn that each run writes a script, log and exit status in a new temporary directory. Retain requested evidence before cleanup.
 
 ```bash
-set -e
+set -eu
+case "${cueq_python:-}" in /*) test -x "$cueq_python" ;; *) exit 2 ;; esac
 cueq_run=$(mktemp -d "${TMPDIR:-/tmp}/cueq-check.XXXXXX")
 printf 'run directory: %s\n' "$cueq_run"
-if "$cueq_python" -u check.py >"$cueq_run/output.txt" 2>&1; then
-    cueq_status=0
-else
-    cueq_status=$?
-fi
+cat >"$cueq_run/check.py" <<'PY'
+import torch
+import cuequivariance_torch as cuet
+sh = cuet.SphericalHarmonics([0, 1], normalize=False, method="naive")
+out = sh(torch.tensor([[0.3, -0.7, 1.1]]))
+assert out.device.type == "cpu" and out.shape == (1, 4)
+assert torch.isfinite(out).all()
+print("PyTorch CPU spherical harmonics passed")
+PY
+cueq_status=0
+"$cueq_python" -Bu "$cueq_run/check.py" >"$cueq_run/output.txt" 2>&1 || cueq_status=$?
 printf '%s\n' "$cueq_status" >"$cueq_run/exit-code.txt"
 tail -n 30 "$cueq_run/output.txt"
-printf 'exit code: %s\n' "$cueq_status"
 test "$cueq_status" -eq 0
 ```
 
-The exit-code file appears only when Python finishes. If the tool yields, poll its session, then inspect the file and numerical output. Deliver the script, command, observed results, and backend explanation; label unrun checks. Keep install output separate.
+If the tool yields, follow the same session until exit or timeout. Deliver the script, command, backend and observed checks. Keep setup logs separate. Empty output or a task ID proves no numerical result. Label unrun checks.
 
 ## Limitations and backends
 
@@ -300,7 +301,7 @@ class SimpleGNN(torch.nn.Module):
         return self.linear(messages)
 ```
 
-Move the whole module and inputs to the same dtype/device (for example `model.double()` for float64 checks). Use nonzero edge vectors when normalizing spherical harmonics. After a scalar loss/backward pass, check gradients on the radial network as well as node features; repeated forwards should agree when no stochastic layers are present.
+Match module and input dtype/device (`model.double()` for float64). Normalize only nonzero edge vectors. Check radial and node gradients after a scalar backward pass and repeatability without stochastic layers.
 
 ## Other operations and layers
 
@@ -316,7 +317,7 @@ Inspect the requested operation via `inspect.signature` and `inspect.getfile`. K
 
 ### Triangle operations and export
 
-These paths require compatible optional GPU packages and their own shape checks. Do not install them for a CPU tensor-product request. Locate the installed `primitives/triangle.py` via `cuet.__file__`:
+Check shapes and optional GPU dependencies only for these operations. Locate `primitives.triangle` via `cuet.__file__`.
 
 - `triangle_attention`: Q/K/V `(B,N,H,Q_or_K,D)`, bias `(B,1,H,Q,K)`. `mask_to_kv_lengths(prefix_mask)` supplies `kv_lengths`; arbitrary dense masks use `mask=...` and the fallback.
 - `triangle_multiplicative_update`: input `(B,I,J,C)`, mask `(B,I,J)`, precision enum `cuet.TriMulPrecision`.
