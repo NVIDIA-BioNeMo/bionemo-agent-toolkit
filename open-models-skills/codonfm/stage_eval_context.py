@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Repack a reviewed, expanded inspection fixture without running its code.
+"""Stage one inspection ZIP for review without running its code.
 
 Use --source-root for the directory containing src/ and the reviewed run_dev.sh.
-The public checkout's default launcher and dependency files are not eval inputs.
+Use --output for a new file. Existing archives are never replaced.
 """
 
 import argparse
@@ -15,7 +15,6 @@ from pathlib import Path
 import zipfile
 
 
-SKILLS = Path(__file__).resolve().parent
 LAUNCHER_SHA256 = "7abe9097378ac763c67dbf593a116ff5327c3f882bb53eb11af965183060f684"
 
 
@@ -52,19 +51,18 @@ def build_context(root: Path) -> bytes:
     return buffer.getvalue()
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root", type=Path, required=True)
-    args = parser.parse_args()
+    parser.add_argument("--output", type=Path, required=True, help="New ZIP file to create")
+    args = parser.parse_args(argv)
     try:
         data = build_context(args.source_root)
-    except ValueError as exc:
+        with args.output.open("xb") as output:
+            output.write(data)
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    for descriptor in sorted(SKILLS.glob("codonfm-*/SKILL.md")):
-        dest = descriptor.parent / "evals/files/codonfm_source.zip"
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(data)
-        print(f"{dest.relative_to(SKILLS)}: {len(data)} bytes")
+    print(f"Wrote {args.output} ({len(data)} bytes)")
 
 
 if __name__ == "__main__":

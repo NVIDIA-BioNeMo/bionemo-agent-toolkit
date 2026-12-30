@@ -31,6 +31,10 @@ exceptions:
     reason: No public GitHub source yet (was gitlab apizarro); native until a public repo exists.
     owner: trvachov
     component: Genomics
+  - dir: open-models-skills/codonfm
+    reason: The toolkit maintains the CodonFM skills and their evaluations. The model repository provides source material for inspection fixtures.
+    owner: omosafi
+    component: CodonFM
   - dir: open-models-skills/rfd4-proteina
     reason: Imported from bionemo/rfd4-skill branch omosafi/skills-rosetta and maintained here with toolkit path adaptations; no public GitHub sync source is configured.
     owner: omosafi
