@@ -1,18 +1,24 @@
 ---
 name: rfd4-proteina-nim
 description: >-
-  Run RFD4-Proteina NIM for joint protein structure and sequence design,
-  conditioned generation, and reward-guided search using the NVIDIA hosted API
-  or a self-hosted NIM. Not for the older RFdiffusion contigs API.
+  RFD4-Proteina NIM examples cover offline JSON preflight, saved response
+  extraction, local schema probes, live API submission and file writes.
 allowed-tools: Read Write Env WebFetch Bash(python scripts/design.py:*) Bash(python3 scripts/design.py:*)
 metadata:
   author: "NVIDIA BioNeMo <bionemofeedback@nvidia.com>"
-  tags: [rfd4, protein-design, nvidia-nim]
+  tags: "rfd4, protein-design, nvidia-nim"
   visibility: public
   requirements: "Python >=3.10 (standard library); NVIDIA API key for hosted inference, or a running local NIM"
 ---
 
 # RFD4-Proteina NIM
+
+## Purpose
+
+Use for explicit RFD4-Proteina NIM requests. Older RFdiffusion contig
+requests are outside this guide. The examples describe distinct actions.
+Only the live client modes submit a request. Local endpoint inspection
+contacts the service but submits no job. Offline modes read and write files.
 
 Generate protein structures and sequences through the released
 [RFD4-Proteina NIM](https://build.nvidia.com/ipd/rfd4-proteina). This skill
@@ -33,6 +39,20 @@ requires Docker, NVIDIA Container Toolkit, a supported GPU/driver, and NGC
 access; read [deployment](references/deployment.md) only when deployment is needed.
 
 ## Instructions
+
+**Confirm scope before execution.** A request for help, a script or a plan
+does not authorize network access, credential reads or file creation.
+Confirm the selected input, destination, potential cost and exact output
+directory. A request for an offline run authorizes no submission. Hosted
+mode sends the entire request, including inline structures, to NVIDIA
+at `health.api.nvidia.com` with a bearer key. Keep confidential work on an
+approved private service. The client does not ask for confirmation.
+
+Use a trusted private parent directory with `umask 077`. Every client
+mode creates a new directory and retains sensitive input data. Even a
+failed run can leave partial artifacts. Verify the agreed retention
+period and keep credentials, headers and raw data out of shared logs.
+
 
 1. **Choose the requested destination.** Use `hosted` for NVIDIA's API or
    `local` for a user-operated NIM. Do not switch destinations after an error.
@@ -111,28 +131,33 @@ the skill's tool declarations do not enforce host isolation.
 ## Examples
 
 Run commands from this skill directory, or resolve its paths explicitly.
-Prepare the public example without making a network request:
+Each output path below is a placeholder. Replace it with a new directory
+inside the approved output root. The first example reads a local request
+and saves a copy and transport metadata. It makes no network call.
 
 ```bash
+# RFD4-Proteina offline preflight only. Reads JSON and writes local files.
 python scripts/design.py --dry-run \
   --request assets/requests/16_ppi_binder.json \
-  --output-dir /tmp/rfd4-binder-prepared
+  --output-dir /path/to/private/rfd4-binder-prepared
 ```
 
-When hosted execution is requested and `NVIDIA_API_KEY` is set:
+The hosted example uploads the full request to NVIDIA and retains local
+artifacts. Confirm authorization for both before using a hosted key.
 
 ```bash
 python scripts/design.py --mode hosted \
   --request assets/requests/16_ppi_binder.json \
-  --output-dir /tmp/rfd4-binder-run
+  --output-dir /path/to/private/rfd4-binder-run
 ```
 
-For an existing local deployment:
+The local example sends the request to the approved local service and
+writes artifacts. Verify the identity of the loopback service first.
 
 ```bash
 python scripts/design.py --mode local --base-url http://localhost:8000 \
   --request assets/requests/16_ppi_binder.json \
-  --output-dir /tmp/rfd4-local-run
+  --output-dir /path/to/private/rfd4-local-run
 ```
 
 Always choose a new output directory. `--dry-run` performs basic wire checks;

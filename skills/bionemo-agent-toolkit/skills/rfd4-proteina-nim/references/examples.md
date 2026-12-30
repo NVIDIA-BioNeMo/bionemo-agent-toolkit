@@ -12,20 +12,19 @@ requires `NVIDIA_API_KEY`; local execution requires a running NIM. It is a
 published example, not evidence that this skill revision has run production
 inference. Its target and annotations must not replace the user's own inputs.
 
-## Prepare or submit
+## Access and file handling
 
-Run from the skill directory and use a new output directory for each command:
+The [guide's examples](../SKILL.md#examples) are the canonical commands for
+offline preparation and hosted or local submission. Hosted execution uploads
+the entire request and inline structures to NVIDIA at `health.api.nvidia.com`.
+Confirm authorization for that transfer and for any local files. The hosted
+path includes `/v1`. The local inference path omits it. Supply credentials
+through the runtime environment only, never in JSON or command arguments.
 
-```bash
-python scripts/design.py --mode hosted --dry-run \
-  --request assets/requests/16_ppi_binder.json \
-  --output-dir /tmp/rfd4-binder-prepared
-```
-
-When execution is requested, remove `--dry-run` and choose another output
-directory. For an existing self-hosted service use `--mode local --base-url
-http://localhost:8000`. The hosted API includes `/v1` in its path; local inference
-does not. Credentials stay in environment variables, not JSON or CLI arguments.
+The file examples below require permission to read the named inputs and
+create new files. Use a private working directory with `umask 077`, replace
+placeholder output paths with approved locations, and stop if a file
+already exists. Keep responses and metadata out of shared logs.
 
 ## Change count and seed
 
@@ -38,10 +37,11 @@ from pathlib import Path
 
 payload = json.loads(Path("assets/requests/16_ppi_binder.json").read_text())
 payload["sampling"].update(num_replicates=3, batch_size=1, seed=42)
-Path("ppi-request.json").write_text(json.dumps(payload, indent=2) + "\n")
+with Path("ppi-request.json").open("x", encoding="utf-8") as output:
+    output.write(json.dumps(payload, indent=2) + "\n")
 PY
 python scripts/design.py --dry-run --request ppi-request.json \
-  --output-dir /tmp/rfd4-ppi-prepared
+  --output-dir /path/to/private/rfd4-ppi-prepared
 ```
 
 `batch_size=1` allows ordinary sampling replicates to use the documented
@@ -63,7 +63,8 @@ payload["search"] = {
     "weights": {"interchain_interactions.hbond_atom_pair_count_coi": 1.0},
     "clip_values": {"interchain_interactions.hbond_atom_pair_count_coi": {"max": 6.0}},
 }
-Path("search-request.json").write_text(json.dumps(payload, indent=2) + "\n")
+with Path("search-request.json").open("x", encoding="utf-8") as output:
+    output.write(json.dumps(payload, indent=2) + "\n")
 ```
 
 This is a skill-authored adaptation of the public input and schema, not a
@@ -84,10 +85,11 @@ problem. For a user-provided condition spec, follow [the API reference](request-
 ## Extract a saved response
 
 ```bash
+# RFD4-Proteina offline extraction only. Read approved JSON and save new files.
 python scripts/design.py \
   --request /path/to/original-request.json \
   --response-json /path/to/response.json \
-  --output-dir /tmp/rfd4-extracted
+  --output-dir /path/to/private/rfd4-extracted
 ```
 
 This performs no network request and records `source=saved_response`. Supply

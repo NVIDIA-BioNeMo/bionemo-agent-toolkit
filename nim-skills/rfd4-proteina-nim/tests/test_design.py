@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Client behavior tests with synthetic responses and a loopback HTTP service."""
 
 import contextlib
@@ -126,9 +128,9 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(seen[0]["headers"]["Authorization"], "Bearer fallback-test-key")
 
     def test_hosted_missing_key_fails_before_network(self):
-        with patch.dict(os.environ, {}, clear=True), patch.object(client.urllib.request, "build_opener") as opener:
+        with patch.dict(os.environ, {}, clear=True), patch.object(client.http_client, "HTTPSConnection") as connection:
             self.assertEqual(self.invoke(), 1)
-        opener.assert_not_called()
+        connection.assert_not_called()
         self.assertIn("Set NVIDIA_API_KEY", self.stderr.getvalue())
         self.assertEqual(json.loads((self.output / "transport.json").read_text())["status"], "failed")
 
@@ -137,9 +139,9 @@ class ClientTests(unittest.TestCase):
             with self.subTest(index=index):
                 self.output = self.root / f"bad-key-{index}"
                 with patch.dict(os.environ, {"NVIDIA_API_KEY": key}), \
-                        patch.object(client.urllib.request, "build_opener") as opener:
+                        patch.object(client.http_client, "HTTPSConnection") as connection:
                     self.assertEqual(self.invoke(), 1)
-                opener.assert_not_called()
+                connection.assert_not_called()
                 output = self.stdout.getvalue() + self.stderr.getvalue()
                 output += "".join(p.read_text() for p in self.output.iterdir())
                 self.assertNotIn("secret", output)
