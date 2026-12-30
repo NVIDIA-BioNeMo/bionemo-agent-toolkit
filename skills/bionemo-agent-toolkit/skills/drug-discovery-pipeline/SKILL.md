@@ -1,21 +1,27 @@
 ---
 name: drug-discovery-pipeline
 description: >
-  Plan drug discovery with GenMol → DiffDock → Boltz2. Separate API examples
-  cover generation, filtering, docking with target.pdb or affinity ranking.
+  Drug discovery pipeline reference. Each example sends requests to a single
+  BioNeMo NIM and processes its responses.
 license: Apache-2.0 AND CC-BY-4.0
 allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - network
+  - env
+  - file_read
 ---
 
 # Drug Discovery Pipeline
 
 ## Purpose
 
-Use this guide for an explicit multi-service drug discovery plan or request.
-For one service alone, use its individual NIM skill. The diagram shows the
-intended handoffs. Each Python example illustrates one stage and assumes its
-inputs are available. The examples share variables and provide no automatic
-orchestration, approval checks or recovery.
+Use this guide when a request spans multiple drug discovery services.
+It explains the handoffs between GenMol, DiffDock and Boltz2. For a
+standalone service request, use that service's guide.
+
+Each live Python example covers just the named service and its output.
+The examples share variables. They assume earlier inputs are available
+and provide no automatic orchestration, consent checks or recovery.
 
 ```
 Step 1: GenMol    →  Step 2: DiffDock  →  Step 3: Boltz2
@@ -40,6 +46,12 @@ permission to run it. The declared tools can read approved inputs, prepare
 requested files and ask for clarification. The Python examples require a
 separately authorized runtime with network access and installed dependencies.
 Do not install packages, inspect credentials or contact a service for a plan.
+
+The permission list describes possible access by an authorized runtime.
+Each live stage makes HTTP requests. Hosted examples use a bearer key
+from the environment, and the DiffDock example also reads `target.pdb`.
+None of the three examples saves files. An explicit request for a file
+requires a separate destination check.
 
 Before executing any stage, verify explicit approval for that service, the
 exact data, destination, call budget and potential cost. Approval may cover
