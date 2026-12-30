@@ -1,17 +1,13 @@
 # OpenFold3 Examples
 
-Hosted requests transmit sequences, alignments and ligand data to NVIDIA
-at `health.api.nvidia.com` using a bearer key and may incur charges.
-Check explicit approval for this disclosure before any hosted call.
-Keep confidential inputs local. Use only the documented URLs and verify
-that localhost serves the intended container. Do not follow redirects or
-log secrets, payloads or responses. Reading this guide grants no permission
-to run examples, inspect keys or access files.
+Follow the [approval and storage rules](../SKILL.md#instructions) for
+the selected action. Check file access separately from network access.
 
 ## Hosted Protein Smoke Test
 
-This example sends one protein to the NVIDIA service after approval and
-reads JSON into `result`. It does not save any files.
+This request sends a sequence and its alignment to NVIDIA at
+`health.api.nvidia.com` with a bearer key. Confirm approval for the
+upload before running it. The response stays in memory as `result`.
 
 ```python
 # OpenFold3 hosted request only. Send one approved sequence and read JSON.
@@ -51,9 +47,10 @@ result = response.json()
 
 ## Local Protein Smoke Test
 
-This alternative sends the in-memory payload to the approved local
-container and checks the HTTP response. It leaves any previous `result`
-unchanged. Do not assume it produced a result for export.
+This example sends the in-memory payload to the local container.
+Verify that the approved service is listening on loopback port 8000
+before using it. The example assigns `response` and checks the HTTP
+status. It does not assign `result`.
 
 ```python
 response = requests.post(

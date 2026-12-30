@@ -1,12 +1,8 @@
 # OpenFold3 NIM — API Reference
 
-Hosted requests transmit sequences, alignments and ligand data to NVIDIA
-at `health.api.nvidia.com` using a bearer key and may incur charges.
-Check explicit approval for this disclosure before any hosted call.
-Keep confidential inputs local. Use only the documented URLs and verify
-that localhost serves the intended container. Do not follow redirects or
-log secrets, payloads or responses. Reading this guide grants no permission
-to run examples, inspect keys or access files.
+Review the [access requirements](../SKILL.md#instructions) before
+selecting an endpoint. A hosted transfer requires explicit approval for
+the data sent to NVIDIA.
 
 ## Endpoints
 
@@ -124,52 +120,10 @@ to run examples, inspect keys or access files.
 
 ## Docker Reference
 
-Provide credentials and the cache path through the environment; this example
-does not load credential files. Keep shell tracing disabled. Registry login
-uses the key on stdin, and the container starts only if login succeeds.
-The container uses the key for entitlement checks and first-run model downloads
-of about 10–15 GB. Local inference is unauthenticated, so the published host
-port binds to loopback.
-
-Run the setup in a fresh Bash session, with explicit approval for registry
-login, model downloads, GPU use and the writable cache mount.
-Login sends the key to `nvcr.io` and can persist credentials.
-Use a credential helper and short-lived secrets. Never paste
-keys into commands or logs. Docker administrators can inspect the container
-environment. Choose a dedicated, trusted cache directory with permissions
-for the container user. Do not relax permissions on an existing directory.
-
-The documented `:latest` tag can change. Supply the approved OpenFold3
-image digest as 64 lowercase hexadecimal digits in `OPENFOLD3_IMAGE_SHA256`
-from a trusted release record. Stop if it cannot be verified.
-
-```bash
-# OpenFold3 Docker setup only. Requires separate deployment approval.
-set +x
-set -e
-[[ "${OPENFOLD3_IMAGE_SHA256:-}" =~ ^[a-f0-9]{64}$ ]] || exit 1
-
-if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
-  NGC_API_KEY="$NVIDIA_API_KEY"
-fi
-: "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY}"
-export NGC_API_KEY
-: "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE}"
-
-[[ "$LOCAL_NIM_CACHE" = /* && "$LOCAL_NIM_CACHE" != / && ! -L "$LOCAL_NIM_CACHE" ]] || exit 1
-mkdir -p -m 700 -- "$LOCAL_NIM_CACHE"
-
-printf '%s\n' "$NGC_API_KEY" | \
-  docker login nvcr.io --username '$oauthtoken' --password-stdin && \
-docker run --rm --name openfold3 \
-  --runtime=nvidia \
-  --gpus "device=0" \
-  --shm-size=16g \
-  -e NGC_API_KEY \
-  -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 127.0.0.1:8000:8000 \
-  "nvcr.io/nim/openfold/openfold3@sha256:${OPENFOLD3_IMAGE_SHA256}"
-```
+The [local Docker section](../SKILL.md#local-docker) contains the full
+setup example, including registry authentication and the image digest
+check. Obtain permission for the deployment before running it.
+The flags below describe the same example.
 
 | Flag | Value | Notes |
 |---|---|---|

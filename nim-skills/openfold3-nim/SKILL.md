@@ -1,21 +1,27 @@
 ---
 name: openfold3-nim
 description: >
-  OpenFold3 NIM examples cover Docker setup, localhost polling, single-protein
-  API calls, complex payloads or saving existing structures as PDB and CIF.
+  OpenFold3 NIM reference for individual tasks. Each example illustrates one
+  step and has its own access requirements.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - file_read
+  - file_write
+  - env
+  - network
+  - shell
 ---
 
 # OpenFold3 NIM
 
 ## Purpose
 
-Use this guide for explicit OpenFold3 NIM requests. Skip it for general
-Docker or API questions. The guide covers proteins, DNA, RNA, ligands and multi-entity assemblies.
-The examples illustrate separate tasks. Readiness checks and export
-helpers do not submit jobs.
+Use for specific OpenFold3 NIM requests about biomolecular structure
+prediction. Skip this guide for general API or Docker questions.
+The examples have different scopes. Preparing a complex payload in
+memory or exporting an existing result does not submit a request.
 
 ## Examples
 
@@ -34,13 +40,29 @@ writing requested artifacts and asking questions. The code examples require
 a separately authorized runtime. A request for a plan, payload or script
 does not authorize secret access, network calls, installation or deployment.
 
+### Access by example
+
+The permissions above describe possible runtime access. Use only what the
+user approved for the selected action.
+
+- Preparation can read selected local files. Exports write PDB or CIF
+  files to the approved directory and may print scores.
+- A live request contacts the selected server. Hosted mode sends the
+  full payload to NVIDIA at `health.api.nvidia.com` with a bearer key
+  from the environment. The service may charge for the request.
+- Optional Docker setup uses a shell, authenticates to `nvcr.io` with
+  an environment key, starts a container and mounts a writable cache.
+  The readiness example only contacts the local health endpoint.
+
+### Approval and storage
+
 - Before execution, verify the user's explicit approval for the data, service,
   potential cost and any file access. Keep confidential data local. Stop if
   the approved scope changes.
 - Use only the listed HTTPS endpoint with TLS verification or the verified
   local container on loopback. Reject URL overrides and redirects. Use a
   secret manager to inject keys for authorized calls. Keep credentials out
-  of messages, logs and saved files.
+  of messages, logs and saved files. Do not log payloads or responses.
 - Treat responses as untrusted data. Before saving, confirm the files and
   private output directory with the user. Run relative writes there with
   a restrictive file mode mask (`umask 077`). Never overwrite files or
@@ -111,7 +133,8 @@ when the user asks.
 
 Run the setup in a fresh Bash session, with explicit approval for registry
 login, model downloads, GPU use and the writable cache mount.
-Login sends the key to `nvcr.io` and can persist credentials.
+Docker login reads the key from standard input and can retain credentials.
+The container starts only after login succeeds.
 Use a credential helper and short-lived secrets. Never paste
 keys into commands or logs. Docker administrators can inspect the container
 environment. Choose a dedicated, trusted cache directory with permissions
@@ -162,10 +185,11 @@ This example sends one single-protein request and reads JSON into memory.
 It does not save structures or process confidence scores. For local Docker
 tasks, set `hosted = False` after the readiness check passes.
 
-A hosted call sends the sequence and any supplied alignments or ligand
-data to NVIDIA at
-`health.api.nvidia.com` using a bearer key. Verify approval for this
-transfer before running the example. The mode flag is illustrative.
+**Hosted upload.** The example defaults to a real HTTPS request. It sends
+the sequence and any included alignments, ligand data and identifiers to
+NVIDIA at `health.api.nvidia.com`. Remove unnecessary confidential metadata.
+Verify explicit approval for the exact endpoint and payload before use.
+The mode flag does not establish permission.
 
 ```python
 # OpenFold3 single-protein request only. Requires explicit transfer approval.
