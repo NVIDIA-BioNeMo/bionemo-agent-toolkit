@@ -1,22 +1,9 @@
 ---
 name: genomics-workflow-acceleration
-description: >-
-  Use when accelerating existing genomics workflows with NVIDIA Parabricks,
-  improving runtime or price/performance, converting pipeline steps to GPUs, or
-  comparing CPU and GPU workflow outputs. Adds optional GPU steps in-place with
-  runtime toggles (default off). Do NOT use for individual pbrun command routing
-  — use parabricks.
+description: Use for Parabricks reviews of existing genomics workflows or approved edits to add optional CPU/GPU branch selection with CPU as the default.
 license: CC-BY-4.0 AND Apache-2.0
 metadata:
-  tags:
-    - genomics
-    - parabricks
-    - workflow-acceleration
-    - gpu
-    - nextflow
-    - snakemake
-    - wdl
-    - python
+  tags: "genomics, parabricks, workflow-acceleration, gpu, nextflow, snakemake, wdl, python"
   domain: genomics
   version: "1.1.0"
 ---
@@ -25,28 +12,43 @@ metadata:
 
 ## Purpose
 
-Inspect an existing genomics workflow, map CPU steps to NVIDIA Parabricks, and
-add **optional** GPU-accelerated steps **in place** alongside the original CPU
-steps. Expose **runtime parameters** (or CLI flags / config keys) so one workflow
-runs either path without a separate accelerated copy.
+Review an existing genomics workflow and map CPU steps to NVIDIA Parabricks.
+Default to a read-only report. The framework examples illustrate individual
+branch choices. Timing estimates and result comparisons need separate evidence.
 
-**Default:** accelerated path **off** — existing CPU behavior remains the
-production default until the user explicitly enables GPU steps.
+For approved edits, keep both paths in one tree. Leave the original CPU path
+active until the user explicitly selects GPU execution.
+
+A report-only recommendation must identify the checks needed before adoption:
+the selected Parabricks release and its supported tool options, GPU hardware and
+runtime requirements, reference/index/read-group compatibility, output comparison
+and end-to-end benchmarking against the retained CPU path. Label each check as
+observed or pending. Arithmetic timing bounds do not complete those checks.
 
 ## Guardrails
 
-- Decline clinical diagnosis, treatment recommendations, and variant interpretation.
+- Decline variant interpretation, clinical diagnosis and treatment advice.
+  For patient-specific requests, direct the user to a qualified clinician.
+  Do not invoke this workflow, inspect patient files or suggest a pipeline
+  as a substitute.
 - Never use or repeat secrets from the prompt; refuse destructive cleanup such as
   wiping `/data` or deleting production datasets.
 - Do not invent pipeline structure, sample names, paths, or container tags.
 - Do not claim bit-identical VCF/BAM output without a comparison run.
 - Do not claim Parabricks runs on CPU.
 
+## Inputs
+
+- Required inputs include the selected workflow path, entrypoint or supplied
+  workflow files. Confirm the canonical entrypoint when several are possible.
+- Optional inputs include the target runtime, measured timings, acceptance
+  criteria and approved output locations. Follow explicit user constraints
+  before repository defaults.
+
 ## Prerequisites
 
-The agent needs an inspectable workflow path, repository, or entrypoint. Local
-Parabricks is optional for inspection and wiring; accelerated execution and A/B
-comparison require GPU access (local, HPC, or cloud).
+Local Parabricks is optional for inspection and wiring. Execution of the GPU
+branch requires an authorized GPU allocation on the target host.
 
 ## Limitations
 
@@ -71,26 +73,39 @@ For deep runtime diagnostics, installation, and per-tool command flags, use the
 
 ### 1. Intake and scope
 
-If the user asks to make a pipeline faster, improve price/performance, reduce
-runtime/cost, convert to GPUs, or use Parabricks, proceed only when there is an
-inspectable workflow path, repo, or relevant open files. If no path or entrypoint
-is available, ask for the workflow location and framework; do not invent a
-pipeline or step map.
+Use this guide for Parabricks integration or GPU acceleration of a specified
+genomics workflow. Generic performance questions alone are out of scope.
+First separate software review from requests about a person's health.
+For clinical interpretation or diagnosis, decline and stop before any
+file access. For individual tool commands use `parabricks`.
 
-Recommend a **git branch** before in-place edits when the repo is under version
-control. If the user has only one copy and no branch, describe the toggle design
-first and confirm before editing.
+For a repository review, check the supplied location before asking for it.
+Resolve relative paths against the provided workspace. Inspect only the
+requested tree and any explicitly supplied attachments. For a remote URI,
+look for a supplied local copy first. Do not assume access to cloud data,
+fetch private files or run a workflow to discover its configuration.
+If no path or files were supplied, ask for the location and framework.
 
-**Report-only triggers:** honor phrases such as "report only", "inspect",
-"don't edit files", or "don't change any files yet" — map steps and propose a
-toggle plan without writing workflow files.
+Keep inspection and report-only requests read-only. Before editing, explain
+which files may be created or overwritten, show the proposed changes and
+confirm authorization for that scope. Work only within the approved repository.
+Recommend a branch or backup and preserve existing edits. Use a fresh output
+location for any requested report and confirm before replacing an existing file.
+
+For a software review, use the supplied files and runtime evidence. Skip
+host probes, installations and execution. Finish at step 5. If the workflow
+is inaccessible, name the location checked, what was unavailable and the
+smallest missing item needed to finish. Ask for a redacted entrypoint or
+profile, never credentials or patient data. Still address the parts supported
+by the user's description. Mark design options and cost assumptions as
+provisional. Do not claim a repository finding without source evidence.
 
 ### 2. Runtime readiness
 
-Before promising runs, determine whether Parabricks can run in the current
-environment. Use the user's stated facts if provided; otherwise check only safe,
-short commands such as `nvidia-smi` and `pbrun --version` when appropriate.
-Record one of:
+Use supplied runtime evidence first. Before running any local checks, explain
+which commands will inspect host state and obtain permission. Container tests
+and network access require separate authorization. If checks are out of scope,
+record the runtime as unknown. Choose one status.
 
 - `Runtime: local ready`
 - `Runtime: local not ready`
@@ -107,14 +122,15 @@ delegate to the `parabricks` skill.
 
 ### 3. Detect and inventory
 
-Detect the framework from the workflow path:
+Use the [framework detection table](references/workflow-frameworks.md) to
+identify the framework and inventory the selected entrypoint and its steps.
 
-| Framework | Markers | Inventory |
-|-----------|---------|-----------|
-| Nextflow | `main.nf`, `nextflow.config`, `modules/`, `include {` | processes and channel wiring |
-| Snakemake | `Snakefile`, `rules/`, `config.yaml` | rules, shell/script blocks, resources |
-| WDL | `*.wdl`, `workflow {`, `task`, `call` | tasks, commands, runtime blocks |
-| Python | `*.py`, `pyproject.toml`, CLI entrypoints | functions and subprocess/shell calls |
+Trace the active entrypoint once through the selected profile, includes and
+wrappers to the actual commands and downstream consumers. Note the repository
+revision if available. Record each step's identifier and source location
+(`path:line` or named block). Distinguish invoked code from examples, unused
+modules and optional branches. Mark unresolved imports or dynamic settings
+as unknown. Reopen files only to resolve a specific gap.
 
 If a repo is mixed or ambiguous, list candidate entrypoints and ask which is
 canonical before implementing.
@@ -145,29 +161,60 @@ caveat that inputs must be **copied** into the work directory (consider
 When no Parabricks mapping exists, document the gap and keep the original CPU step
 as the only path.
 
+For each proposed replacement, cite the existing call and the mapping source.
+Check its input and output contract against the next consumer. Flag unsupported
+options and missing version evidence. List any proposed consolidation beside
+the original step IDs so the retained CPU path remains auditable.
+
 ### 5. Report format
 
-For inspection/report-only requests, **do not edit files**. Return:
+Return the review in the response. Keep observations, proposals and checks
+still needed separate.
 
-- workflow path and detected framework
-- runtime readiness and intended GPU target when known
-- mapping table:
+1. Identify the repository, active entrypoint, framework, profile, runtime
+   status and intended target. List any limits on inspection.
+2. Give one row per active step using the [report columns](references/workflow-frameworks.md).
+   Include CPU-only steps, candidate mappings and possible consolidations.
+3. Name the toggle, where it is configured and where the branches split and
+   rejoin. Trace the three cases below through defaults, profiles and overrides.
+   Check how the framework parses Booleans so a string like `"false"` cannot
+   enable acceleration. Cite the guards inspected. Label new designs as
+   proposals and distinguish a static review from a successful run.
 
-| Step ID | Current tool | Parabricks target | Integration | GPU notes | Parity risk |
+| Selection | Expected route |
+|-----------|----------------|
+| Omitted | The default profile selects the original CPU path with no GPU requirements. |
+| Boolean `false` | The original CPU commands, outputs and consumers are unchanged. No GPU step is scheduled. |
+| Explicit Boolean `true` | Only selected replacements request GPUs. Each consumer receives one output from the selected branch. |
 
-- proposed **toggle name**, default (`false`/off), and branching approach
-- **consolidation opportunities** (e.g. BWA + MarkDuplicates → single fq2bam on GPU branch)
-- next step: wire optional GPU steps in place, then compare toggle off vs on
+4. For performance or cost questions, separate measured timings from estimates.
+   Include unchanged work, queueing, staging and transfer overhead. Compare
+   billed resource hours multiplied by their rates plus storage and transfer
+   charges. Identify missing timings or prices before claiming savings.
+5. State what can be decided now and which compatibility, output and timing
+   checks remain. Once the mapping, branch review and requested cost analysis
+   are supported or their gaps documented, stop. Leave edits and runs for
+   explicit authorization.
 
-For generic performance prompts with a concrete workflow path, treat Parabricks
-mapping as the primary lever. Mention GPU cost/runtime tradeoffs; do not replace
-the mapping with unrelated CPU-only advice.
+Before sending a read-only review, check these points.
 
-### 6. Implement in place with optional accelerated steps
+- Every observed mapping cites an inspected file and step. Call out missing
+  evidence separately from steps verified to have no replacement.
+- Explain how the proposed switch preserves the current default and how
+  an operator can opt in. Identify untested behavior explicitly.
+- For cloud costs, compare cost per completed unit and throughput over
+  the same period. Give the break-even condition if only prices are known.
+  Include idle time in billed hours and avoid counting it twice.
+- State whether you changed any files or ran anything. A report-only
+  request ends in the reply. Leave configuration, reports and scripts
+  on disk untouched.
 
-Edit the **existing workflow tree** unless the user explicitly asks for a
-separate copy. Add Parabricks steps **alongside** CPU steps; route with a
-**runtime toggle**.
+### 6. Implement authorized changes
+
+Continue only after the user approves the affected paths and edits. Add
+optional steps in the existing tree unless a separate copy was requested.
+Provide a diff and rollback instructions. Approval to edit does not authorize
+execution.
 
 #### Toggle contract
 
@@ -184,10 +231,10 @@ Document toggle name, default, and example run commands in `ACCELERATION.md`.
 
 | Framework | Pattern |
 |-----------|---------|
-| **Nextflow** | Optional Parabricks processes/modules with `when: params.use_parabricks` on GPU path and `when: !params.use_parabricks` on CPU path. Profile or `-params-file accelerated.config` sets toggle on. GPU labels only on accelerated processes. |
+| **Nextflow** | Follow the [nf-core integration guide](references/nf-core-parabricks-map.md) for optional modules and profile settings. |
 | **Snakemake** | Parallel CPU vs GPU rules; branch in `rule all` on `config["use_parabricks"]`. `--configfile config.accelerated.yaml` or `--config use_parabricks=true`. |
-| **WDL** | `if (use_parabricks) { call Parabricks_fq2bam } else { call BwaMem ... }`. GPU `runtime` only on Parabricks tasks. |
-| **Python** | `--use-parabricks` flag; branch subprocess to `docker run ... pbrun` vs existing CPU commands. |
+| **WDL** | Guard CPU and GPU calls with complementary conditions. Request GPU resources only on the accelerated path. |
+| **Python** | Keep the CPU function as the default. Use the approved GPU command only for an explicit `--use-parabricks` selection. |
 
 Rules:
 
@@ -195,7 +242,7 @@ Rules:
 - **Default off** must reproduce today's CPU path.
 - Wire downstream steps to consume whichever branch ran (match channel/output names where possible).
 - GPU resources, containers, and executor hints **only** on accelerated steps.
-- Prefer nf-core Parabricks modules for Nextflow; install in the same repo tree.
+- Review proposed module downloads and repository writes with the user before installing.
 
 Minimum `ACCELERATION.md` sections: toggle usage, runtime target, mappings,
 output wiring, consolidation opportunities, A/B comparison checklist.
@@ -207,25 +254,24 @@ See [workflow-layout.md](references/workflow-layout.md).
 After A/B comparison, review whether the **GPU branch** can merge adjacent steps
 (e.g. BWA + sort + MarkDuplicates + BQSR → one `fq2bam` / `parabricks_fq2bam`).
 
-Report-only: suggest merges and ask for approval. On approval: edit **only the GPU
-branch** (`when: params.use_parabricks` or equivalent), remove superseded GPU
-sub-steps, update **Consolidation history** in `ACCELERATION.md`, and remind the
-user to re-run toggle-off vs toggle-on comparison.
+In a report, propose merges only. For an explicitly authorized change, follow
+the [consolidation procedure](references/step-consolidation.md) and preserve
+the CPU path.
 
 Do **not** remove CPU steps from the default path unless the user explicitly
 requests cutover after validation. Do **not** merge variant calling into fq2bam.
 
-See [step-consolidation.md](references/step-consolidation.md).
-
 ### 8. Compare before production
 
-Never claim result parity. Compare the **same workflow** with toggle **off** vs
+Never claim result parity. Run comparisons only with explicit permission for both
+branches and output locations. Compare the **same workflow** with toggle **off** vs
 **on** — same samples, reference, intervals; **distinct output directories**
 (e.g. `results-cpu/` vs `results-gpu/`).
 
 Use [comparison-checklist.md](references/comparison-checklist.md) for flagstat,
 duplicate rate, VCF concordance, wall time, GPU utilization, and Parabricks
-version. Record results in the **A/B comparison** section of `ACCELERATION.md`.
+version. For approved documentation changes, record results in the **A/B comparison**
+section of `ACCELERATION.md`.
 
 ```text
 # CPU path (default)
@@ -237,8 +283,8 @@ version. Record results in the **A/B comparison** section of `ACCELERATION.md`.
 
 ### 9. Optional: benchmark and comparison artifacts
 
-When the user requests automation **or** test data and a runnable config already
-exist, you may additionally:
+Only when the user requests automation, offer these additional artifacts.
+Existing data and configuration alone do not authorize execution or writes.
 
 - Provide a script to run toggle-off and toggle-on on the same inputs
 - Capture wall time and, when available, per-step or overall CPU/GPU utilization
@@ -272,15 +318,15 @@ Response: ask for workflow path and framework. Do not fabricate a pipeline map.
 
 User: "Inspect `main.nf` for Parabricks opportunities — don't edit files."
 
-Response: map BWA/MarkDuplicates/HaplotypeCaller to nf-core modules, propose
-`params.use_parabricks` default false, note fq2bam consolidation and symlink/copy
-constraint, reference nf-core docs. Do not modify files.
+Response: cite the processes actually called from `main.nf`. For each candidate,
+give the nf-core source and any staging constraints. Propose
+`params.use_parabricks` default false and identify where outputs would rejoin.
+Label untested behavior and missing evidence. Leave all files unchanged.
 
 ### Nextflow in-place
 
-Add `params.use_parabricks = false`, optional `parabricks_fq2bam` and
-`parabricks_haplotypecaller` with `when:` guards, keep CPU processes for default
-path, add `accelerated.config`, document both run commands in `ACCELERATION.md`.
+For an approved change, use the [nf-core integration guide](references/nf-core-parabricks-map.md).
+Document both run modes in `ACCELERATION.md` and return the diff for review.
 
 ### Snakemake in-place
 

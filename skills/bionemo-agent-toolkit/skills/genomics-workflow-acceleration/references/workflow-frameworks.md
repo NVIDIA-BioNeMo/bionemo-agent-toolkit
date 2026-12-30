@@ -1,12 +1,8 @@
 # Workflow framework detection and in-place acceleration
 
-Supports **Nextflow**, **Snakemake**, **WDL** (Cromwell, miniwdl, Terra-style), and
-**pure Python**. Same flow everywhere: inspect → map to Parabricks → add optional
-GPU steps **in place** with a runtime toggle (default off) → compare toggle off vs on.
-
-**Generic triggers:** "Make this pipeline faster", "improve price/performance", or
-"convert to GPUs" are in scope when the user provides a workflow path. Ask for the
-path if missing; do not invent a pipeline.
+Use this guide for a supplied genomics workflow and an explicit Parabricks
+or GPU integration request. A general request to speed up a pipeline is
+insufficient. Confirm the workflow location and entrypoint before inspection.
 
 ## 1. Detect framework
 
@@ -27,50 +23,65 @@ If ambiguous, ask which entrypoint is canonical.
 3. Look up [parabricks-tool-map.md](parabricks-tool-map.md).
 4. **Nextflow only:** prefer [nf-core-parabricks-map.md](nf-core-parabricks-map.md).
 
-## 3. Implement in place (by framework)
+## 3. Review proposed changes by framework
 
-Default: **one workflow tree** with a toggle. Do not copy to `*-accelerated/` unless
-the user explicitly requests a sibling copy (see [workflow-layout.md](workflow-layout.md)).
+Start with a read-only report. Implementation may write workflow code,
+configuration and `ACCELERATION.md`. Show the proposed changes first, confirm
+the permitted paths and use a branch or backup to protect existing work.
+Follow the [layout guide](workflow-layout.md) for approved edits only.
+Examples below illustrate control flow and depend on the selected project.
 
 ### Nextflow / nf-core
 
-- Add optional Parabricks processes/modules with `when: params.use_parabricks`.
-- Keep existing CPU processes for `when: !params.use_parabricks` (default).
-- Prefer nf-core `parabricks/*` modules; `nf-core modules install parabricks/fq2bam` in the same repo.
-- GPU `label` / `accelerator` in config for accelerated processes only.
-- fq2bam: respect [no symlink staging](https://nf-co.re/modules/parabricks_fq2bam/); use `stageInMode 'copy'` when needed.
-- Optional `accelerated.config` or profile: `params.use_parabricks = true`.
+See [nf-core module integration](nf-core-parabricks-map.md) for the guards,
+configuration, GPU labels, staging requirements and example include.
 
 ### Snakemake
 
 - Add parallel GPU rules alongside existing CPU rules; branch in `rule all` on `config["use_parabricks"]`.
 - Default `use_parabricks: false` in `config.yaml`; optional `config.accelerated.yaml` overlay.
-- GPU rules example:
+- Define the default target before any GPU rules. In this Snakefile fragment,
+  `cpu_targets` and `gpu_targets` stand for the project's distinct output sets.
+  Only the Boolean value `true` selects the GPU branch.
 
-```python
-rule fq2bam_gpu:
-    resources:
-        gpu=1
-    container:
-        "nvcr.io/nvidia/clara/clara-parabricks:VERSION"  # pin with user
-    shell:
-        "pbrun fq2bam ..."
+```snakemake
+rule all:
+    input:
+        gpu_targets if config.get("use_parabricks", False) is True else cpu_targets
+
+if config.get("use_parabricks", False) is True:
+    rule fq2bam_gpu:
+        resources:
+            gpu=1
+        container:
+            config["verified_parabricks_image"]
+        shell:
+            "pbrun fq2bam ..."
 ```
 
+- The ellipsis denotes the existing project's arguments. Check the approved
+  image registry and immutable SHA-256 digest before enabling container use.
 - Do not remove or rewrite CPU rules when first adding acceleration.
 
 ### WDL
 
-- Branch on workflow input `Boolean use_parabricks = false`.
-- GPU runtime only on Parabricks tasks:
+- Use complementary guards for the existing workflow input and call names.
+  This fragment assumes the project supplies both tasks and their inputs.
 
 ```wdl
-runtime {
-  docker: "nvcr.io/nvidia/clara/clara-parabricks:VERSION"
-  gpuCount: 1
+input {
+  Boolean use_parabricks = false
+}
+if (!use_parabricks) {
+  call CpuTask
+}
+if (use_parabricks) {
+  call GpuTask
 }
 ```
 
+- Keep `gpuCount: 1` and the verified image digest inside the GPU task's
+  runtime block where supported.
 - Cromwell vs Terra backends differ — ask which executor if GPU keys vary.
 
 ### Pure Python
@@ -79,8 +90,9 @@ runtime {
 - Branch subprocess calls; keep original CPU functions as default path.
 
 ```python
-def run_haplotypecaller(bam, ref, out_vcf, *, use_parabricks: bool) -> None:
-    if use_parabricks:
+def run_haplotypecaller(bam, ref, out_vcf, *, use_parabricks: bool = False) -> None:
+    # Adapt the existing argument lists before use. Both calls are illustrative.
+    if use_parabricks is True:
         run(["pbrun", "haplotypecaller", ...])
     else:
         run(["gatk", "HaplotypeCaller", ...])
@@ -90,13 +102,13 @@ def run_haplotypecaller(bam, ref, out_vcf, *, use_parabricks: bool) -> None:
 
 | Column | Content |
 |--------|---------|
-| Step ID | Rule name / task name / function |
+| Step ID | Active rule, task or function and repository path with line number or named block |
 | Framework | nextflow / snakemake / wdl / python |
-| Current tool | e.g. bwa mem + gatk MarkDuplicates |
-| Parabricks | pbrun subcommand and/or nf-core module |
+| Current tool | Observed CPU command or wrapper and its input and output names |
+| Parabricks | Candidate subcommand or module with source, or keep CPU and explain why |
 | Integration | module install / rule branch / WDL if / Python flag |
 | GPU | Resource requirements |
-| Parity risk | Notes for A/B comparison |
+| Parity risk | Downstream consumer, unresolved contract differences and comparison needed |
 
 ## 5. When nf-core modules do not apply
 
@@ -108,13 +120,7 @@ Snakemake/WDL/Python do not import nf-core modules directly:
 
 ## 6. Comparison (same workflow, toggle off vs on)
 
-See [comparison-checklist.md](comparison-checklist.md). Document in `ACCELERATION.md`:
-
-| Framework | CPU run (toggle off) | GPU run (toggle on) |
-|-----------|----------------------|---------------------|
-| Nextflow | `nextflow run .` | `nextflow run . -params-file accelerated.config` |
-| Snakemake | `snakemake` | `snakemake --configfile config.accelerated.yaml` |
-| WDL | `cromwell run pipeline.wdl -i inputs-cpu.json` | `cromwell run pipeline.wdl -i inputs-gpu.json` |
-| Python | `python pipeline.py` | `python pipeline.py --use-parabricks` |
+See the [comparison checklist](comparison-checklist.md) for per-framework
+examples. Confirm compute and output authorization before either run.
 
 Use distinct `--outdir` values (e.g. `results-cpu/` vs `results-gpu/`) to avoid overwriting.

@@ -13,9 +13,13 @@ Include opportunities in every acceleration report and `ACCELERATION.md` under
 - When the GPU branch still chains align → sort → dedup → BQSR as separate steps.
 - When the first transform only replaced tools **per step** without removing redundant GPU stages.
 
-## When the user approves — implement on GPU branch only
+## Review changes before applying them
 
-If the user says yes (e.g. "consolidate", "merge those steps", "do the fq2bam merge"):
+For inspection requests return a report only. Outline the proposed diff,
+affected paths, output changes and rollback procedure. Warn that edits
+modify the workflow and its documentation. Confirm explicit authorization for
+the selected repository and files. Preserve unrelated work using a branch
+or backup. Limit approved changes to these steps.
 
 1. Edit **only the GPU branch** (`when: params.use_parabricks`, `if use_parabricks`, etc.).
 2. **Do not** remove or alter CPU/default-path steps.
@@ -23,7 +27,8 @@ If the user says yes (e.g. "consolidate", "merge those steps", "do the fq2bam me
 4. Update `ACCELERATION.md` **Consolidation history** (iteration, removed step names).
 5. Remind user to re-run **toggle-off vs toggle-on** comparison on a subset.
 
-Do not only suggest — **make the edits** unless the user asked report-only ("don't edit yet").
+Show the resulting diff and explain how to revert this change independently.
+Do not launch comparison runs unless the user authorizes execution.
 
 ## Common consolidation patterns
 
