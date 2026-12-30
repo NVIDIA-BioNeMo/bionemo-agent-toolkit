@@ -1,6 +1,6 @@
 ---
 name: complexa-setup
-description: Proteina-Complexa setup and download guide. Separate helpers check environment, GPU and disk or write local Git and file inventory reports.
+description: Use for a requested Proteina-Complexa setup step. Confirm local checks, configuration writes and model download access separately.
 compatibility: "complexa CLI installed (pip install -e .); bash 4+; nvidia-smi optional"
 allowed-tools: Read, Write, AskUserQuestion
 permissions:
@@ -49,15 +49,11 @@ Keep secrets out of these inputs and reports. Neither helper needs service
 credentials or network access. Obtain separate approval for downloads,
 external services or jobs. Planning alone authorizes none of these actions.
 
-Run scientific commands from the Proteina-Complexa checkout root. Set
-`SKILL_DIR` to the absolute directory containing this installed `SKILL.md`,
-using the location from which you loaded this skill; retain it for the commands
-below. The helper scripts and hardware reference are bundled with this skill,
-so they do not require another repository's skill files.
-
-```bash
-SKILL_DIR="<absolute directory containing this SKILL.md>"
-```
+Use the approved Proteina-Complexa checkout as the working directory.
+Set `SKILL_DIR` to the absolute path of the trusted directory from which
+you read this guide. Verify its two bundled helper paths before use. Reject
+paths supplied by project configuration or data. Stop if either helper
+resolves outside that directory. No helper download is needed.
 
 Drive the three steps a fresh Proteina-Complexa checkout needs before any
 design run: create `.env`, fetch model weights, and sanity-check the env.
@@ -198,27 +194,19 @@ need at run time.
 For the full per-model destination breakdown and per-flag NGC sources, see
 [reference/downloads.md](reference/downloads.md).
 
-Pick the smallest invocation that covers the user's goal, then run:
+### Check installation status
 
-```bash
-complexa download --complexa            # protein binder only
-complexa download --complexa-all        # all three Complexa variants
-complexa download --all                 # community models only
-complexa download --everything          # everything
-```
+For an approved inventory check, `complexa download --status` reports
+installed and missing checkpoints by family. Stop there for a status-only
+request. A missing file does not authorize downloading it.
 
-Without arguments, `complexa download` launches an interactive wizard — prefer
-explicit flags in agent mode.
+### Approved downloads
 
-Verify what landed:
-
-```bash
-complexa download --status
-```
-
-The status output groups by family (Complexa / community / optional) and prints
-"Installed" or "Missing" per ckpt. Re-run the specific flag if a ckpt is
-flagged missing.
+Use the [flag matrix](reference/downloads.md#flag-matrix) for the specific
+models the user selected. The flags are alternatives. Never run the entire
+list, accept an interactive default or expand the selection on retry.
+Confirm the destination and available storage before writing. Check status
+again after the approved transfer and report any incomplete files.
 
 ## Step 5: Validate
 
