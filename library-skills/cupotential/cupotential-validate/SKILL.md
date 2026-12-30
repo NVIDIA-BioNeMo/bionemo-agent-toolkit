@@ -1,9 +1,10 @@
 ---
 name: cupotential-validate
-description: Use for cuPotential/OpenMM snapshot comparisons. Read two saved JSON files, report energy and force errors and check optional budgets.
+description: Use for cuPotential/OpenMM energy and force snapshots. Compare saved JSON or, on request, evaluate a Context and write a new snapshot.
 license: Apache-2.0
 permissions:
   - file_read
+  - file_write
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
   tags: "cupotential, openmm, numerical-validation, forces"
@@ -18,7 +19,9 @@ metadata:
 
 ## Purpose
 
+Use `$cupotential-validate` for a specific cuPotential/OpenMM numerical check.
 Compare saved snapshots and explain what the measured differences establish.
+Only create a new JSON snapshot on an explicit request to evaluate a Context.
 Use the [reference protocols](references/protocols.md) for separate model,
 finite-difference and trajectory checks. Route simulation force conversion
 to `cupotential-openmm` and performance questions to `cupotential-benchmark`.
@@ -29,8 +32,10 @@ match version-specific behavior to the user's selected runtime.
 
 ## Inputs
 
-- Use only the supplied candidate and reference JSON files with the same
-  canonical particle order, coordinates and box. Keep originals unchanged.
+- For comparison, use only the supplied candidate and reference JSON files with
+  the same canonical particle order, coordinates and box. Keep originals unchanged.
+- For a new snapshot, confirm the separate OpenMM Context, canonical geometry
+  and private destination before evaluating energy and forces or writing data.
 - Use the predeclared budgets and units. If none are supplied, report diagnostic
   metrics only. Do not infer tolerances from the observed differences.
 

@@ -4,4 +4,4 @@
 interface:
   display_name: "cuPotential numerical validation"
   short_description: "Compare saved OpenMM energy and force snapshots"
-  default_prompt: "Use $cupotential-validate to compare my saved cuPotential and OpenMM JSON snapshots against the supplied tolerances. Skip new simulations."
+  default_prompt: "Use $cupotential-validate only to compare these two cuPotential and OpenMM JSON snapshots against my tolerances. Keep both files unchanged."

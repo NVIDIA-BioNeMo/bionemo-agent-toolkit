@@ -59,10 +59,12 @@ Contexts from the same canonical geometry before evaluation and save that input
 geometry with each result. Record the actual build and force-model definitions
 alongside the files; geometry equality does not itself establish model equality.
 
-Only generate a new snapshot when requested. This optional example changes
-the Context's box and positions, evaluates energy and forces and writes a JSON
-file. Use a separate OpenMM Context and an approved private destination. The
-write fails if the file already exists. Skip this step for saved-data audits.
+**Warning** — `save_snapshot` changes the Context's box and positions, evaluates
+energy and forces, and writes a new JSON file to disk. The geometry and forces
+may be sensitive. Show the resolved path and get explicit approval for the
+calculation and write. Use a separate OpenMM Context and a private directory
+under the user's control, away from shared storage. Existing files are refused.
+Skip this step entirely for saved-data audits.
 
 ```python
 import json
