@@ -1,4 +1,4 @@
 interface:
   display_name: "CodonFM Variant Scoring"
-  short_description: "Score coding variants with public Encodon models"
-  default_prompt: "Use $codonfm-score to validate and score coding variants with a public Encodon checkpoint."
+  short_description: "Review public CodonFM source compatibility and scoring requests"
+  default_prompt: "Use $codonfm-score for my CodonFM source audit. Inspect only the supplied files and ask for any missing context before executing anything."
