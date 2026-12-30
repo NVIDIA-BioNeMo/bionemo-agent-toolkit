@@ -59,8 +59,10 @@ requires separate authorization.
 
 Default to a plan. The examples do not prompt. Before any live call,
 verify explicit consent for the exact data, endpoint, cost and files.
-Check that the approval covers the selected stage. Stop if any part is
-unclear. The illustrative `HOSTED = True` value grants no permission.
+Use the user's existing authorization when it explicitly covers the
+selected stage. Ask only for missing authorization. A retrieval-only
+request ends at the first service. Do not forward its result.
+The illustrative `HOSTED = True` value grants no permission.
 For confidential data, keep execution on an approved local service.
 
 Verify the local container or use only the named NVIDIA HTTPS endpoint
@@ -70,6 +72,12 @@ Never log headers, raw sequences, alignments or responses.
 Use a private, approved working directory with `umask 077`. The examples
 create new files only. Stop on a collision or failure and identify any
 partial output. Do not silently retry or switch to another service.
+
+Report each requested stage as completed, blocked, failed or pending.
+Include the observed HTTP status if available, the returned fields you
+verified and any files actually saved. For a 202 response, report pending
+and stop. For a timeout, completion is unknown. Never infer missing values
+or submit a second request to obtain a missing field.
 
 ## Inputs
 
@@ -132,20 +140,24 @@ payload = {
 }
 
 r = requests.post(msa_url, headers=headers, allow_redirects=False, json=payload, timeout=300)
-r.raise_for_status()
+if r.status_code != 200:
+    raise RuntimeError(f"Retrieval returned HTTP {r.status_code}. No result used.")
 msa_result = r.json()
 
 # Extract the A3M alignment
 a3m_alignment = msa_result["alignments"]["Uniref30_2302"]["a3m"]["alignment"]
 
+if not isinstance(a3m_alignment, str) or not a3m_alignment.strip():
+    raise ValueError("Missing alignment")
+n_seqs = sum(line.startswith(">") for line in a3m_alignment.splitlines())
+if not n_seqs:
+    raise ValueError("Missing alignment records")
+
 # Save for reference
 with open("query_msa.a3m", "x", encoding="utf-8") as f:
     f.write(a3m_alignment)
 
-# Count sequences in alignment
-n_seqs = a3m_alignment.count(">")
-print(f"Step 1 complete: found {n_seqs} homologous sequences")
-print(f"MSA saved to query_msa.a3m")
+print(f"HTTP {r.status_code}. Saved {n_seqs} records to query_msa.a3m (including any query record).")
 ```
 
 ---
@@ -161,6 +173,8 @@ alone does not cover this transfer.
 
 ```python
 # Live OpenFold3 example. Requires separate approval for transmission and files.
+import math
+
 if HOSTED:
     of3_url = "https://health.api.nvidia.com/v1/biology/openfold/openfold3/predict"
 else:
@@ -176,9 +190,10 @@ msa_data = {
     }
 }
 
-# Optionally also include colabfold_envdb alignment if requested
-# env_alignment = msa_result["alignments"]["colabfold_envdb"]["a3m"]["alignment"]
-# msa_data["colabfold_env"] = {"a3m": {"alignment": env_alignment, "format": "a3m"}}
+# This example forwards only the saved result. For any additional
+# source, verify explicit approval and match its full requested key
+# against the response. Stop on a missing or empty result. Report
+# separately which sources were returned, saved and forwarded.
 
 payload = {
     "inputs": [{
@@ -196,18 +211,27 @@ payload = {
 }
 
 r = requests.post(of3_url, headers=headers, allow_redirects=False, json=payload, timeout=300)
-r.raise_for_status()
+if r.status_code != 200:
+    raise RuntimeError(f"Second service returned HTTP {r.status_code}. No result used.")
 result = r.json()
 
-output = result["outputs"][0]
-for i, sample in enumerate(output["structures_with_scores"]):
+samples = result["outputs"][0]["structures_with_scores"]
+if not isinstance(samples, list) or len(samples) != 1:
+    raise ValueError("Expected exactly one result")
+for i, sample in enumerate(samples):
+    content = sample["structure"]
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Empty result")
+    for field in ("confidence_score", "complex_plddt_score", "ptm_score"):
+        if type(sample[field]) not in (int, float) or not math.isfinite(sample[field]):
+            raise ValueError(f"Invalid score field {field}")
     fmt = sample["format"]
     if fmt not in ("pdb", "cif"):
         raise ValueError("Unexpected output format")
     filename = f"predicted_structure_{i+1}.{fmt}"
     with open(filename, "x", encoding="utf-8") as f:
-        f.write(sample["structure"])
-    print(f"\nStep 2 complete: {filename} saved")
+        f.write(content)
+    print(f"\nHTTP {r.status_code}. Saved {filename}")
     print(f"  Confidence:  {sample['confidence_score']:.4f}")
     print(f"  pLDDT:       {sample['complex_plddt_score']:.4f}")
     print(f"  pTM:         {sample['ptm_score']:.4f}")
