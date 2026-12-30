@@ -59,12 +59,17 @@ Contexts from the same canonical geometry before evaluation and save that input
 geometry with each result. Record the actual build and force-model definitions
 alongside the files; geometry equality does not itself establish model equality.
 
-**Warning** — `save_snapshot` changes the Context's box and positions, evaluates
-energy and forces, and writes a new JSON file to disk. The geometry and forces
-may be sensitive. Show the resolved path and get explicit approval for the
-calculation and write. Use a separate OpenMM Context and a private directory
-under the user's control, away from shared storage. Existing files are refused.
-Skip this step entirely for saved-data audits.
+### Collect one snapshot
+
+Skip this example when comparing existing files. It changes an OpenMM
+Context's box and positions and evaluates energy and forces. Get permission
+for the calculation and use a separate Context. By default the snapshot
+stays in memory. Geometry and forces may be sensitive.
+
+To export, show the user the destination in a private directory and obtain
+approval to create that file. Supply the absolute path as `destination`
+and pass `export_approved=True` only for that path. An existing file or
+an unapproved destination stops the operation without overwriting data.
 
 ```python
 import json
@@ -72,7 +77,14 @@ from pathlib import Path
 import openmm as mm
 from openmm import unit
 
-def save_snapshot(context, geometry, destination):
+def collect_snapshot(context, geometry, *, destination=None, export_approved=False):
+    """Collect one OpenMM snapshot. The separate CLI compares saved snapshots."""
+    if destination is not None:
+        if export_approved is not True:
+            raise PermissionError("Snapshot export requires explicit approval")
+        path = Path(destination)
+        if not path.is_absolute():
+            raise ValueError("Use the approved absolute path")
     context.setPeriodicBoxVectors(*(
         mm.Vec3(*vector) * unit.nanometer for vector in geometry["box_vectors_nm"]))
     context.setPositions(unit.Quantity(geometry["positions_nm"], unit.nanometer))
@@ -86,11 +98,15 @@ def save_snapshot(context, geometry, destination):
             unit.kilojoule_per_mole / unit.nanometer).tolist(),
     }
     data = json.dumps(payload, allow_nan=False, indent=2)
-    with Path(destination).open("x", encoding="utf-8") as output:
-        output.write(data)
+    if destination is not None:
+        with path.open("x", encoding="utf-8") as output:
+            output.write(data)
+    return payload
 ```
 
-Run the comparator from its installed skill location. Without thresholds it
+### Compare saved snapshots
+
+Run `scripts/compare_snapshots.py` from its installed skill location. Without thresholds it
 reports diagnostics and does not declare a pass. Budget flags are selected for
 the task; use `--help` for the available checks. Energy uses
 `absolute_difference <= energy_atol + energy_rtol * abs(reference_energy)`.

@@ -1,6 +1,6 @@
 ---
 name: cupotential-validate
-description: Check cuPotential or OpenMM snapshots. Export JSON on request or compare saved files with optional pass/fail limits and a JSON report.
+description: Two cuPotential validation tools. An OpenMM example collects a snapshot with optional JSON export. A separate CLI compares saved files.
 license: Apache-2.0
 permissions:
   - file_read
@@ -21,7 +21,7 @@ metadata:
 
 Use `$cupotential-validate` for a specific cuPotential/OpenMM numerical check.
 Compare saved snapshots and explain what the measured differences establish.
-Only create a new JSON snapshot on an explicit request to evaluate a Context.
+Compute a snapshot only on request. Export to JSON requires separate approval.
 Use the [reference protocols](references/protocols.md) for separate model,
 finite-difference and trajectory checks. Route simulation force conversion
 to `cupotential-openmm` and performance questions to `cupotential-benchmark`.
@@ -35,7 +35,7 @@ match version-specific behavior to the user's selected runtime.
 - For comparison, use only the supplied candidate and reference JSON files with
   the same canonical particle order, coordinates and box. Keep originals unchanged.
 - For a new snapshot, confirm the separate OpenMM Context, canonical geometry
-  and private destination before evaluating energy and forces or writing data.
+  and permission to compute. Agree on a private destination before export.
 - Use the predeclared budgets and units. If none are supplied, report diagnostic
   metrics only. Do not infer tolerances from the observed differences.
 
@@ -44,8 +44,7 @@ match version-specific behavior to the user's selected runtime.
 The bundled comparator needs only Python's standard library. It reads the
 specified files and prints JSON to stdout. It does not run a simulation.
 Separate example code in the reference can write a snapshot in an existing
-OpenMM environment. It requires explicit approval to compute and write
-the data. If only JSON inputs are available, keep the task to comparison.
+OpenMM environment. It keeps results in memory unless file export is approved. If only JSON inputs are available, keep the task to comparison.
 
 ## Instructions
 
@@ -116,8 +115,8 @@ and software versions from supplied provenance, or mark them unknown.
 A successful comparison cannot verify that a GPU job ran.
 
 Record JSON `status`, metrics, budgets, individual checks and coverage. Invalid
-input reports `status` and `error`. The export example only writes the
-snapshot and has no acceptance verdict.
+input reports `status` and `error`. The collection example returns one
+snapshot, optionally writes it to disk and has no acceptance verdict.
 
 | Comparison exit code | Meaning |
 | --- | --- |
