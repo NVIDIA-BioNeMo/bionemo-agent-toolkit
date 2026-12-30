@@ -1,6 +1,6 @@
 ---
 name: cupotential-validate
-description: Use for cuPotential/OpenMM energy and force snapshots. Compare saved JSON or, on request, evaluate a Context and write a new snapshot.
+description: Use to compare saved cuPotential and OpenMM energy and force snapshots. The bundled Python script reads two JSON files and prints a report.
 license: Apache-2.0
 permissions:
   - file_read
@@ -12,7 +12,7 @@ metadata:
   version: "0.1.0"
 ---
 
-# Validate cuPotential results
+# Compare saved cuPotential and OpenMM results
 
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
@@ -43,7 +43,9 @@ match version-specific behavior to the user's selected runtime.
 
 The bundled comparator needs only Python's standard library. It reads the
 specified files and prints JSON to stdout. It does not run a simulation.
-Generating new snapshots is a separate, explicitly requested operation.
+Separate example code in the reference can write a snapshot in an existing
+OpenMM environment. It requires explicit approval to compute and write
+the data. If only JSON inputs are available, keep the task to comparison.
 
 ## Instructions
 
@@ -108,6 +110,10 @@ energy drift, finite-difference agreement or GPU execution. Mark each of those
 checks unverified unless supported by separate evidence.
 
 ## Output Format
+
+Label the result as a comparison of saved values. Report the platform
+and software versions from supplied provenance, or mark them unknown.
+A successful comparison cannot verify that a GPU job ran.
 
 Record JSON `status`, metrics, budgets, individual checks and coverage. Invalid
 input reports `status` and `error`. Exit 0 includes diagnostics. For an automated

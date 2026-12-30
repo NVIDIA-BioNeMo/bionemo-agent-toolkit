@@ -128,6 +128,7 @@ def compare(candidate, reference, budgets=None):
               "inconclusive" if "not_evaluable" in results else
               "passed" if checks else "diagnostic")
     report = {"schema_version": 1, "status": status,
+              "operation": "compare_saved_snapshots",
               "particle_count": len(candidate["positions_nm"]),
               "metrics": metrics, "budgets": budgets, "checks": checks,
               "coverage": {
