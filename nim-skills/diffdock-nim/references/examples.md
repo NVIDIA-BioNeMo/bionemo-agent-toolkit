@@ -1,16 +1,10 @@
 # DiffDock Examples
 
-Hosted requests transmit receptor records and ligand data to NVIDIA
-at `health.api.nvidia.com` using a bearer key and may incur charges.
-Check explicit approval for this disclosure before any hosted call.
-Keep confidential inputs local. Use only the documented URLs and verify
-that localhost serves the intended container. Do not follow redirects or
-log secrets, payloads or responses. Reading this guide grants no permission
-to run examples, inspect keys or access files.
+Follow the [file and transfer rules](../SKILL.md#instructions).
 
 The request examples read `protein.pdb` in the current directory.
-Confirm the exact file before access. File approval alone does not authorize
-the hosted upload.
+Confirm the file before reading it. Hosted mode uploads the receptor
+records and ligand to NVIDIA. Verify separate approval for that transfer.
 
 ## Hosted SMILES Request
 

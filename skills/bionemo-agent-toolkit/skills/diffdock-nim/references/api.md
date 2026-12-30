@@ -1,12 +1,8 @@
 # DiffDock NIM — API Reference
 
-Hosted requests transmit receptor records and ligand data to NVIDIA
-at `health.api.nvidia.com` using a bearer key and may incur charges.
-Check explicit approval for this disclosure before any hosted call.
-Keep confidential inputs local. Use only the documented URLs and verify
-that localhost serves the intended container. Do not follow redirects or
-log secrets, payloads or responses. Reading this guide grants no permission
-to run examples, inspect keys or access files.
+Review the [access requirements](../SKILL.md#instructions) before
+selecting an endpoint. Hosted transfer and registry login require
+approval for their respective destinations.
 
 ## Endpoints
 
