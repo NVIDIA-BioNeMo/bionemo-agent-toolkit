@@ -1,6 +1,6 @@
 ---
 name: cuequivariance-jax
-description: Use for individual examples of working with cuEquivariance in JAX. Local runs and package installation require approval.
+description: Use for individual cuEquivariance JAX examples. Run local checks on request. Installing packages requires separate approval.
 license: Apache-2.0
 permissions:
   - file_write
@@ -19,48 +19,46 @@ Execute `cuequivariance` (`cue`) descriptors with `cuequivariance_jax` (`cuex`).
 
 ## Inputs
 
-Required inputs: operation, SO3/O3 irreps, layout, batch shapes, dtype, device, and weight ownership. Derive them from the request/code; state defaults. Graphs also need indices and destination count. Operand sizes/output irreps come from descriptors. Optional inputs: backend/performance preferences.
+Required inputs include the operation and SO3/O3 irreps. Derive operand sizes and output irreps from the descriptor. Graphs also need indices and destination count. Optional inputs include layout, batch axes, dtype, device and weight sharing. Honor specified values and state any defaults.
 
 ## Instructions
 
-**Before execution**, explain the commands and get explicit approval. Probes run local code. Tests may write temporary scripts and private logs. The setup example creates a venv and lets pip download and execute code. Get separate approval for setup.
+1. **Honor the requested action.** A request to write and run, test or verify a local example authorizes that script, its necessary local imports and numerical checks. Explain the planned check briefly and proceed without asking again. For guidance alone, explain the API. Respect any code-only or no-execution restriction.
+2. **Use the existing environment first.** Prefer the project's active interpreter or its trusted `.venv/bin/python`. If dependencies are available, go directly to [Examples](#examples). A normal run needs no installation, network access, separate smoke test or repeated probes.
+3. **Run the requested computation.** Combine the shared imports and the matching recipe into one standalone script. Substitute the requested irreps, filters, shapes and layout throughout. For CPU, set `cueq_python` to the selected interpreter path and run `JAX_PLATFORMS=cpu "$cueq_python" -Bu check.py` using a fresh script path. Keep assertions enabled. Do not substitute an import check or a different calculation.
+4. **Record what passed.** Wait for the process to finish, including after a tool yields. Return the runnable script or its path, exact command, exit status, backend, observed shapes, errors and tolerances or exact comparisons. Include every requested block and check. Only report success after assertions pass. On failure, diagnose the specific error, fix it and rerun the affected check. Identify anything still unverified.
 
-1. Give advice by default. On request, probe once and reuse working packages. Never recursively delete directories.
-2. Select `method="naive"` for CPU; Flax is needed only for NNX. High-level dictionary blocks are `(..., mul, ir.dim)`; uniform CUDA arrays differ.
-3. Adapt one matching recipe into a script. Build descriptors outside transformed functions, broadcast leading input axes, and enable x64 **before array creation** for float64 checks.
-4. Finish any setup first. Run the selected example within the task's time limit. Inspect the exit status and numerical results before claiming success.
-5. Investigate a concrete failure using its error and the affected installed API. Rerun affected checks after a fix. Once the requested checks pass, finish; avoid repeated probes, unrelated examples, or exploration of other backends for a CPU reference.
+Limit local writes to the requested script and necessary temporary files. Prefer synthetic, deterministic inputs. Keep credentials, private paths and user data out of scripts, logs and reports. Never recursively delete directories.
 
 ## Prerequisites and environment recovery
 
-The probe loads installed libraries and reports interpreter paths, package versions and device availability. Redact private paths before sharing. Probe imports independently so a missing frontend does not hide working JAX. For an NNX task, include `"flax.nnx"` in the same loop:
+Use this diagnostic once for environment questions or failed imports. It runs local code. Inspect the interpreter path locally and report only package versions, missing module names and devices. For NNX include `"flax.nnx"` in the same loop.
 
 ```python
 import importlib
 import sys
 
-print("python:", sys.executable, sys.version.split()[0])
+print("python:", sys.version.split()[0])
 available, import_errors = {}, {}
 for name in ("jax", "cuequivariance", "cuequivariance_jax"):
     try:
         module = importlib.import_module(name)
         available[name] = module
-        print(name, getattr(module, "__version__", "unknown"), module.__file__)
+        print(name, getattr(module, "__version__", "unknown"))
     except (ImportError, OSError) as error:
-        import_errors[name] = f"{type(error).__name__}: {error}"
+        import_errors[name] = type(error).__name__
 print("import errors:", import_errors)
 if "jax" in available:
     print("devices:", available["jax"].devices())
 ```
 
-For approved installs, use the project lockfile or [CPU requirements](scripts/requirements.txt) and compatible core/frontend revisions. JAX 0.11.1 / Flax 0.12.10 require **Python >=3.12**: select a compatible interpreter for those pins. The standalone combination below also supports Python 3.11; it does not replace project pins. Imports alone do not establish compatibility: cuEquivariance 0.13.0 with JAX 0.12.0 fails polynomial execution with a `segmented_polynomial_dce` argument-count error.
+Prefer the project lockfile or [CPU requirements](scripts/requirements.txt). These CPU pins support Python 3.11. JAX 0.11.1 and Flax 0.12.10 require Python 3.12 or newer. Check execution as well as imports. With cuEquivariance 0.13.0, JAX 0.12.0 can fail during polynomial execution with a `segmented_polynomial_dce` argument-count error.
 
-For approved setup, allow space for pip's cache. Use an unprivileged account, approved sources and the project's lockfile when available.
-
-For isolation, reuse the new temporary directory for reruns. This Linux example needs pip 22.3+ and sets `JAX_PLATFORMS=cpu` for the child process only.
+**Optional installation warning.** Only use this block when setup is explicitly authorized. It creates a temporary environment, downloads packages with pip, executes third-party code and writes to the pip cache. Use an unprivileged account and approved package sources. Reuse this environment for reruns. This Linux example assumes pip 22.3+ and sets the backend for the child process only.
 
 ```bash
 set -eu
+# Approved setup only. This creates a venv and installs packages from the approved index.
 cueq_python=$(python3 -c 'import sys; print(sys.executable)')  # Use the selected Python here.
 cueq_jax_env=$(mktemp -d "${TMPDIR:-/tmp}/cueq-jax.XXXXXX")
 "$cueq_python" -m venv --without-pip "$cueq_jax_env"
@@ -72,12 +70,15 @@ JAX_PLATFORMS=cpu "$cueq_python" -c 'import jax, cuequivariance_jax; print("setu
 
 Use `-r` with prescribed requirements or add `flax==0.12.7` for NNX. Without pip, use installed `uv`. Keep TLS verification and the system or approved [PIP_CERT](https://pip.pypa.io/en/stable/topics/https-certificates/) bundle. Diagnose failures before retrying. Report blocked checks if a compatible interpreter or trusted source is unavailable.
 
-### Complete and inspect a run
+### Optional isolated layout check
 
-Run only reviewed code with the trusted absolute `cueq_python` path from setup or the probe's `sys.executable`. For other checks replace the inline example with the preamble and chosen recipe. Warn that each run writes a script, log and exit status in a new temporary directory. Retain requested evidence before cleanup.
+This small layout check is only for verifying the environment. The full numerical examples below have their own assertions. Use a trusted absolute `cueq_python` path.
+
+**Temporary files.** This local run writes a synthetic script, its output and exit status to a private temporary directory. Inspect the output locally and redact private paths before sharing.
 
 ```bash
 set -eu
+# This example writes check.py, output.txt and exit-code.txt in a new temporary directory.
 case "${cueq_python:-}" in /*) test -x "$cueq_python" ;; *) exit 2 ;; esac
 cueq_run=$(mktemp -d "${TMPDIR:-/tmp}/cueq-check.XXXXXX")
 printf 'run directory: %s\n' "$cueq_run"
@@ -100,8 +101,6 @@ tail -n 30 "$cueq_run/output.txt"
 test "$cueq_status" -eq 0
 ```
 
-If the tool yields, follow the same session until exit or timeout. Deliver the script, command, backend and observed checks. Keep setup logs separate. Empty output or a task ID proves no numerical result. Label unrun checks.
-
 ## Limitations and backend selection
 
 | Route | Supported use |
@@ -112,11 +111,11 @@ If the tool yields, follow the same session until exit or timeout. Deliver the s
 | `method="uniform_1d"` | CUDA; uniform segment shapes within each operand and a single mode after preparation. |
 | `method="indexed_linear"`, `cuex.nnx.IrrepsIndexedLinear` | CUDA indexed linear route, using `cuex.Repeats`; not the ordinary CPU linear layer. |
 
-CPU routes need no GPU dependencies; moving arrays to CPU does not change the method. CUDA requires compatible JAX/GPU/kernel builds. NNX spherical harmonics normalize vectors: use positive `eps` if zero vectors are possible.
+CPU routes need no GPU dependencies. Moving arrays to CPU leaves the method unchanged. CUDA requires compatible JAX/GPU/kernel builds. NNX spherical harmonics normalize vectors. Use positive `eps` if zero vectors are possible.
 
 ## Examples
 
-Use this preamble with one recipe and run with `JAX_PLATFORMS=cpu`. Nonconstant inputs expose layout errors; prints follow successful assertions.
+For a runnable CPU example, save these imports followed by **one** selected block in the same script. Use `method="naive"` on CPU. Only the NNX example requires Flax. Select dense tensor products for shared weights and gradients, split polynomials for dictionary operands, dictionary layouts for flat conversions, or Flax NNX for channel mixing. Construct descriptors outside transformed functions. Enable x64 before creating arrays.
 
 ```python
 import jax
@@ -128,7 +127,8 @@ import cuequivariance_jax as cuex
 from cuequivariance_jax import ir_dict
 
 dtype = jnp.float64
-print("devices:", jax.devices())
+assert jax.default_backend() == "cpu" and jax.config.x64_enabled
+print("devices:", jax.devices(), "JAX:", jax.__version__, "x64:", jax.config.x64_enabled)
 ```
 
 ### Spherical harmonics without Flax
@@ -147,14 +147,14 @@ values = cuex.segmented_polynomial(
 (irreps_out,) = desc.output_irreps
 harmonics = {
     ir: value.reshape(vectors.shape[:-1] + (mul, ir.dim))
-    for (mul, ir), value in zip(irreps_out, values)
+    for (mul, ir), value in zip(irreps_out, values, strict=True)
 }
-for actual, expected in zip(values, desc.polynomial(np.asarray(vectors))):
+for actual, expected in zip(values, desc.polynomial(np.asarray(vectors)), strict=True):
     np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-12)
 assert {ir.l: v.shape for ir, v in harmonics.items()} == {
     0: (2, 1, 1), 1: (2, 1, 3), 2: (2, 1, 5),
 }
-print({str(ir): (v.shape, v.devices()) for ir, v in harmonics.items()})
+print("Harmonics match NumPy at rtol=atol=1e-12:", {str(ir): v.shape for ir, v in harmonics.items()})
 ```
 
 ### Dictionary layouts and exact round trips
@@ -178,22 +178,27 @@ def dict_to_ir_mul_flat(irreps, blocks):
     ], axis=-1)
 
 irreps = cue.Irreps("SO3", "3x0 + 2x1").regroup()
-flat_ir = jnp.arange(2 * irreps.dim).reshape(2, irreps.dim)
+batch = (2, 3)
+flat_ir = jnp.arange(np.prod(batch) * irreps.dim).reshape(batch + (irreps.dim,))
 irreps, blocks = ir_mul_to_dict(irreps, flat_ir)
 offset = 0
+expected_mul = []
 for mul, ir in irreps:
     size = mul * ir.dim
-    expected = np.asarray(flat_ir[..., offset:offset + size]).reshape(2, ir.dim, mul)
-    assert blocks[ir].shape == (2, mul, ir.dim)
-    np.testing.assert_array_equal(blocks[ir], expected.swapaxes(-1, -2))
+    source = np.asarray(flat_ir[..., offset:offset + size])
+    expected = source.reshape(batch + (ir.dim, mul)).swapaxes(-1, -2)
+    assert blocks[ir].shape == batch + (mul, ir.dim)
+    np.testing.assert_array_equal(blocks[ir], expected)
+    expected_mul.append(expected.reshape(batch + (size,)))
+    print("exact block:", str(ir), blocks[ir].shape)
     offset += size
 flat_mul = ir_dict.dict_to_flat(irreps, blocks)
+np.testing.assert_array_equal(flat_mul, np.concatenate(expected_mul, axis=-1))
 restored_blocks = ir_dict.flat_to_dict(irreps, flat_mul, layout="mul_ir")
 for ir in blocks:
     np.testing.assert_array_equal(restored_blocks[ir], blocks[ir])
 np.testing.assert_array_equal(dict_to_ir_mul_flat(irreps, restored_blocks), flat_ir)
-print("regrouped unique irrep keys; exact ir_mul/mul_ir round trip:",
-      {str(ir): v.shape for ir, v in blocks.items()})
+print("Exact mul_ir packing and ir_mul reconstruction:", flat_ir.shape)
 ```
 
 `ir_dict.assert_mul_ir_dict` checks block conventions. `mul_ir_dict(irreps, data)` broadcasts a template to keys without inferring feature dimensions.
@@ -222,22 +227,29 @@ def run(weights, a, b):
         method="naive",
     )[0]
 
-reference = e(*(np.asarray(v) for v in (w, x, y)))[0]
+assert w.ndim == 1 and len(poly.outputs) == 1
+batch = np.broadcast_shapes(x.shape[:-1], y.shape[:-1])
+w_np, x_np, y_np = map(np.asarray, (w, x, y))
+reference = e(w_np, x_np, y_np)[0]
 eager, compiled = run(w, x, y), jax.jit(run)(w, x, y)
 np.testing.assert_allclose(eager, reference, rtol=1e-12, atol=1e-12)
 np.testing.assert_allclose(compiled, reference, rtol=1e-12, atol=1e-12)
-assert reference.shape == (3, 2, poly.outputs[0].size)
+assert eager.shape == compiled.shape == reference.shape == batch + (poly.outputs[0].size,)
+assert eager.dtype == compiled.dtype == dtype
 gradient = jax.grad(lambda v: jnp.sum(run(v, x, y) ** 2))(w)
 index = int(jnp.argmax(jnp.abs(gradient)))
 assert abs(gradient[index]) > 1e-8
 epsilon = 1e-5
-loss_plus = np.sum(e(np.asarray(w.at[index].add(epsilon)), np.asarray(x), np.asarray(y))[0] ** 2)
-loss_minus = np.sum(e(np.asarray(w.at[index].add(-epsilon)), np.asarray(x), np.asarray(y))[0] ** 2)
+delta = np.zeros_like(w_np)
+delta[index] = epsilon
+loss_plus = np.sum(e(w_np + delta, x_np, y_np)[0] ** 2)
+loss_minus = np.sum(e(w_np - delta, x_np, y_np)[0] ** 2)
 finite_difference = (loss_plus - loss_minus) / (2 * epsilon)
 np.testing.assert_allclose(gradient[index], finite_difference, rtol=1e-6, atol=1e-7)
 print("shape:", eager.shape, "eager/JIT max errors:",
       float(jnp.max(abs(eager - reference))), float(jnp.max(abs(compiled - reference))))
-print("weight gradient / finite difference:", float(gradient[index]), finite_difference)
+print("NumPy agreement rtol=atol=1e-12. Weight", index, "gradient / finite difference:",
+      float(gradient[index]), finite_difference, "rtol=1e-6 atol=1e-7")
 ```
 
 For gather/scatter, supply one `indices` entry per operand, inputs then outputs; `None` means unindexed. Output indices need a destination shape; repeated destinations accumulate. Verify against explicit edgewise summation.
@@ -249,18 +261,24 @@ For gather/scatter, supply one `indices` entry per operand, inputs then outputs;
 ```python
 def split_naive(desc, groups):
     assert len(groups) == len(desc.input_irreps)
+    for irreps, group in zip(desc.input_irreps, groups, strict=True):
+        assert len(group) == len(irreps)
+        for mul, ir in irreps:
+            assert group[ir].shape[-2:] == (mul, ir.dim)
     operands = [
         group[ir].swapaxes(-1, -2).reshape(group[ir].shape[:-2] + (mul * ir.dim,))
         for irreps, group in zip(desc.input_irreps, groups)
         for mul, ir in irreps
     ]
     batch = np.broadcast_shapes(*(v.shape[:-1] for v in operands))
-    outputs = cuex.segmented_polynomial(
-        desc.polynomial, operands,
-        [jax.ShapeDtypeStruct(batch + (op.size,), jnp.result_type(*operands))
-         for op in desc.polynomial.outputs],
-        method="naive",
-    )
+    poly = desc.polynomial
+    assert [v.shape[-1] for v in operands] == [op.size for op in poly.inputs]
+    specs = [jax.ShapeDtypeStruct(batch + (op.size,), jnp.result_type(*operands))
+             for op in poly.outputs]
+    outputs = cuex.segmented_polynomial(poly, operands, specs, method="naive")
+    assert len(outputs) == len(specs)
+    for output, spec in zip(outputs, specs, strict=True):
+        assert output.shape == spec.shape and output.dtype == spec.dtype
     values = iter(outputs)
     return tuple({
         ir: next(values).reshape(batch + (ir.dim, mul)).swapaxes(-1, -2)
@@ -274,20 +292,24 @@ desc = cue.descriptors.channelwise_tensor_product_ir_dict(
 rng = np.random.default_rng(8)
 groups = [
     {ir: jnp.asarray(rng.normal(size=batch + (mul, ir.dim))) for mul, ir in irreps}
-    for irreps, batch in zip(desc.input_irreps, [(), (3, 1), (1, 2)])
+    for irreps, batch in zip(desc.input_irreps, [(), (3, 1), (1, 2)], strict=True)
 ]
 (result,) = split_naive(desc, groups)
-numpy_inputs = [
-    np.asarray(group[ir]).swapaxes(-1, -2).reshape(group[ir].shape[:-2] + (mul * ir.dim,))
-    for irreps, group in zip(desc.input_irreps, groups) for mul, ir in irreps
-]
+# Build the NumPy operands independently, indexing component first, then channel.
+numpy_inputs = []
+for irreps, group in zip(desc.input_irreps, groups, strict=True):
+    for mul, ir in irreps:
+        value = np.asarray(group[ir])
+        numpy_inputs.append(np.concatenate([value[..., k] for k in range(ir.dim)], axis=-1))
+batch = np.broadcast_shapes(*(a.shape[:-1] for a in numpy_inputs))
 expected = desc.polynomial(*numpy_inputs)
-for (mul, ir), flat in zip(desc.output_irreps[0], expected):
-    assert result[ir].shape == (3, 2, mul, ir.dim)
-    reference = flat.reshape(3, 2, ir.dim, mul).swapaxes(-1, -2)
+assert len(result) == len(expected) == len(desc.output_irreps[0])
+for (mul, ir), flat in zip(desc.output_irreps[0], expected, strict=True):
+    assert result[ir].shape == batch + (mul, ir.dim)
+    reference = np.stack(np.split(flat, ir.dim, axis=-1), axis=-1)
     np.testing.assert_allclose(result[ir], reference, rtol=1e-12, atol=1e-12)
     print("output:", str(ir), result[ir].shape, "max error:",
-          float(jnp.max(abs(result[ir] - reference))))
+          float(jnp.max(abs(result[ir] - reference))), "rtol=atol=1e-12")
 ```
 
 ### Flax NNX layers
@@ -300,17 +322,24 @@ from cuequivariance_jax import nnx as cue_nnx
 
 irreps_in = cue.Irreps("SO3", "3x0 + 2x1").regroup()
 irreps_out = cue.Irreps("SO3", "2x0 + 4x1 + 2").regroup()
-linear = cue_nnx.IrrepsLinear(irreps_in, irreps_out, scale=0.7, dtype=dtype, rngs=nnx.Rngs(9))
+scale = 0.7
+linear = cue_nnx.IrrepsLinear(irreps_in, irreps_out, scale=scale, dtype=dtype, rngs=nnx.Rngs(9))
 rng = np.random.default_rng(10)
 features = {ir: jnp.asarray(rng.normal(size=(2, mul, ir.dim))) for mul, ir in irreps_in}
 output = linear(features)
-for mul, ir in irreps_out:
-    assert output[ir].shape == (2, mul, ir.dim)
-np.testing.assert_array_equal(output[cue.SO3(2)], 0)
-for mul, ir in irreps_in:
-    factor = linear.scale / np.sqrt(mul)
-    expected = factor * np.einsum(
-        "uv,...ui->...vi", np.asarray(linear.w[str(ir)][...]), features[ir])
+assert set(output) == {ir for mul, ir in irreps_out}
+for mul_out, ir in irreps_out:
+    assert output[ir].shape == (2, mul_out, ir.dim)
+    if ir not in features:
+        np.testing.assert_array_equal(output[ir], np.zeros(output[ir].shape))
+        print("unmatched irrep:", str(ir), "all zero:", output[ir].shape)
+        continue
+    values = np.asarray(features[ir])
+    weights = np.asarray(linear.w[str(ir)][...])
+    mul_in = values.shape[-2]
+    assert weights.shape == (mul_in, mul_out)
+    factor = scale / np.sqrt(mul_in)
+    expected = factor * np.einsum("...ui,uv->...vi", values, weights)
     np.testing.assert_allclose(output[ir], expected, rtol=1e-12, atol=1e-12)
     print("irrep:", str(ir), "scale/sqrt(mul_in):", factor,
           "reference max error:", float(jnp.max(abs(output[ir] - expected))))
@@ -321,7 +350,7 @@ for ir, value in output.items():
     np.testing.assert_allclose(rotated_output[ir], expected, rtol=1e-12, atol=1e-12)
     print("output:", str(ir), value.shape, "rotation max error:",
           float(jnp.max(abs(rotated_output[ir] - expected))))
-print("unmatched l=2 max magnitude:", float(jnp.max(abs(output[cue.SO3(2)]))))
+print("Normalization and rotation passed at rtol=atol=1e-12")
 ```
 
 `IrrepsNormalize(eps=..., scale=..., skip_scalars=...)` uses squared component norms averaged over multiplicities. `MLP(layer_sizes=..., activation=..., dtype=..., rngs=...)` uses scalar features and fan-in normalization. CUDA indexed-linear species counts must match grouped rows and sum to batch size.
