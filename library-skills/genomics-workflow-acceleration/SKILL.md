@@ -75,8 +75,16 @@ For deep runtime diagnostics, installation, and per-tool command flags, use the
 
 Use this guide for Parabricks integration or GPU acceleration of a specified
 genomics workflow. Generic performance questions alone are out of scope.
-If no inspectable workflow is available, ask for the path and framework.
-Use `parabricks` for individual tool commands.
+First separate software review from requests about a person's health.
+For clinical interpretation or diagnosis, decline and stop before any
+file access. For individual tool commands use `parabricks`.
+
+For a repository review, check the supplied location before asking for it.
+Resolve relative paths against the provided workspace. Inspect only the
+requested tree and any explicitly supplied attachments. For a remote URI,
+look for a supplied local copy first. Do not assume access to cloud data,
+fetch private files or run a workflow to discover its configuration.
+If no path or files were supplied, ask for the location and framework.
 
 Keep inspection and report-only requests read-only. Before editing, explain
 which files may be created or overwritten, show the proposed changes and
@@ -86,8 +94,11 @@ location for any requested report and confirm before replacing an existing file.
 
 For a software review, use the supplied files and runtime evidence. Skip
 host probes, installations and execution. Finish at step 5. If the workflow
-is inaccessible, identify the missing entrypoint or configuration and ask
-for it. Do not substitute a generic mapping for repository findings.
+is inaccessible, name the location checked, what was unavailable and the
+smallest missing item needed to finish. Ask for a redacted entrypoint or
+profile, never credentials or patient data. Still address the parts supported
+by the user's description. Mark design options and cost assumptions as
+provisional. Do not claim a repository finding without source evidence.
 
 ### 2. Runtime readiness
 
@@ -184,6 +195,19 @@ still needed separate.
    checks remain. Once the mapping, branch review and requested cost analysis
    are supported or their gaps documented, stop. Leave edits and runs for
    explicit authorization.
+
+Before sending a read-only review, check these points.
+
+- Every observed mapping cites an inspected file and step. Call out missing
+  evidence separately from steps verified to have no replacement.
+- Explain how the proposed switch preserves the current default and how
+  an operator can opt in. Identify untested behavior explicitly.
+- For cloud costs, compare cost per completed unit and throughput over
+  the same period. Give the break-even condition if only prices are known.
+  Include idle time in billed hours and avoid counting it twice.
+- State whether you changed any files or ran anything. A report-only
+  request ends in the reply. Leave configuration, reports and scripts
+  on disk untouched.
 
 ### 6. Implement authorized changes
 
