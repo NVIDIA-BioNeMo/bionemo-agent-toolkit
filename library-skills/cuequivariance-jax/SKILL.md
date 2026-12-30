@@ -4,7 +4,7 @@ description: Use when writing or debugging cuEquivariance JAX polynomials, irrep
 license: Apache-2.0
 metadata:
   author: Mario Geiger <mgeiger@nvidia.com>
-  tags: [jax, equivariance, tensor-products]
+  tags: "jax, equivariance, tensor-products"
 ---
 
 # cuEquivariance in JAX
