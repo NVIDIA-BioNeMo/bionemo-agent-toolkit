@@ -29,6 +29,7 @@ jobs:
           cache-dependency-path: |
             tests/requirements-cuequivariance.txt
             library-skills/cuequivariance/scripts/requirements.txt
+            library-skills/cuequivariance/scripts/constraints.txt
       - name: Install the documented cuEquivariance version
         run: python -m pip install -r tests/requirements-cuequivariance.txt
       - name: Test source and aggregate polynomial examples on CPU

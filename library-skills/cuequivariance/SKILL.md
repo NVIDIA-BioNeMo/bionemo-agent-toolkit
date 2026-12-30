@@ -1,10 +1,10 @@
 ---
 name: cuequivariance
-description: Use when defining cuEquivariance groups and irreps, building equivariant tensor products, or validating segmented polynomials with NumPy.
+description: Use for focused examples of individual operations in the cuEquivariance core Python API.
 license: Apache-2.0
 metadata:
   author: Mario Geiger <mgeiger@nvidia.com>
-  tags: [equivariance, group-theory, tensor-products]
+  tags: "equivariance, group-theory, tensor-products, irreps, layouts, segmented-polynomials"
 ---
 
 # cuequivariance: Groups, Irreps, and Segmented Polynomials
@@ -24,17 +24,29 @@ Required inputs: requested operation, group, input irreps and multiplicities, ou
 
 ## Prerequisites
 
-Use Python 3.10+ with `cuequivariance` and its NumPy, SciPy, opt_einsum, SymPy, and NetworkX dependencies. Reuse the project's interpreter and lockfile. If setup is needed outside an existing project, the bundled [CPU requirements](scripts/requirements.txt) pin the source revision used by these examples; install them with that interpreter's pip. Core NumPy execution requires no GPU stack or API credentials. Check the installed version and API availability before using `IrDictPolynomial` with an older package.
+Use Python 3.10+ with `cuequivariance` and its NumPy, SciPy, opt_einsum, SymPy, and NetworkX dependencies. Reuse the project's interpreter and lockfile. Only with approval to download and install dependencies in a new environment, install the [CPU requirements](scripts/requirements.txt) with that interpreter's pip. Keep the [source constraint](scripts/constraints.txt) alongside the requirements so pip checks the version declared by the pinned commit. Core NumPy execution requires no GPU stack or API credentials. Check the installed version and API availability before using `IrDictPolynomial` with an older package.
 
 ## Instructions
 
-1. Check the installed version and requested backend. Install `cuequivariance` for CPU NumPy work; JAX and PyTorch execution use the separate `cuequivariance-jax` and `cuequivariance-torch` skills. Inspect available APIs before using newer features such as `IrDictPolynomial` in an older environment.
+1. Check the installed version and requested backend. Use `cuequivariance` for CPU NumPy work; JAX and PyTorch execution use the separate `cuequivariance-jax` and `cuequivariance-torch` skills. Inspect available APIs before using newer features such as `IrDictPolynomial` in an older environment.
 2. Establish the group, input irreps, multiplicities, layout, and batch shapes before building a descriptor. Preserve the descriptor's actual output block order; a regrouped irrep summary does not reorder its output array.
 3. Prefer a built-in descriptor. For a custom group, validate parsing, group relations, selection rules, and Clebsch-Gordan covariance on CPU first. Complex mathematical representations do not imply complex CUDA support.
 4. Execute a small deterministic NumPy example and check shapes and equivariance. `IrDictPolynomial` carries metadata; execute its `.polynomial` with operands split according to `.input_irreps` and `.output_irreps`, including weights first when present.
 5. Convert `mul_ir` and `ir_mul` by transposing the multiplicity and representation axes **within each irrep block**. A flat reshape alone changes the represented features.
 
-Source paths below are relative to the `cuequivariance/` project inside a source checkout. When using this skill separately, inspect the installed package with `cue.__file__` or consult https://github.com/NVIDIA/cuEquivariance. The repository is not required for the examples.
+For a dependency-free layout demonstration, separate the executed pure-Python
+index transformation from cuEquivariance library behavior. A round trip verifies
+that transformation only; it leaves library loading, frontend kernels, autograd
+and CUDA execution/performance untested. To claim that a whole-array reshape or
+transpose gives different values, execute that comparison and save its result;
+otherwise present the per-block rule as guidance rather than a measured finding.
+
+For PyTorch implementation guidance, consult `cuequivariance-torch` even when
+the requested demonstration itself uses only Python. The layout adapter is
+`cuequivariance_torch.TransposeIrrepsLayout`. Select `method="naive"` explicitly
+for CPU `SphericalHarmonics` and supported tensor-product modules; CPU tensors
+alone do not change every module's default backend. Do not claim that an
+independent index-conversion check tested frontend loading, gradients or CUDA.
 
 ## Limitations
 
@@ -430,21 +442,14 @@ y = np.random.randn(ep.inputs[2].dim)
 
 ## Key file locations
 
-| Component | Path |
-|-----------|------|
-| `Irrep` base class | `cuequivariance/group_theory/representations/irrep.py` |
-| `Rep` base class | `cuequivariance/group_theory/representations/rep.py` |
-| `SO3` | `cuequivariance/group_theory/representations/irrep_so3.py` |
-| `O3` | `cuequivariance/group_theory/representations/irrep_o3.py` |
-| `SU2` | `cuequivariance/group_theory/representations/irrep_su2.py` |
-| `Irreps` | `cuequivariance/group_theory/irreps_array/irreps.py` |
-| `IrrepsLayout` | `cuequivariance/group_theory/irreps_array/irreps_layout.py` |
-| `IrrepsAndLayout` | `cuequivariance/group_theory/irreps_array/irreps_and_layout.py` |
-| `SegmentedTensorProduct` | `cuequivariance/segmented_polynomials/segmented_tensor_product.py` |
-| `SegmentedPolynomial` | `cuequivariance/segmented_polynomials/segmented_polynomial.py` |
-| `EquivariantPolynomial` | `cuequivariance/group_theory/equivariant_polynomial.py` |
-| `IrDictPolynomial` | `cuequivariance/group_theory/ir_dict_polynomial.py` |
-| Descriptors | `cuequivariance/group_theory/descriptors/` |
-| Tensor product descriptors | `cuequivariance/group_theory/descriptors/irreps_tp.py` |
-| `spherical_harmonics` | `cuequivariance/group_theory/descriptors/spherical_harmonics_.py` |
-| `symmetric_contraction` | `cuequivariance/group_theory/descriptors/symmetric_contractions.py` |
+Use `cue.__file__` to locate the installed package or consult the
+[pinned core source](https://github.com/NVIDIA/cuEquivariance/tree/046edf7e2ee9e9fb7868e6c32c787d9049d79ebe/cuequivariance/cuequivariance).
+The examples need no source checkout.
+
+| Package | Modules |
+| --- | --- |
+| `group_theory.representations` | `rep`, `irrep`, `irrep_so3`, `irrep_o3`, `irrep_su2` |
+| `group_theory.irreps_array` | `irreps`, `irreps_layout`, `irreps_and_layout` |
+| `segmented_polynomials` | `segmented_tensor_product`, `segmented_polynomial` |
+| `group_theory` | `equivariant_polynomial`, `ir_dict_polynomial` |
+| `group_theory.descriptors` | `irreps_tp`, `spherical_harmonics_`, `symmetric_contractions` |
