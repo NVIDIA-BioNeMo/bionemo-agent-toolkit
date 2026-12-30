@@ -90,17 +90,24 @@ checkpoint restart. It never imports cuPotential or creates a CUDA Context.
 Its stock integrator retains the explicit COM remover. Its NPT control uses
 stock `MonteCarloBarostat`; native cuPotential policies still need GPU testing.
 
-If stock OpenMM is absent and an isolated installation is permitted, use the
-selected compatible interpreter to create a new environment, for example:
+Prefer an existing trusted OpenMM environment. Skip setup for plans. Only
+create a venv and install packages with explicit authorization. Warn that pip
+may download executable packages, use disk space and populate its cache.
+Use an approved source or locked requirements as an unprivileged user.
+Choose a new environment in the approved workspace to preserve base packages.
 
 ```bash
-python3 -m venv /workspace/output/openmm-cpu-env
-/workspace/output/openmm-cpu-env/bin/python -m pip install 'openmm==8.4.0.post2'
+set -eu
+env_dir=$(mktemp -d /workspace/output/openmm-cpu-env.XXXXXX)
+python3 -m venv "$env_dir"
+"$env_dir/bin/python" -m pip install 'openmm==8.4.0.post2'
 ```
 
-The base OpenMM package suffices; CUDA extras are unnecessary for this control.
-Resolve the helper from the installed skill directory. The output must be a new
-directory; preserve earlier results and their failures:
+For the CPU run, replace `python` below with the selected interpreter
+(`"$env_dir/bin/python"` after setup). Resolve the helper from the installed
+skill directory. Only run with permission to use CPU time, launch a second
+Python process and write private JSON, XML and checkpoint files. The output
+directory must be new. Preserve earlier results and failures.
 
 ```bash
 python -B /path/to/cupotential-openmm/scripts/run_cpu_reference.py run \
@@ -120,15 +127,17 @@ or unavailable; prepared code alone is not a completed CPU run.
 
 ## Save and resume
 
-Keep a compatible System definition, integrator definition and binary checkpoint
-together with the runtime/OpenMM versions, precision and device identity:
+The optional save example creates a new directory with two XML files and a
+binary checkpoint containing simulation state. Confirm the private destination
+before writing. Keep the versions, precision and device identity with the run.
+Restore only trusted files with authorization to create a CUDA Context.
 
 ```python
 from pathlib import Path
 
 def save_restart(context, directory):
     directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
     (directory / "system.xml").write_text(
         mm.XmlSerializer.serialize(context.getSystem()))
     (directory / "integrator.xml").write_text(

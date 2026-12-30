@@ -1,7 +1,11 @@
 ---
 name: cupotential-openmm
-description: Use whenever a user asks to adapt an OpenMM simulation to cuPotential, including offline force-only conversion plans and checkpoint-validation plans. Preserve the force field, integrator, seeds and simulation settings; distinguish plans from executed NVT/NPT work.
+description: Use for cuPotential force and COM conversion examples, optional OpenMM venv setup, CPU reference runs and CPU/CUDA checkpoint save and restore.
 license: Apache-2.0
+permissions:
+  - file_read
+  - file_write
+  - shell
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
   tags: "cupotential, openmm, molecular-dynamics, checkpoints"
@@ -14,15 +18,37 @@ metadata:
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-Produce an adapted simulation and evidence for the requested execution or restart.
-Use the user's application and selected interpreter; installed-plugin users do
-not need a cuPotential source checkout.
+## Purpose
+
+Plan or implement a specific OpenMM conversion to cuPotential. Use the
+[conversion and restart examples](references/simulation.md) for native work.
+The bundled runner exercises only a stock OpenMM CPU baseline and launches
+a second Python process to verify checkpoint restoration. Use
+`cupotential-install` for general installation issues.
 
 The upstream library is [NVIDIA/cuPotential](https://github.com/NVIDIA/cuPotential).
 This skill was reviewed against [v0.3.5](https://github.com/NVIDIA/cuPotential/tree/v0.3.5);
 match version-specific behavior to the user's selected runtime.
 
+## Inputs
+
+- Use the supplied System or model, requested replacements, platform, ensemble
+  and preserved settings. Resolve conflicting requirements before conversion.
+- For execution, confirm the step count, time limit and output directory. For
+  planning only, skip environment changes and simulation runs.
+
+## Prerequisites
+
+Use the selected interpreter. CPU control requires stock OpenMM and a model
+matching the bundled synthetic JSON schema. Native runs require a compatible
+cuPotential plugin, OpenMM and CUDA. No source checkout is necessary.
+
 ## Instructions
+
+Before an authorized run, explain that it uses CPU or GPU resources and writes
+configuration, states and checkpoints. Read only approved inputs and trusted
+restart files. Create a private new output directory for each attempt.
+Limit command execution to requested runs and approved setup.
 
 ### Establish the simulation contract
 
@@ -56,8 +82,8 @@ behavior and leave unverified numerical details unresolved.
 When CUDA/cuPotential is unavailable and a CPU fallback is permitted, run a
 separate stock OpenMM control on `CPU` or `Reference`, preserving the input model.
 Keep the stock integrator, COM remover and, for NPT, stock barostat in that control.
-The [CPU procedure](references/simulation.md#cpu-reference-control) and bundled
-`scripts/run_cpu_reference.py` exercise energy/forces and a fresh-process restart.
+Follow the CPU reference control section of the [simulation guide](references/simulation.md)
+to measure energy and forces and test a fresh-process restart.
 An isolated stock OpenMM installation is an option when package changes are allowed.
 
 Label its result `CPU_REFERENCE_PASS` or `CPU_REFERENCE_FAILED` and record
@@ -84,11 +110,26 @@ checkpoint output. Global value changes use `Context.setParameter`; supported
 particle values use `updateParametersInContext`. Changes to force structure,
 expression layout, or certain policies require reinitialization.
 
-### Verify the requested outcome
+## Available Scripts
+
+| Script | Purpose | Arguments |
+|---|---|---|
+| `scripts/run_cpu_reference.py` | Run stock OpenMM and compare checkpoint state in a second process. | `run --model FILE --output NEW_DIR`, optional `--ensemble`, `--platform`, `--steps`, `--resume-steps`. The runner invokes `restore --output NEW_DIR` itself. |
+
+## Troubleshooting
+
+- If the output directory exists, choose a fresh path to preserve prior results.
+- For a failed CPU restart, inspect `subprocess_result.json` and, if available,
+  `restoration_comparison.json`. Preserve mismatches and check the OpenMM version
+  and platform before retrying.
+
+## Limitations
 
 Check state restoration in a fresh compatible Context when restart is requested.
 Distinguish restored positions, velocities, box, time and parameters from identical
 future stochastic trajectories, especially for NPT barostat bookkeeping.
+
+## Output Format
 
 Report actual steps and outputs, preserved settings, deliberate changes and
 unresolved errors. A running simulation or a restored checkpoint does not establish
