@@ -3,8 +3,11 @@
 ## Response Checks
 
 - `output_pdb` exists and is non-empty.
-- With approval, save a new PDB file in the selected private directory.
-  Never reuse a filename from a response or overwrite an existing file.
+- Before saving, tell the user that the new file will retain potentially
+  confidential PDB data. Confirm approval for the exact local filename
+  and path. Stay inside the selected private directory and sandbox.
+  Reject symlinks, existing files and names supplied by the response.
+  Keep file contents out of logs.
 - Record `elapsed_ms`, contigs, hotspots, diffusion steps, and random seed.
 
 ## PDB Checks

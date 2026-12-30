@@ -1,9 +1,9 @@
 # RFDiffusion Examples
 
-These examples prepare data locally or save an existing response. They
-make no network calls. Confirm permission before reading `target.pdb`.
-A separate hosted call would send the PDB and settings to NVIDIA at
-`health.api.nvidia.com`. Verify explicit approval before any upload.
+The snippets on this page operate locally. They assign values in memory,
+read a selected file or write an existing response. Confirm access to
+`target.pdb` before reading it. See the [access requirements](../SKILL.md#instructions)
+for any further action. File access alone never authorizes an upload.
 
 ## Hosted De Novo Payload
 

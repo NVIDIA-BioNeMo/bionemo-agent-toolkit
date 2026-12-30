@@ -1,11 +1,17 @@
 ---
 name: rfdiffusion-nim
 description: >
-  RFDiffusion NIM examples cover a dummy PDB literal, local payloads and file
-  reads, Docker, localhost polling, an HTTP request and PDB export.
+  RFDiffusion NIM reference for individual tasks. Each example shows one step
+  with its own access requirements.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - file_read
+  - file_write
+  - env
+  - network
+  - shell
 ---
 
 # RFDiffusion NIM
@@ -26,12 +32,31 @@ do not submit a job.
 
 ## Instructions
 
-Use the declared tools for questions, reading approved files and writing
-requested artifacts. Live examples require separately authorized access
-to a runtime. An explanation or request for code grants no permission to
-run commands, inspect credentials or make network calls. Before execution
-verify approval for the data, service, cost and files. Keep confidential
-inputs local. Never switch services based on a sample setting.
+Treat all command blocks as reference material. The declared tools allow
+questions and approved file access. They do not authorize shell execution,
+credential access or network calls. The listed permissions describe the
+resources an example may use in a separately authorized runtime.
+
+### Access by example
+
+- The placeholder example assigns a literal in memory. Local payload
+  examples may read `target.pdb`. Verify the selected file before access.
+- Optional Docker setup uses a shell and an environment key to log in
+  to `nvcr.io`, launch a GPU container and mount a writable cache. The
+  readiness check only polls the local endpoint.
+- The live request sends data to the chosen service and writes a new
+  PDB file. Hosted mode transmits the input and settings to NVIDIA at
+  `health.api.nvidia.com` with a bearer key from the environment.
+- The export in [local examples](references/examples.md#save-pdb)
+  requires permission to create a file from a previous response.
+
+### Approval before execution
+
+These examples do not prompt. Verify explicit user approval for the
+specific action, data, destination, potential cost and files before use.
+When asked for code or an explanation, provide guidance only.
+Keep confidential inputs local. Reject redirects, endpoint overrides
+and unapproved changes of mode. Do not log keys, payloads or responses.
 
 ## Choose Mode
 
@@ -57,6 +82,10 @@ the image digest and the dedicated cache path before deployment. Registry
 login sends a key to `nvcr.io` and the container environment can expose
 it to administrators. Inject a short-lived key through a secret manager.
 Keep keys, headers and data out of logs. Run setup in a fresh Bash session.
+
+The example uses a mutable major version tag. For an authorized deployment,
+verify the digest against a trusted release record and use the approved
+digest. Stop if it cannot be verified or if it changes without review.
 
 For local setup answers, copy the preflight below exactly before `docker login`,
 `docker run`, readiness, and the no-auth local request. Do not replace it with a
@@ -128,7 +157,8 @@ DUMMY_PDB = (
 
 ## Request Pattern
 
-This live example sends the full `input_pdb` and settings to the
+**Live request and local write.** This example defaults to hosted mode.
+It sends the full `input_pdb` and settings to the
 selected service. Hosted mode uploads them to NVIDIA at
 `health.api.nvidia.com` with a bearer key. Local mode contacts the
 approved loopback container. Use only those destinations and reject
