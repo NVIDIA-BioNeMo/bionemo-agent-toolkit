@@ -1,6 +1,6 @@
 ---
 name: kermt-continue-pretrain
-description: Continue or resume detached KERMT pretraining on unlabeled SMILES from a checkpoint. Do not use for labeled finetuning.
+description: Run a KERMT pretraining step. Check Docker, download a model with consent, validate a checkpoint or CSV, prepare data or resume training.
 license: Apache-2.0
 compatibility: Requires docker, nvidia-container-toolkit, and a CUDA-capable NVIDIA GPU. Designed for Claude Code, Codex, and Nemotron.
 metadata:
@@ -15,17 +15,33 @@ metadata:
 
 ## Purpose
 
-Continue unsupervised pretraining on an unlabeled corpus using an existing
-KERMT checkpoint and its vocabularies. For a labeled property prediction
-task, explain that supervised training uses `kermt-finetune` and stop here.
+Use the KERMT Docker helper for a requested system check, model download,
+checkpoint or CSV validation, data preparation or detached launch. For a
+single step, verify its prerequisites and stop after reporting its result.
+For continued pretraining, follow all applicable steps in order using an
+unlabeled corpus and the existing checkpoint's vocabularies.
+
+For a labeled property prediction task, explain that supervised training
+uses `kermt-finetune` and stop here.
 For training from scratch, direct the user to `kermt-pretrain-scratch`.
 
 ## Prerequisites
 
 Use a trusted `$KERMT_REPO` checkout with `agent/scripts/`, Docker, NVIDIA
-Container Toolkit and the approved local `kermt:latest` image. The helper
-mounts the checkout and the parent of a CSV. Use only approved directories
-and trusted checkpoints. Keep credentials out of the container and reports.
+Container Toolkit and the approved local `kermt:latest` image.
+
+### Permissions
+
+Use Bash for the documented helper calls, local path and argument handling
+and status checks on the returned container ID. The system check queries
+Docker, GPU and disk availability. Docker mounts the approved checkout at
+`/workspace`. The helper mounts the trusted checkpoint at `/ckpt`, the CSV
+directory at `/data` and vocabularies at `/vocab`, all three read-only.
+Restrict writes to the new run at `/runs` and any approved model cache
+at `/model`. Obtain separate consent for downloading the model from
+Hugging Face and for optional external tracking. The public model needs
+no token. Use an environment with `HF_TOKEN` unset because the helper
+forwards it when present. Keep credentials out of logs.
 
 **Storage and compute warning.** Before writing files, tell the user that
 the run creates a new directory under `$KERMT_REPO/runs/`. Prepared
@@ -132,8 +148,8 @@ from an observed result. For guidance alone, describe the plan and stop.
    GPU allocation and free space. Surface any `gaps`. Use `kermt-setup`
    for missing prerequisites before attempting to run.
    ```bash
-   helper="$KERMT_REPO/agent/scripts/kermt_container.sh"
-   "$helper" check_system
+   # Probe local Docker, GPU and disk readiness before container work.
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" check_system
    ```
 
 2. **Choose fresh names.** Reject a directory collision or symlink. The
@@ -151,14 +167,16 @@ from an observed result. For guidance alone, describe the plan and stop.
    destination and approximate 282 MB download. Set `MODEL_DIR` to the
    approved cache. Run the helper once. It reuses a complete bundle.
    ```bash
-   "$helper" run --model-dir "$MODEL_DIR" -- \
+   # Opt-in only. Fetch or reuse the released KERMT model in MODEL_DIR mounted at /model.
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run --model-dir "$MODEL_DIR" -- \
      "python agent/scripts/fetch_released_model.py --out /model"
    ```
    Require `ok: true`. Record `reused` and verify the expected checkpoint
    `$MODEL_DIR/kermt_contrastive_v2.0.pt` before using it as `CKPT`.
    For either source run the validator and record the observed model type.
    ```bash
-   "$helper" run --ckpt "$CKPT" -- \
+   # The helper mounts the user's CKPT file read-only at /ckpt for validation.
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run --ckpt "$CKPT" -- \
      "python agent/scripts/check_checkpoint.py --mode continue_pretrain --ckpt /ckpt"
    ```
    Require `ok: true` and a pretraining head. The runner chooses
@@ -176,8 +194,9 @@ from an observed result. For guidance alone, describe the plan and stop.
    separate validation set, confirm both paths will be visible under the
    approved `/data` mount. The example assumes a shared parent directory.
    ```bash
+   # Check one pretraining CSV. The helper mounts its directory read-only at /data.
    printf -v input_path '%q' "/data/${FILE##*/}"
-   "$helper" run --data "$FILE" -- \
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run --data "$FILE" -- \
      "python agent/scripts/check_data.py --mode pretrain --csv $input_path"
    ```
 
@@ -196,9 +215,11 @@ from an observed result. For guidance alone, describe the plan and stop.
    `--val-frac` or the default. Include any requested seed. For defaults
    use `split_args=()`. Skip this command for `--from-prepare`.
    ```bash
+   # Prepare the validated CSV using the checkpoint vocabulary mounted at /vocab.
    printf -v prepare '%q ' python agent/scripts/prepare_data.py --mode pretrain \
      --csv "/data/${CSV##*/}" --out /runs/data --vocab-dir /vocab "${split_args[@]}"
-   "$helper" run --data "$CSV" --vocab-dir "$VOCAB_DIR" --run-dir "$RUN_DIR" -- "$prepare"
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run \
+     --data "$CSV" --vocab-dir "$VOCAB_DIR" --run-dir "$RUN_DIR" -- "$prepare"
    ```
    Verify `$RUN_DIR/data/prepare_data.json` reports `ok: true`, mode
    `pretrain` and `vocab_source: user_provided`. Check train and validation
@@ -219,10 +240,12 @@ from an observed result. For guidance alone, describe the plan and stop.
    only for an exact restart. The runner verifies vocabulary sizes and
    launches `pretrain_ddp.py` inside the container.
    ```bash
+   # Continue pretraining in a detached container using the approved schedule.
    printf -v launch '%q ' python agent/scripts/run_pretrain_local.py \
      --ckpt /ckpt --prepare-manifest /runs/data/prepare_data.json \
      --out /runs "${overrides[@]}"
-   "$helper" run_detached --name "$NAME" --ckpt "$CKPT" --run-dir "$RUN_DIR" -- "$launch"
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run_detached --name "$NAME" \
+     --ckpt "$CKPT" --run-dir "$RUN_DIR" -- "$launch"
    ```
    Record the returned name and ID. During a short startup check, query
    only that ID using `docker container inspect --format '{{.State.Status}}' "$ID"`.
