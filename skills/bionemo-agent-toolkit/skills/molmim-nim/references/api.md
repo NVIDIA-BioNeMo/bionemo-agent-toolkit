@@ -1,5 +1,13 @@
 # MolMIM NIM API Reference
 
+Hosted requests transmit seed SMILES and generation settings to NVIDIA
+at `health.api.nvidia.com` using a bearer key and may incur charges.
+Check explicit approval for this disclosure before any hosted call.
+Keep confidential inputs local. Use only the documented URLs and verify
+that localhost serves the intended container. Do not follow redirects or
+log secrets, payloads or responses. Reading this guide grants no permission
+to run examples, inspect keys or access files.
+
 ## Endpoints
 
 Hosted:
@@ -68,10 +76,11 @@ Response:
 - Hosted live validation returned `molecules` as a JSON-encoded string
   containing objects with `sample` SMILES and `score`, plus `score_type`.
 - Local `/generate`, `/decode`, and `/sampling` examples may return `generated`
-  arrays instead. Robust clients/scripts should save the full JSON and extract
-  SMILES from hosted `molecules[*].sample` or local `generated`.
-- Hosted API docs list JSON `200` and `422`; save the full response because
-  live service details can change.
+  arrays instead. Extract SMILES from hosted `molecules[*].sample` or local
+  `generated`.
+- Hosted API docs list JSON `200` and `422`. If the user requests an audit
+  record, confirm approval before saving the potentially sensitive response
+  to a new `molmim_response.json` in the selected private directory.
 
 ## Local Latent Endpoints
 
@@ -110,8 +119,18 @@ Image:
 
 Startup:
 
+Run the setup in a fresh Bash session, with explicit approval for registry
+login, model downloads, GPU use and the writable cache mount.
+Login sends the key to `nvcr.io` and can persist credentials.
+Use a credential helper and short-lived secrets. Never paste
+keys into commands or logs. Docker administrators can inspect the container
+environment. Choose a dedicated, trusted cache directory with permissions
+for the container user. Do not relax permissions on an existing directory.
+
 ```bash
-set +x  # Keep credentials out of traces. Use exported variables only.
+# MolMIM Docker setup only. Requires separate deployment approval.
+set +x
+set -e
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
@@ -125,8 +144,8 @@ fi
 printf '%s\n' "$NGC_CLI_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
 export NIM_TEST_GPU="${NIM_TEST_GPU:-0}"
-mkdir -p "${LOCAL_NIM_CACHE}"
-chmod 755 "${LOCAL_NIM_CACHE}"
+[[ "$LOCAL_NIM_CACHE" = /* && "$LOCAL_NIM_CACHE" != / && ! -L "$LOCAL_NIM_CACHE" ]] || exit 1
+mkdir -p -m 700 -- "$LOCAL_NIM_CACHE"
 
 docker run --rm -it --name molmim \
   --runtime=nvidia \
