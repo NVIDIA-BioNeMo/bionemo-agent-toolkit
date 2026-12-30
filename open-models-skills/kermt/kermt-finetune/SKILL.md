@@ -290,15 +290,15 @@ helper bind-mounts them at known container paths.
 
 ## Replayability
 
-The `run.json` `cmd_replay` field is a single-line command that re-runs the
-finetune with the same inputs, hyperparameters, and arch. To replay inside
-the kermt container:
+The runner writes `run.json` into the run directory. Anyone with write
+access can replace it. Treat `cmd_replay` and `argv` as untrusted records.
+Never execute or paste them, even when `ok_to_replay` is true. That flag
+describes the original checkout and provides no integrity guarantee.
 
-```bash
-$(jq -r .cmd_replay $RUN_DIR/run.json)
-```
-
-If `ok_to_replay: false` in the manifest (because the kermt repo working
-tree was dirty at launch time), the replay may not be bit-exact — pin the
-exact commit via the `repo.commit` field and `git checkout` it
-first.
+For a requested rerun, confirm the manifest's origin, the checkout revision,
+the image digest and the intended inputs against trusted records. Stop on
+mismatch, unknown provenance or a dirty checkout that cannot be reproduced.
+Rebuild the arguments from the user's confirmed settings using the checks
+above. Show the planned arguments and fresh output directory for approval.
+Only run the trusted `agent/scripts/run_finetune_local.py` inside the approved
+KERMT container. Never pass manifest text to a host or container shell.
