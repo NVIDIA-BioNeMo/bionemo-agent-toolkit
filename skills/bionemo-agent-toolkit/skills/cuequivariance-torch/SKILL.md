@@ -4,7 +4,7 @@ description: Use when building or debugging cuEquivariance PyTorch tensor produc
 license: Apache-2.0
 metadata:
   author: Mario Geiger <mgeiger@nvidia.com>
-  tags: [pytorch, equivariance, tensor-products]
+  tags: "pytorch, equivariance, tensor-products"
 ---
 
 # cuEquivariance in PyTorch
