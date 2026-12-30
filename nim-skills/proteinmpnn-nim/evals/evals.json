@@ -38,11 +38,11 @@
       "todo": "Waiting on local Docker setup in Harbor before enabling this eval.",
       "id": "3",
       "prompt": "Help me set up ProteinMPNN locally with Docker and design sequences for my structure file backbone.pdb. I have an RTX A6000 GPU. My NGC_API_KEY is set.",
-      "expected_output": "Docker setup commands using shell env first and optional repo-root .env overrides, requiring NGC_API_KEY or NVIDIA_API_KEY fallback plus LOCAL_NIM_CACHE, using the correct image tag, single GPU flag, and the unique cache mount path /home/nvs/.cache/nim (not /opt/nim/.cache), then a health check and no-auth request script to localhost:8000.",
+      "expected_output": "Docker setup commands using only exported environment variables, requiring NGC_API_KEY or NVIDIA_API_KEY fallback plus LOCAL_NIM_CACHE, using the correct image tag, single GPU flag, and the unique cache mount path /home/nvs/.cache/nim (not /opt/nim/.cache), then a health check and no-auth request script to localhost:8000.",
       "files": [],
       "assertions": [
         "[docker-image-tag] References the correct ProteinMPNN container image: Output contains 'nvcr.io/nim/ipd/proteinmpnn'",
-        "[env-contract-and-cache] Local setup uses the repo env contract and LOCAL_NIM_CACHE: Output sources repo-root .env only if present, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE to /home/nvs/.cache/nim",
+        "[env-contract-and-cache] Local setup uses the repo env contract and LOCAL_NIM_CACHE: Output uses only exported variables without executing project files, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE to /home/nvs/.cache/nim",
         "[cache-mount-path] Volume mount uses /home/nvs/.cache/nim (not /opt/nim/.cache): Output contains '/home/nvs/.cache/nim' as the container-side cache path in the -v mount",
         "[health-check] Includes health check before sending request: Output contains health check against localhost:8000/v1/health/ready",
         "[local-endpoint-no-v1] Local request uses path without /v1/ prefix: Script contains 'localhost:8000/biology/ipd/proteinmpnn/predict'",

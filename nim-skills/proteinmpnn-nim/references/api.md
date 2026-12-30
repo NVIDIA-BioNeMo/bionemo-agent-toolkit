@@ -107,16 +107,14 @@ Registry login uses `--password-stdin`; the `&&` starts the container only after
 login succeeds.
 
 ```bash
-set -a
-[ -f .env ] && . ./.env
-set +a
+set +x  # Keep credentials out of traces. Use exported variables only.
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
 fi
-: "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY in the environment or repo-root .env}"
+: "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY in the environment}"
 
-: "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE in the environment or repo-root .env}"
+: "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE in the environment}"
 export NIM_TEST_GPU="${NIM_TEST_GPU:-0}"
 mkdir -p "${LOCAL_NIM_CACHE}"
 chmod 755 "${LOCAL_NIM_CACHE}"

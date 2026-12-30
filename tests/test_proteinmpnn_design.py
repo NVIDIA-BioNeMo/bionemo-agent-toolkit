@@ -108,7 +108,7 @@ class ClientTests(unittest.TestCase):
         stdout = io.StringIO()
         with patch.dict(os.environ, {"NGC_API_KEY": "test-secret", "NIM_API_MODE": "local",
                                      "PROTEINMPNN_NIM_URL": "https://untrusted.example.invalid"}, clear=True), \
-                patch.object(client.requests, "post", return_value=response()) as post, redirect_stdout(stdout):
+                patch.object(client.requests.Session, "post", return_value=response()) as post, redirect_stdout(stdout):
             summary = client.design(self.args)
         self.assertEqual(post.call_count, 1)
         self.assertEqual(post.call_args.args[0], client.HOSTED_URL)
@@ -140,7 +140,7 @@ class ClientTests(unittest.TestCase):
                 self.args.output_dir = self.root / str(index)
                 stdout = io.StringIO()
                 with patch.dict(os.environ, {"NGC_API_KEY": "test-secret"}, clear=True), \
-                        patch.object(client.requests, "post", return_value=result) as post, redirect_stdout(stdout), \
+                        patch.object(client.requests.Session, "post", return_value=result) as post, redirect_stdout(stdout), \
                         self.assertRaises((ValueError, RuntimeError)):
                     client.design(self.args)
                 self.assertEqual(post.call_count, 1)
@@ -153,7 +153,7 @@ class ClientTests(unittest.TestCase):
         data = response_data()
         data["mfasta"] = data["mfasta"].replace("\n", "\r\n")
         with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}), \
-                patch.object(client.requests, "post", return_value=response(data)), redirect_stdout(io.StringIO()):
+                patch.object(client.requests.Session, "post", return_value=response(data)), redirect_stdout(io.StringIO()):
             summary = client.design(self.args)
         self.assertEqual(summary["scores"], [1.2, 0.8])
         self.assertEqual((self.output / "designed_sequences.fa").read_bytes(), data["mfasta"].encode())
@@ -162,7 +162,7 @@ class ClientTests(unittest.TestCase):
         for mode in [None, "hosted"]:
             self.args.mode = mode
             with self.subTest(mode=mode), patch.dict(os.environ, {}, clear=True), \
-                    patch.object(client.requests, "post") as post, self.assertRaises(ValueError):
+                    patch.object(client.requests.Session, "post") as post, self.assertRaises(ValueError):
                 client.design(self.args)
             post.assert_not_called()
             self.assertFalse(self.output.exists())
@@ -173,7 +173,7 @@ class ClientTests(unittest.TestCase):
             if existing_file:
                 (self.output / "summary.json").write_text("existing")
             with self.subTest(existing_file=existing_file), patch.dict(os.environ, {"NGC_API_KEY": "test-key"}), \
-                    patch.object(client.requests, "post") as post, self.assertRaises(FileExistsError):
+                    patch.object(client.requests.Session, "post") as post, self.assertRaises(FileExistsError):
                 client.design(self.args)
             post.assert_not_called()
         self.assertEqual((self.output / "summary.json").read_text(), "existing")
@@ -194,7 +194,7 @@ class ClientTests(unittest.TestCase):
                 return None
 
         with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}), patch.object(Path, "mkdir", synchronized_mkdir), \
-                patch.object(client.requests, "post", return_value=response()) as post, redirect_stdout(io.StringIO()):
+                patch.object(client.requests.Session, "post", return_value=response()) as post, redirect_stdout(io.StringIO()):
             with ThreadPoolExecutor(max_workers=2) as pool:
                 results = list(pool.map(run, [10, 20]))
         self.assertEqual(sum(result is not None for result in results), 1)

@@ -4,13 +4,19 @@ description: >
   Run ProteinMPNN inverse folding via NVIDIA NIM to design protein sequences for a target backbone. Sends user-provided PDB files and design parameters to NVIDIA's hosted API, authenticated with an environment API key, or to a user-selected local NIM. Use for sequence design, backbone redesign, fixed chains and residues, omit_AAs, sampling temperature, soluble model, local Docker, and multi-FASTA output.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "Python >=3.10; requests>=2.28"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 permissions:
   - network
   - env
 ---
 
 # ProteinMPNN NIM
+
+The bundled client accepts plain HTTP only for `localhost`, `127.0.0.1`
+or `[::1]`. For other deployments confirm the trusted HTTPS origin with the
+user before sending data. Supply only the origin, without credentials, route,
+query or fragment. The client rejects redirects and bypasses environment
+proxies. Local mode never attaches a hosted key.
 
 Design protein sequences for a supplied backbone PDB. Use this guide for
 first-pass hosted/local usage; load supplemental files only when needed:
@@ -64,7 +70,7 @@ use a location appropriate for the input's sensitivity. See
 
 For local setup, run the full sequence — env preflight, `docker login`,
 `docker run`, readiness loop, then the no-auth localhost request; do not answer
-with only a localhost Python request. For the exact preflight (`.env` sourcing,
+with only a localhost Python request. For the exact preflight (exported environment variables,
 `NGC_API_KEY`/`NVIDIA_API_KEY` handling, and the `docker run` for
 `nvcr.io/nim/ipd/proteinmpnn:latest`), copy the command block in
 [`references/api.md`](references/api.md) under **Docker Reference** verbatim.
