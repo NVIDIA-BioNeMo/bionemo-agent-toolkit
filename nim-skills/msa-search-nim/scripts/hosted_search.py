@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Run hosted MSA search with bounded retries and save actual A3M results.
+"""Send the full query sequence to NVIDIA at health.api.nvidia.com.
+The client writes private JSON and A3M files and can attempt two requests.
+Confirm permission for transmission and storage before running it. There is
+no interactive consent prompt. Command-line inputs may be visible to others.
 
 Requires requests>=2.28 and NGC_API_KEY (or NVIDIA_API_KEY). The two attempts
 use 10-second connect and 300-second read timeouts. A failed hosted service
@@ -177,6 +180,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.output_dir.exists() or args.output_dir.is_symlink():
         parser.error("--output-dir must not already exist; use a new path for each request")
+    print("This request sends the sequence to NVIDIA and stores query results locally.", file=sys.stderr)
     try:
         result = search(
             args.sequence, args.databases,
