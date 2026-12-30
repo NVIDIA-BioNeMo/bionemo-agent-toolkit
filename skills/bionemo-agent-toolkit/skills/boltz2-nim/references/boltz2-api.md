@@ -2,6 +2,10 @@
 
 ## Endpoints
 
+Hosted requests transmit the supplied data to NVIDIA. Confirm the destination
+and permission to share the input first. For local-only work, use loopback
+without a hosted key or proxy. Never attach a key to a redirect.
+
 | Mode | Prediction | Health check |
 |------|-----------|--------------|
 | Hosted | `POST https://health.api.nvidia.com/v1/biology/mit/boltz2/predict` | N/A |

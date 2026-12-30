@@ -14,10 +14,11 @@ calling a run successful.
 
 ## Artifact Checks
 
-- Save every returned structure as `.cif`.
-- Keep the raw JSON response next to generated structures when possible.
-- Name files with the chain or sample number when multiple samples are returned.
-- Do not overwrite previous samples in loops.
+- Confirm the private destination before writing `.cif` files. Avoid overwrites.
+- Raw JSON can contain sensitive inputs. Keep it only with explicit consent
+  and an agreed retention period. Exclude credentials and headers.
+- Verify that exported files use distinct sample numbers and that all paths
+  remain in the approved directory.
 
 ## Scientific Sanity Checks
 

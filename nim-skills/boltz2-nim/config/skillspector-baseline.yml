@@ -1,18 +1,11 @@
-# SkillSpector suppression baseline — boltz2-nim
-#
-# Audited false-positive suppression, auto-applied by the NVSkills Tier 1
-# runner via config/skillspector-baseline.yml. Suppressed findings remain in
-# the report JSON marked `suppressed: true` with the reason below.
-version: 1
-
-rules:
-  - id: "PE3"
-    path: "*SKILL.md"
-    reason: >-
-      Reviewed false positive (BioNeMo, omosafi@nvidia.com, 2026-08-12).
-      PE3 fires on the literal `.env` token in this NIM skill's documented
-      NGC_API_KEY loading snippet (`[ -f .env ] && . ./.env`), which reads the
-      user's own repo-root dotenv to obtain their NGC API key for
-      `docker login nvcr.io`. This is first-party, user-facing setup guidance for
-      the user's own credential file — not credential theft. No SSH keys, cloud
-      credential stores, or third-party secret files are accessed.
+# Only reviewed matches for these specific files and this scanner release.
+# Keep every change visible for review and never use path or rule exclusions.
+version: 2
+scanner_version: 2.13.5
+rules: []
+fingerprints:
+- hash: sha256:1e61335b1366707dc104e89a32f306be750167f7802eb3d3a31364d205d0ba6d
+  rule_id: RP1
+  file: SKILL.md
+  reason: The reported token is the Docker --rm flag. The image argument on the final line is
+    pinned to nvcr.io/nim/mit/boltz2:1.6.0. A change to this example requires another review.
