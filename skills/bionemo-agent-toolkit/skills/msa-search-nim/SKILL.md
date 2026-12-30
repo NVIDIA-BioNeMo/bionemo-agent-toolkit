@@ -1,8 +1,8 @@
 ---
 name: msa-search-nim
 description: >
-  Use for ColabFold MSA-Search NIM client or deployment examples.
-  Separate offline tests verify the client with mock HTTP responses.
+  Independent ColabFold MSA-Search NIM examples for client requests,
+  file export, offline tests, database downloads or Docker setup.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
@@ -10,6 +10,8 @@ permissions:
   - env      # reads NGC_API_KEY/NVIDIA_API_KEY and local NIM setup variables
   - network  # hosted MSA requests and documented NGC/local NIM setup
   - shell
+  - file_read
+  - file_write
 ---
 
 # MSA-Search NIM
@@ -48,7 +50,10 @@ and the size and origin of downloads first. Never share a download
 manifest or an aria2 input file. They can contain signed URLs.
 
 **Files.** Confirm the exact private directories for downloads, cache and
-results. Use `umask 077`, reject symlinks and do not overwrite existing data.
+results. File access includes reading approved inputs and download manifests,
+staging the response in temporary files, creating the requested output
+directory and writing results there. The offline tests use temporary files.
+Keep file approvals separate from permission to contact a service. Use `umask 077`, reject symlinks and do not overwrite existing data.
 Keep credentials, pre-signed URLs, sequences and raw results out of logs.
 
 ## Examples
