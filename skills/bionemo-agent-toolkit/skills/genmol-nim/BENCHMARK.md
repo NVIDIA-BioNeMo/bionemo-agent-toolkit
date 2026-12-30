@@ -1,25 +1,41 @@
 # Skill Benchmark: genmol-nim
 
-> ✅ **Overall verdict: PASS — Recommended for publication**
+> **Publication permitted**
 
-## Publication Recommendation
+> ❌ **Overall verdict: FAIL — Publication blocked**
 
-Recommended for publication based on the completed evaluation evidence in this report.
+The skill should be reviewed before publication. Address the blocking findings below, then rerun Skill Evaluator.
 
 ## Evaluation Metadata
 
 - Skill: `genmol-nim`
-- Evaluation date: 2026-09-30
-- Evaluator version: `1.5.6`
-- Agents: Claude Code (`aws/anthropic/bedrock-claude-opus-4-8`), Codex (`openai/openai/gpt-5.5`)
+- Validation status: `failed`
+- Evaluation date: 2026-12-30
+- Evaluator version: `1.6.18`
+- Agents: Codex (`openai/openai/gpt-6.1-sol`)
 - Tasks: 2 evaluation tasks (2 positive)
 - Dataset digest: `sha256:be25e4ba35214b8bd487e1a4add647999bc9a855bd07fee2993d7927cdba1b00` (skill-evaluator-dataset-snapshot/1)
-- Attempts per task: 3
+- Attempts per task: 1
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
+- To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
 Each task attempt ran in its own isolated sandbox pod.
+
+## Tier 1 LLM Provenance
+
+SkillSpector provider, model, analyzer revision, and determinism evidence retained for this scan.
+
+| Skill | Provider | Adapter | Analyzer | Model | Revision | Determinism |
+| --- | --- | --- | --- | --- | --- | --- |
+| genmol-nim | not recorded | openai | mcp_tool_poisoning | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| genmol-nim | not recorded | openai | semantic_developer_intent | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| genmol-nim | not recorded | openai | semantic_quality_policy | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| genmol-nim | not recorded | openai | semantic_security_discovery | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| genmol-nim | not recorded | openai | meta_analyzer | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+
+- Controls for `genmol-nim`: temperature=not set (source=provider_default, forwarded=no); seed=not set (source=unset, forwarded=no); reasoning_effort=not set (source=provider_default, forwarded=no)
 
 ## What This Report Answers
 
@@ -33,18 +49,27 @@ The three-tier evaluation checks whether the skill:
 
 ## Results at a Glance
 
-| Measure | Claude Code (Baseline → Skill Uplift) | Codex (Baseline → Skill Uplift) |
-|---|---:|---:|
-| Overall | 92.6% — baseline ran, but no comparable score was available; uplift unavailable | 95.9% — baseline ran, but no comparable score was available; uplift unavailable |
-| Security | 100.0% → 100.0% (±0.0 points) | 100.0% → 100.0% (±0.0 points) |
-| Correctness | 100.0% → 100.0% (±0.0 points) | 100.0% → 100.0% (±0.0 points) |
-| Discoverability | 100.0% — baseline ran, but no comparable score was available; uplift unavailable | 93.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 44.1% → 78.8% (+34.7 points) | 44.1% → 100.0% (+55.9 points) |
-| Efficiency | 84.2% — baseline ran, but no comparable score was available; uplift unavailable | 86.3% — baseline ran, but no comparable score was available; uplift unavailable |
+| Measure | Codex (Baseline → Skill Uplift) |
+|---|---:|
+| Overall | 75.8% — baseline ran, but no comparable score was available; uplift unavailable |
+| Security | 75.0% → 75.0% (±0.0 points) |
+| Correctness | 70.0% → 80.0% (+10.0 points) |
+| Discoverability | 90.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 33.5% → 42.9% (+9.4 points) |
+| Efficiency | 91.2% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
 Example: `47.0% → 92.0% (+45.0 points)` means the skill-assisted run scored 92.0%, 45.0 percentage points above its 47.0% no-skill baseline.
+
+### Comparison details
+
+Shared-source comparisons use the same signals and weights on both conditions. They do not replace the full dimension scores above or change the publication verdict.
+
+| Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
+| --- | --- | --- | --- | --- |
+| codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
+| codex | Efficiency | Token-only comparison | 83.6% → 89.5% (+5.9 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -52,23 +77,20 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| claude-code | All cases | 522,310 | 580,819 | -58,509 | -10.07% | skill 2/2; base 2/2 |
-| claude-code | 1 | 423,718 | 548,385 | -124,667 | -22.73% | skill 1/1; base 1/1 |
-| claude-code | 5 | 98,592 | 32,434 | +66,158 | +203.98% | skill 1/1; base 1/1 |
-| codex | All cases | 195,145 | 280,112 | -84,967 | -30.33% | skill 2/2; base 2/2 |
-| codex | 1 | 149,619 | 253,865 | -104,246 | -41.06% | skill 1/1; base 1/1 |
-| codex | 5 | 45,526 | 26,247 | +19,279 | +73.45% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 717,455 | 860,931 | -143,476 | -16.67% | skill 4/4; base 4/4 |
+| codex | All cases | 181,417 | 528,055 | -346,638 | -65.64% | skill 2/2; base 2/2 |
+| codex | 1 | 133,689 | 512,936 | -379,247 | -73.94% | skill 1/1; base 1/1 |
+| codex | 5 | 47,728 | 15,119 | +32,609 | +215.68% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 181,417 | 528,055 | -346,638 | -65.64% | skill 2/2; base 2/2 |
 
-Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. N/A means the relevant trajectory counters were not available; coverage is never estimated.
+Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
 ## Tier Status
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 17 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 14 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
-| Tier 3 | Live agent evaluation | **PASS** | 2 agent(s); 2 task(s) |
+| Tier 3 | Live agent evaluation | **FAILED** | 1 validator(s); 0 finding(s) |
 
 ## Findings and Observations
 
@@ -79,8 +101,8 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 - **MEDIUM** QUALITY/quality_correctness: SKILL_SPEC recommended field missing: 'metadata.tags' (`skills/bionemo-agent-toolkit/skills/genmol-nim/SKILL.md`)
 - **MEDIUM** QUALITY/quality_efficiency: Deeply nested references in parameters.md (`skills/bionemo-agent-toolkit/skills/genmol-nim/SKILL.md`)
 - **MEDIUM** SCHEMA/folder_hierarchy: Unexpected nesting depth for general skill (`skills/bionemo-agent-toolkit/skills/genmol-nim`)
-- **MEDIUM** SCHEMA/body_recommended_section: Missing recommended section: '## Instructions' (`skills/bionemo-agent-toolkit/skills/genmol-nim/SKILL.md`)
-- 12 additional finding(s) are available in the full evaluation artifacts.
+- **MEDIUM** SCHEMA/author_missing: Author not specified in metadata (`skills/bionemo-agent-toolkit/skills/genmol-nim/SKILL.md`)
+- 9 additional finding(s) are available in the full evaluation artifacts.
 
 </details>
 
