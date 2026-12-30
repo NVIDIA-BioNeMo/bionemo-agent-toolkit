@@ -124,7 +124,7 @@ def generate(args: argparse.Namespace) -> dict:
         "random_seed": args.seed, "enable_sampled_probs": True,
         "enable_elapsed_ms_per_token": True,
     }
-    output = args.output_dir.resolve()
+    output = args.output_dir.absolute()
     paths = {name: output / filename for name, filename in {
         "request": "request.json", "response": "response.json",
         "raw_response": "response.raw",
@@ -132,13 +132,13 @@ def generate(args: argparse.Namespace) -> dict:
     }.items()}
     # Directory creation atomically reserves every artifact path for this run.
     try:
-        output.mkdir(parents=True, exist_ok=False)
+        output.mkdir(mode=0o700, parents=True, exist_ok=False)
     except FileExistsError as exc:
         raise FileExistsError("Output directory already exists; choose a new --output-dir for this request") from exc
     paths["request"].write_text(json.dumps(payload, indent=2) + "\n")
-    # Keep the endpoint and request visible without ever printing the credential.
+    # Keep inputs in the private request file, away from shared terminal logs.
     print(json.dumps({
-        "event": "request", "method": "POST", "url": url, "payload": payload,
+        "event": "request", "method": "POST", "mode": mode,
         "authentication": "Authorization: Bearer from NGC_API_KEY" if mode == "hosted" else "none",
     }), flush=True)
     start = time.monotonic()
@@ -170,7 +170,8 @@ def generate(args: argparse.Namespace) -> dict:
     summary = dict(metrics)
     sequence = result["sequence"]
     summary["sequence" if len(sequence) <= 256 else "sequence_preview"] = sequence[:256]
-    print(json.dumps(summary, indent=2), flush=True)
+    print(json.dumps({k: v for k, v in metrics.items() if k not in {"endpoint", "artifacts"}},
+                     indent=2), flush=True)
     return summary
 
 

@@ -52,25 +52,10 @@ local Evo 2 NIM docs document both generation and `/forward`.
 }
 ```
 
-Hosted curl:
-
-```bash
-curl -sS -X POST \
-  https://health.api.nvidia.com/v1/biology/arc/evo2-40b/generate \
-  -H "Authorization: Bearer $NGC_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"sequence":"ACTGACTGACTGACTG","num_tokens":8,"top_k":1,"enable_sampled_probs":true}'
-```
-
-Local curl:
-
-```bash
-evo2_nim_url="${EVO2_NIM_URL:-http://localhost:8000}"
-curl -sS -X POST \
-  "${evo2_nim_url%/}/biology/arc/evo2/generate" \
-  -H "Content-Type: application/json" \
-  -d '{"sequence":"ACTGACTGACTGACTG","num_tokens":8,"top_k":1,"enable_sampled_probs":true}'
-```
+Keep credentials, inputs and responses out of process arguments, transcripts
+and shared logs. The [access and approval guide](../SKILL.md#access-and-approval)
+documents the client and its private artifacts. A request example is not
+permission to submit data.
 
 ## Generate response schema
 
@@ -158,37 +143,11 @@ print(arrays.files)
 - Generated sequences can occasionally contain ambiguous characters; flag those
   during validation instead of silently accepting them as high-quality output.
 
-## Docker run reference
+## Local deployment reference
 
-Publish only on host loopback. For an approved remote deployment, use
-an authenticated TLS gateway and restrict access to trusted clients.
-Keep the unauthenticated backend private.
-
-```bash
-set +x  # Keep credentials out of traces. Use exported variables only.
-
-if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
-  export NGC_API_KEY="$NVIDIA_API_KEY"
-fi
-: "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY in the environment}"
-: "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE in the environment}"
-
-printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
-
-# 40B default: use 0,1 for 2x H100 80 GB; set NIM_TEST_GPUS=0 for a single H200.
-export NIM_TEST_GPUS="${NIM_TEST_GPUS:-0,1}"
-mkdir -p "${LOCAL_NIM_CACHE}"
-chmod 700 "${LOCAL_NIM_CACHE}"   # owner-only; if the NIM runs as a different UID, add -u "$(id -u)" to docker run
-
-# Optional: export NIM_VARIANT=7b and add `-e NIM_VARIANT` for the 7B model.
-docker run --rm -it --name evo2-nim \
-  --runtime=nvidia \
-  --gpus "\"device=${NIM_TEST_GPUS}\"" \
-  -e NGC_API_KEY \
-  -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 127.0.0.1:8000:8000 \
-  nvcr.io/nim/arc/evo2:2
-```
+The [local Docker requirements](../SKILL.md#local-docker-requirements) contain
+the canonical setup example. Confirm the registry, immutable image digest,
+private cache, credential handling and loopback binding before any launch.
 
 | Flag / env | Purpose |
 |---|---|
@@ -199,7 +158,7 @@ docker run --rm -it --name evo2-nim \
 | `LOCAL_NIM_CACHE` | Host cache directory mounted into the container. |
 | `/opt/nim/.cache` | Container cache target. |
 | `NIM_VARIANT=7b` | Optional 7B model variant; default is 40B. |
-| `nvcr.io/nim/arc/evo2:2` | Current Evo 2 NIM image. |
+| `EVO2_IMAGE_SHA256` | Verified digest of the chosen release, as 64 lowercase hexadecimal digits. |
 
 ## Hardware and runtime notes
 
