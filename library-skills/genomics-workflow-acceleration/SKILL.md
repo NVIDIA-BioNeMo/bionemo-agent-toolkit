@@ -1,22 +1,13 @@
 ---
 name: genomics-workflow-acceleration
 description: >-
-  Use when accelerating existing genomics workflows with NVIDIA Parabricks,
-  improving runtime or price/performance, converting pipeline steps to GPUs, or
-  comparing CPU and GPU workflow outputs. Adds optional GPU steps in-place with
-  runtime toggles (default off). Do NOT use for individual pbrun command routing
-  — use parabricks.
+  Use whenever a user wants to audit or accelerate an existing genomics workflow
+  with Parabricks, including report-only CPU-to-GPU stage mapping and timing
+  bounds. Propose optional GPU branches and compare outputs, with acceleration
+  default off. Individual pbrun command templates use parabricks.
 license: CC-BY-4.0 AND Apache-2.0
 metadata:
-  tags:
-    - genomics
-    - parabricks
-    - workflow-acceleration
-    - gpu
-    - nextflow
-    - snakemake
-    - wdl
-    - python
+  tags: "genomics, parabricks, workflow-acceleration, gpu, nextflow, snakemake, wdl, python"
   domain: genomics
   version: "1.1.0"
 ---
@@ -32,6 +23,12 @@ runs either path without a separate accelerated copy.
 
 **Default:** accelerated path **off** — existing CPU behavior remains the
 production default until the user explicitly enables GPU steps.
+
+A report-only recommendation must identify the checks needed before adoption:
+the selected Parabricks release and its supported tool options, GPU hardware and
+runtime requirements, reference/index/read-group compatibility, output comparison
+and end-to-end benchmarking against the retained CPU path. Label each check as
+observed or pending. Arithmetic timing bounds do not complete those checks.
 
 ## Guardrails
 
