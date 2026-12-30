@@ -5,27 +5,15 @@ the selected action. Check file access separately from network access.
 
 ## Hosted Protein Smoke Test
 
-Use the [request example](../SKILL.md#request-pattern). Its default mode
-uploads a sequence and alignment to NVIDIA with a bearer key. Confirm
-explicit approval for the destination and payload before running it.
+Use the [request example](../SKILL.md#request-pattern) in hosted mode
+only after confirming the upload to NVIDIA with the user. The example
+leaves the destination unset by default.
 
 ## Local Protein Smoke Test
 
-This example sends the in-memory payload to the local container.
-Verify that the approved service is listening on loopback port 8000
-before using it. The example assigns `response` and checks the HTTP
-status. It does not assign `result`.
-
-```python
-response = requests.post(
-    "http://localhost:8000/biology/openfold/openfold3/predict",
-    headers={"Content-Type": "application/json"},
-    json=payload,
-    allow_redirects=False,
-    timeout=300,
-)
-response.raise_for_status()
-```
+Use the [request example](../SKILL.md#request-pattern) in local mode only
+after confirming the payload and verifying the approved service on
+loopback port 8000. Keep the hosted credential out of the local request.
 
 ## Protein Plus CCD Ligand
 
@@ -75,18 +63,5 @@ payload["inputs"][0]["molecules"] = [
 
 ## Save Structures
 
-This export uses a previously obtained `result`. Verify its source and
-obtain permission to create `openfold3_structure_<index>.pdb` or `.cif`
-files in the selected private working directory. Use `umask 077`, check
-available storage and report any partial output if a file already exists.
-
-```python
-# OpenFold3 export only. Write new files from an existing approved result.
-for idx, sample in enumerate(result["outputs"][0]["structures_with_scores"], start=1):
-    fmt = sample["format"]
-    if fmt not in ("pdb", "cif"):
-        raise ValueError("Unexpected output format")
-    path = f"openfold3_structure_{idx}.{fmt}"
-    with open(path, "x", encoding="utf-8") as handle:
-        handle.write(sample["structure"])
-```
+For an existing result, follow the [file export example](../SKILL.md#save-and-interpret-output).
+It requires separate authorization to create files and stops on a collision.

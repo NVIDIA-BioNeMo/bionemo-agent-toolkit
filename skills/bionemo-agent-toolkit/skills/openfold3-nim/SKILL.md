@@ -1,8 +1,8 @@
 ---
 name: openfold3-nim
 description: >
-  OpenFold3 NIM executable examples. Get approval before uploading sequences
-  to NVIDIA’s API or using a shell for Docker login and deployment.
+  OpenFold3 NIM examples for separate tasks. Review Docker deployment,
+  send a local or hosted API request, or export an existing result to files.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
@@ -185,11 +185,13 @@ until curl -sf --noproxy localhost --max-time 5 http://localhost:8000/v1/health/
 
 ## Request Pattern
 
-This example sends one single-protein request and reads JSON into memory.
-It does not save structures or process confidence scores. For local Docker
-tasks, set `hosted = False` after the readiness check passes.
+The example stops before credential access or transmission until a
+destination is selected. After verifying approval for the exact payload
+and destination, set `approved_mode` to `"local"` for a ready local service
+or `"hosted"` for NVIDIA. A successful request returns JSON in memory.
+Export requires a separate decision.
 
-**Hosted upload.** The example defaults to a real HTTPS request. It sends
+**Hosted upload.** Choosing hosted mode sends
 the sequence and any included alignments, ligand data and identifiers to
 NVIDIA at `health.api.nvidia.com`. Remove unnecessary confidential metadata.
 Verify explicit approval for the exact endpoint and payload before use.
@@ -200,7 +202,10 @@ The mode flag does not establish permission.
 import os
 import requests
 
-hosted = True
+approved_mode = None  # Set only after confirming the payload and destination.
+if approved_mode not in ("local", "hosted"):
+    raise SystemExit("No approved destination. Request cancelled.")
+hosted = approved_mode == "hosted"
 url = (
     "https://health.api.nvidia.com/v1/biology/openfold/openfold3/predict"
     if hosted
@@ -236,7 +241,8 @@ payload = {
 }
 
 response = requests.post(url, headers=headers, allow_redirects=False, json=payload, timeout=300)
-response.raise_for_status()
+if response.status_code != 200:
+    raise RuntimeError(f"HTTP {response.status_code}. No result used.")
 result = response.json()
 ```
 
@@ -260,10 +266,14 @@ from the authorized request. It writes `openfold3_structure_<index>.pdb` or
 `.cif` files and prints scores. Confirm permission for the files and use the
 selected private output directory as the working directory. Check the
 response format and available storage before writing. If a file already
-exists, stop and report any partial output.
+exists, stop and report any partial output. Set `export_approved` to
+`True` only for the agreed output directory and files.
 
 ```python
 # OpenFold3 export only. Write approved files from a previously obtained result.
+export_approved = False
+if not export_approved:
+    raise SystemExit("No export approved. No files written.")
 output = result["outputs"][0]
 for i, sample in enumerate(output["structures_with_scores"], start=1):
     fmt = sample["format"]
