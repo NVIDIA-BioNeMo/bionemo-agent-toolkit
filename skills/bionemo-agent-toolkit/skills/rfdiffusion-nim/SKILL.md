@@ -1,8 +1,8 @@
 ---
 name: rfdiffusion-nim
 description: >
-  RFDiffusion NIM reference for individual tasks. Each example shows one step
-  with its own access requirements.
+  RFDiffusion NIM executable examples. Get approval for shell or Docker use,
+  API calls with environment keys, and file reads or writes.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
@@ -32,10 +32,10 @@ do not submit a job.
 
 ## Instructions
 
-Treat all command blocks as reference material. The declared tools allow
-questions and approved file access. They do not authorize shell execution,
-credential access or network calls. The listed permissions describe the
-resources an example may use in a separately authorized runtime.
+**The shell and Python examples are executable.** Explain their effects
+and verify explicit approval for the selected action before running them.
+Use only the permissions available in the authorized runtime. If a needed
+permission is missing, stop at guidance and report the limitation.
 
 ### Access by example
 
@@ -93,6 +93,9 @@ simple `: "${NGC_API_KEY:?Set NGC_API_KEY}"` check, do not invent a cache
 default, and do not drop the `NVIDIA_API_KEY` fallback. Default setup is single
 GPU `device=0`.
 
+**Before running this block**, confirm approval for registry login with
+the environment key, image download, GPU use and the writable cache.
+
 ```bash
 # RFDiffusion Docker setup. Requires deployment approval.
 set +x
@@ -118,7 +121,8 @@ docker run -it \
   nvcr.io/nim/ipd/rfdiffusion:2
 ```
 
-Readiness:
+**Local readiness check.** Confirm permission to poll the selected
+service on loopback before running this shell command.
 
 ```bash
 # RFDiffusion readiness only. Poll the verified local service without credentials.
@@ -158,8 +162,7 @@ DUMMY_PDB = (
 ## Request Pattern
 
 **Live request and local write.** This example defaults to hosted mode.
-It sends the full `input_pdb` and settings to the
-selected service. Hosted mode uploads them to NVIDIA at
+It uploads the full `input_pdb` and settings to NVIDIA at
 `health.api.nvidia.com` with a bearer key. Local mode contacts the
 approved loopback container. Use only those destinations and reject
 redirects. Verify approval for the transfer and for creation of
