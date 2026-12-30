@@ -1,6 +1,6 @@
 ---
 name: cupotential-benchmark
-description: Use whenever a user asks about cuPotential/OpenMM performance or interprets its timing data, including read-only analysis with no GPU run. Covers cold-start versus warm throughput, ns/day, break-even counts, empty test selections and regressions.
+description: Use for cuPotential/OpenMM timing audits or CPU/GPU benchmarks, including optional GitHub checkout, test runs and simulation step timing.
 license: Apache-2.0
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
@@ -14,14 +14,33 @@ metadata:
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-Deliver measured throughput and timing variation for an explicitly defined
-comparison, together with the accuracy evidence needed to interpret it.
+## Purpose
+
+Compare startup costs and warm throughput in saved timing records, or measure
+a specified workload. Exclude general GPU tuning and OpenMM installation help.
 
 The upstream library is [NVIDIA/cuPotential](https://github.com/NVIDIA/cuPotential).
 This skill was reviewed against [v0.3.5](https://github.com/NVIDIA/cuPotential/tree/v0.3.5);
 match version-specific behavior to the user's selected runtime.
 
+## Inputs
+
+- For an audit, use the supplied times, units, step counts and timestep. Request
+  missing data before inferring throughput.
+- For a run, confirm the model, comparison arms, step and trial counts, compute
+  allocation, acceptance criteria and output location.
+
+## Prerequisites
+
+Saved records need no runtime access. Live timings need a compatible OpenMM
+installation or matching source runner. Native cuPotential runs also need CUDA.
+
 ## Instructions
+
+For saved data, calculate only the requested metrics. Skip device inspection,
+downloads and execution. Run benchmarks only on explicit request. Before
+running, explain the compute cost and output files. Obtain authorization for
+any network access, build, installation or changes to the selected environment.
 
 ### Define comparable arms
 
@@ -87,7 +106,19 @@ The reviewed OpenMM API derives its own mesh and has a fixed accuracy policy;
 do not invent a public alpha/grid autotuning interface. Recheck the installed
 version before using numerical or execution settings.
 
-### Report the comparison
+## Troubleshooting
+
+- When a test filter selects nothing, check the runner stage and collect tests
+  before rerunning. Record the original empty selection.
+- If warm times vary widely, check synchronization, reporter frequency and
+  competing work on the same device before interpreting a speedup.
+
+## Limitations
+
+A historical regression requires comparable historical measurements. Timing
+alone cannot verify accuracy or the execution backend.
+
+## Output Format
 
 Return arm definitions, input/build/device identities, correctness results,
 raw trial times, cold/warm summaries and limitations. A completed local timing

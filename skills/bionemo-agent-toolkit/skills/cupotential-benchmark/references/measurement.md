@@ -22,18 +22,20 @@ different experiments; label the chosen protocol and every parameter changed.
 
 ## With a source tree
 
-Use a separate checkout of [NVIDIA/cuPotential](https://github.com/NVIDIA/cuPotential).
-For a fresh checkout of the reviewed release, start in the directory where you
-want the library source to live:
+Use an existing trusted checkout when available. The optional clone below
+downloads [NVIDIA/cuPotential](https://github.com/NVIDIA/cuPotential) and writes
+a new directory. Get explicit approval for the network transfer and destination
+first. For an audit of supplied timings skip this entire procedure.
 
 ```bash
 git clone --branch v0.3.5 https://github.com/NVIDIA/cuPotential.git
 cd cuPotential
 ```
 
-If a matching checkout already exists, change to its root instead. The following
-commands run from that cuPotential checkout, which contains `run_test` and
-`run_docker`. Discover stages and test selections in the selected release:
+Before running any checkout code, verify the selected revision and review
+the runner. These commands can build dependencies, write files and use the
+GPU. Only run approved stages from the trusted checkout within the allocated
+time and compute budget. Check the collected selection before the final command.
 
 ```bash
 ./run_test --list-stages
@@ -61,7 +63,9 @@ initialization separately, then perform untimed warm-up in both arms. Where a
 reproducible paired starting point is needed, restore the same physical state
 and parameters for each trial and account for restart limitations.
 
-An explicit synchronized wall-time boundary for complete steps is:
+The timing example advances the supplied simulation and synchronizes each
+measurement. Run only on a dedicated benchmark Context with an approved
+step count. Never advance an active production run for a timing audit.
 
 ```python
 import time

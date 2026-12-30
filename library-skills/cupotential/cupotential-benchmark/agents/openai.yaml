@@ -3,5 +3,5 @@
 
 interface:
   display_name: "cuPotential benchmarking"
-  short_description: "Measure cuPotential speed and accuracy on your workload"
-  default_prompt: "Use $cupotential-benchmark to compare cuPotential and stock OpenMM fairly on my system."
+  short_description: "Audit cuPotential timings or benchmark OpenMM steps"
+  default_prompt: "Use $cupotential-benchmark to compare cold and warm times in my saved OpenMM benchmark results. Use only the supplied data."
