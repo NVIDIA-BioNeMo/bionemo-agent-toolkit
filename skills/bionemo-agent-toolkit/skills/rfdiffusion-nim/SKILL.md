@@ -4,7 +4,7 @@ description: >
   Run RFDiffusion protein backbone design via NVIDIA NIM. Use for de novo protein backbones, motif scaffolding, binder design, hotspot residues, contigs syntax, diffusion steps, hosted NVIDIA API calls, local Docker deployment, and PDB backbone outputs for ProteinMPNN sequence design.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 ---
 
 # RFDiffusion NIM
@@ -44,9 +44,7 @@ default, and do not drop the `NVIDIA_API_KEY` fallback. Default setup is single
 GPU `device=0`.
 
 ```bash
-set -a
-[ -f .env ] && . ./.env
-set +a
+set +x  # Keep credentials out of traces. Use exported variables only.
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
@@ -54,7 +52,7 @@ fi
 : "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY}"
 : "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE}"
 
-echo "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
 mkdir -p "${LOCAL_NIM_CACHE}"
 chmod 755 "${LOCAL_NIM_CACHE}"
@@ -64,7 +62,7 @@ docker run -it \
   --gpus "device=0" \
   -e NGC_API_KEY \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/ipd/rfdiffusion:2
 ```
 
