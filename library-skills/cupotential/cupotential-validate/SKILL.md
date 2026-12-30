@@ -1,6 +1,6 @@
 ---
 name: cupotential-validate
-description: Use to compare saved cuPotential and OpenMM energy and force snapshots. The bundled Python script reads two JSON files and prints a report.
+description: Check cuPotential or OpenMM snapshots. Export JSON on request or compare saved files with optional pass/fail limits and a JSON report.
 license: Apache-2.0
 permissions:
   - file_read
@@ -116,7 +116,16 @@ and software versions from supplied provenance, or mark them unknown.
 A successful comparison cannot verify that a GPU job ran.
 
 Record JSON `status`, metrics, budgets, individual checks and coverage. Invalid
-input reports `status` and `error`. Exit 0 includes diagnostics. For an automated
+input reports `status` and `error`. The export example only writes the
+snapshot and has no acceptance verdict.
+
+| Comparison exit code | Meaning |
+| --- | --- |
+| 0 | Diagnostic with no budgets, or all requested checks passed |
+| 1 | At least one requested check failed |
+| 2 | Invalid input or arguments, or a requested check could not be evaluated |
+
+For an automated
 acceptance test, use `--require-budgets`, verify the full requested budget set
 and require `status` to equal `passed`.
 
