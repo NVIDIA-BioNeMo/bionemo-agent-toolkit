@@ -1,7 +1,12 @@
 ---
 name: kermt-pretrain-scratch
-description: Use a KERMT scratch step to check Docker, validate a SMILES CSV, build fresh vocabularies or launch training. Do not use for checkpoint continuation.
+description: Guide to Docker commands for KERMT pretraining from scratch. Each example covers one helper operation.
 license: Apache-2.0
+permissions:
+  - shell
+  - file_read
+  - file_write
+  - network  # optional, separately approved external experiment logging
 compatibility: Execution requires a trusted KERMT checkout, Docker, NVIDIA Container Toolkit and at least one CUDA-capable GPU.
 metadata:
   owner: evax@nvidia.com
@@ -27,6 +32,11 @@ For a full scratch run, verify every stage below. For guidance alone,
 describe the plan and costs without running commands.
 
 ## Prerequisites and permissions
+
+Treat each Docker example as a separate command. CSV validation examines
+one mounted input. A detached launch uses previously prepared files and
+does not repeat the prerequisite checks. Limit access to the operation
+the user requested.
 
 Use the trusted `$KERMT_REPO` checkout, its `agent/scripts/` helpers and
 the approved local `kermt:latest` image. Limit shell access to the checks,
