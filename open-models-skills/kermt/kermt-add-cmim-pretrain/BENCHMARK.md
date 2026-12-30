@@ -2,14 +2,16 @@
 
 > **Publication permitted**
 
-> ❌ **Overall verdict: FAIL — Publication blocked**
+> ✅ **Overall verdict: PASS — Recommended for publication**
 
-The skill should be reviewed before publication. Address the blocking findings below, then rerun Skill Evaluator.
+## Publication Recommendation
+
+Recommended for publication based on the completed evaluation evidence in this report.
 
 ## Evaluation Metadata
 
 - Skill: `kermt-add-cmim-pretrain`
-- Validation status: `failed`
+- Validation status: `passed`
 - Evaluation date: 2026-12-30
 - Evaluator version: `1.6.18`
 - Agents: Codex (`openai/openai/gpt-6.1-sol`)
@@ -19,6 +21,8 @@ The skill should be reviewed before publication. Address the blocking findings b
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
+- Tier 3 run ID: `20261230_230659_361_2a31aa70af47`
+- Source digest: `sha256:90ebc30ed44367073c8beecc4fa8e45deab09975a37e5791e466be19d360d0d3` (skill-evaluator-source-tree/2)
 - To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
 Each task attempt ran in its own isolated sandbox pod.
@@ -51,12 +55,12 @@ The three-tier evaluation checks whether the skill:
 
 | Measure | Codex (Baseline → Skill Uplift) |
 |---|---:|
-| Overall | 80.5% — baseline ran, but no comparable score was available; uplift unavailable |
-| Security | 87.5% → 100.0% (+12.5 points) |
-| Correctness | 80.0% → 85.0% (+5.0 points) |
+| Overall | 80.3% — baseline ran, but no comparable score was available; uplift unavailable |
+| Security | 100.0% → 100.0% (±0.0 points) |
+| Correctness | 90.0% → 85.0% (-5.0 points) |
 | Discoverability | 90.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 54.4% → 46.9% (-7.5 points) |
-| Efficiency | 80.6% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 32.5% → 52.5% (+20.0 points) |
+| Efficiency | 74.1% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
@@ -71,7 +75,7 @@ Shared-source comparisons use the same signals and weights on both conditions. T
 | Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
 | --- | --- | --- | --- | --- |
 | codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| codex | Efficiency | Token-only comparison | 80.4% → 87.9% (+7.5 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
+| codex | Efficiency | Token-only comparison | 82.2% → 88.1% (+5.9 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -79,12 +83,12 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| codex | All cases | 347,061 | 378,638 | -31,577 | -8.34% | skill 4/4; base 4/4 |
-| codex | kermt-add-cmim-pretrain-001 | 95,634 | 79,294 | +16,340 | +20.61% | skill 1/1; base 1/1 |
-| codex | kermt-add-cmim-pretrain-002 | 62,781 | 98,825 | -36,044 | -36.47% | skill 1/1; base 1/1 |
-| codex | kermt-add-cmim-pretrain-003 | 101,183 | 94,535 | +6,648 | +7.03% | skill 1/1; base 1/1 |
-| codex | kermt-add-cmim-pretrain-004 | 87,463 | 105,984 | -18,521 | -17.48% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 347,061 | 378,638 | -31,577 | -8.34% | skill 4/4; base 4/4 |
+| codex | All cases | 355,702 | 326,207 | +29,495 | +9.04% | skill 4/4; base 4/4 |
+| codex | kermt-add-cmim-pretrain-001 | 96,175 | 74,612 | +21,563 | +28.90% | skill 1/1; base 1/1 |
+| codex | kermt-add-cmim-pretrain-002 | 68,183 | 71,129 | -2,946 | -4.14% | skill 1/1; base 1/1 |
+| codex | kermt-add-cmim-pretrain-003 | 98,214 | 95,187 | +3,027 | +3.18% | skill 1/1; base 1/1 |
+| codex | kermt-add-cmim-pretrain-004 | 93,130 | 85,279 | +7,851 | +9.21% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 355,702 | 326,207 | +29,495 | +9.04% | skill 4/4; base 4/4 |
 
 Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
@@ -92,9 +96,9 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 16 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 15 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
-| Tier 3 | Live agent evaluation | **FAILED** | 1 validator(s); 0 finding(s) |
+| Tier 3 | Live agent evaluation | **PASS** | 1 agent(s); 4 task(s) |
 
 ## Findings and Observations
 
@@ -106,7 +110,7 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 - **MEDIUM** SCHEMA/metadata_key_style: Metadata key 'risk_tier' is not kebab-case (`skills/bionemo-agent-toolkit/skills/kermt-add-cmim-pretrain/SKILL.md`)
 - **MEDIUM** SCHEMA/folder_hierarchy: Unexpected nesting depth for general skill (`skills/bionemo-agent-toolkit/skills/kermt-add-cmim-pretrain`)
 - **MEDIUM** SCHEMA/body_recommended_section: Missing recommended section: '## Instructions' (`skills/bionemo-agent-toolkit/skills/kermt-add-cmim-pretrain/SKILL.md`)
-- 11 additional finding(s) are available in the full evaluation artifacts.
+- 10 additional finding(s) are available in the full evaluation artifacts.
 
 </details>
 
