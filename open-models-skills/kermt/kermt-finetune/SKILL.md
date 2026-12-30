@@ -1,6 +1,6 @@
 ---
 name: kermt-finetune
-description: Finetune a pretrained KERMT encoder on labeled SMILES targets in a detached container. Do not use for embeddings or fingerprints.
+description: Run one KERMT finetune step. Check the system, download a model with consent, validate a checkpoint or CSV, prepare data or launch Docker training.
 license: Apache-2.0
 compatibility: Requires docker, nvidia-container-toolkit, and a CUDA-capable NVIDIA GPU. Designed for Claude Code, Codex, and Nemotron.
 metadata:
@@ -15,8 +15,11 @@ metadata:
 
 ## Purpose
 
-Train a supervised regression or classification model from an existing
-KERMT encoder. Use the labeled CSV and the user's requested targets.
+Use the Docker helper for the requested stage of KERMT finetuning.
+A system probe, model download or checkpoint check can be requested alone.
+Stop after the requested check and report its result. For a full training
+request, complete all applicable stages in order using the labeled SMILES
+CSV and the user's requested regression or classification targets.
 For fingerprints or similarity calculations, skip training and answer the
 question directly. Route unlabeled pretraining to `kermt-continue-pretrain`
 and prediction with an already finetuned model to `kermt-infer`.
@@ -24,9 +27,19 @@ and prediction with an already finetuned model to `kermt-infer`.
 ## Prerequisites
 
 Use a trusted `$KERMT_REPO` checkout with `agent/scripts/`, Docker, NVIDIA
-Container Toolkit and the approved local `kermt:latest` image. The helper
-mounts the checkout and the parent of a CSV. Use only approved directories
-and trusted checkpoints. Keep credentials out of the container and reports.
+Container Toolkit and the approved local `kermt:latest` image.
+
+### Permissions
+
+Use Bash only for the documented helper calls, local argument and path
+handling, and status checks on the returned container ID. The system check
+queries Docker, GPU and disk availability. Docker mounts the approved
+checkout at `/workspace`. The helper mounts a trusted checkpoint at `/ckpt`
+and the CSV directory at `/data`, both read-only. Restrict output writes to
+the fresh run under `/runs` and any approved release cache under `/model`.
+Only the opt-in release fetch needs network access to Hugging Face. The
+public release needs no token. Use an environment with `HF_TOKEN` unset
+because the helper forwards it when present. Keep credentials out of logs.
 
 **Storage and compute warning.** Before writing files, tell the user that
 the run creates a new directory under `$KERMT_REPO/runs/`. Prepared
@@ -126,8 +139,8 @@ from an observed result. For guidance alone, describe the plan and stop.
    GPU allocation and free space. Surface any `gaps`. Use `kermt-setup`
    for missing prerequisites before attempting to run.
    ```bash
-   helper="$KERMT_REPO/agent/scripts/kermt_container.sh"
-   "$helper" check_system
+   # Probe local Docker, GPU and disk readiness before container work.
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" check_system
    ```
 
 2. **Choose fresh names.** Reject a directory collision or symlink. The
@@ -145,14 +158,16 @@ from an observed result. For guidance alone, describe the plan and stop.
    destination and approximate 282 MB download. Set `MODEL_DIR` to the
    approved cache. Run the helper once. It reuses a complete bundle.
    ```bash
-   "$helper" run --model-dir "$MODEL_DIR" -- \
+   # Opt-in only. Fetch or reuse the released KERMT model in MODEL_DIR mounted at /model.
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run --model-dir "$MODEL_DIR" -- \
      "python agent/scripts/fetch_released_model.py --out /model"
    ```
    Require `ok: true`. Record `reused` and verify the expected checkpoint
    `$MODEL_DIR/kermt_contrastive_v2.0.pt` before using it as `CKPT`.
    For either source run the validator and record the observed model type.
    ```bash
-   "$helper" run --ckpt "$CKPT" -- \
+   # The helper mounts the user's CKPT file read-only at /ckpt for validation.
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run --ckpt "$CKPT" -- \
      "python agent/scripts/check_checkpoint.py --mode finetune_init --ckpt /ckpt"
    ```
    Require `ok: true`, an encoder, no existing task FFN heads and a valid
@@ -168,7 +183,7 @@ from an observed result. For guidance alone, describe the plan and stop.
    ```bash
    printf -v validate '%q ' python agent/scripts/check_data.py --mode finetune \
      --csv "/data/${FILE##*/}" "${target_args[@]}"
-   "$helper" run --data "$FILE" -- "$validate"
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run --data "$FILE" -- "$validate"
    ```
    Require `ok: true`, a SMILES column and matching numeric targets.
    Reconcile names, task type and label warnings before preparation.
@@ -192,7 +207,8 @@ from an observed result. For guidance alone, describe the plan and stop.
    ```bash
    printf -v prepare '%q ' python agent/scripts/prepare_data.py --mode finetune \
      --csv "/data/${CSV##*/}" --out /runs/data "${split_args[@]}" "${target_args[@]}"
-   "$helper" run --data "$CSV" --run-dir "$RUN_DIR" -- "$prepare"
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run \
+     --data "$CSV" --run-dir "$RUN_DIR" -- "$prepare"
    ```
    Verify `$RUN_DIR/data/prepare_data.json` reports `ok: true`, mode
    `finetune`, the exact target list and intended `split_method`. Expect
@@ -216,10 +232,12 @@ from an observed result. For guidance alone, describe the plan and stop.
    `--targets` and `--split-type` belong to preparation. The runner reads
    the manifest and launches `main.py finetune` inside the container.
    ```bash
+   # Launch a detached finetune using the validated checkpoint and prepared labeled CSV.
    printf -v launch '%q ' python agent/scripts/run_finetune_local.py \
      --ckpt /ckpt --prepare-manifest /runs/data/prepare_data.json \
      --dataset-type "$TYPE" --out /runs "${overrides[@]}"
-   "$helper" run_detached --name "$NAME" --ckpt "$CKPT" --run-dir "$RUN_DIR" -- "$launch"
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run_detached --name "$NAME" \
+     --ckpt "$CKPT" --run-dir "$RUN_DIR" -- "$launch"
    ```
    Record the returned name and ID. During a short startup check, query
    only that ID using `docker container inspect --format '{{.State.Status}}' "$ID"`.
