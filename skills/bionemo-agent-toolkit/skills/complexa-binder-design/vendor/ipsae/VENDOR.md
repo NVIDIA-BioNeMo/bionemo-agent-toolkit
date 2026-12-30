@@ -1,15 +1,19 @@
 # Vendored: ipsae.py (Dunbrack lab)
 
-`ipsae.py` is vendored **verbatim, unmodified** so the pipeline's interface score
-(ipSAE) comes from the canonical reference implementation rather than a re-derivation.
+The bundled script changes the display color for chain N to `gray40` and
+rejects pickle inputs. The AF2 reader accepts JSON only. The NumPy readers
+disable pickle explicitly. The scoring calculations are unchanged.
 
 | | |
 |---|---|
 | **Source** | https://github.com/DunbrackLab/IPSAE |
-| **File** | `https://raw.githubusercontent.com/DunbrackLab/IPSAE/main/ipsae.py` |
+| **File** | `https://raw.githubusercontent.com/DunbrackLab/IPSAE/6174cf9e71cb1bd660cc805856a18c4871a6dec3/ipsae.py` |
+| **Commit** | `6174cf9e71cb1bd660cc805856a18c4871a6dec3` |
+| **Bundled SHA-256** | `f7b8cf04a85a3c623a9c4062dbfc467bbd07875ceabc15f83bb40e8337a58e43` |
+| **Upstream SHA-256** | `10cf9b08c68c91e06cb28526cf2026f47a3980c9048fd3226d13e3304eaf1c27` |
 | **Version** | v4 (header dated "January 3, 2026: Fixed Boltz2 issues") |
-| **Retrieved** | 2026-06-10 |
-| **License** | MIT (per the script header: free to modify/redistribute for non-commercial and commercial use, provided the header information is reproduced) |
+| **Retrieved** | 2026-12-04 |
+| **License** | MIT (full upstream text in `LICENSE`; original script header preserved) |
 | **Paper** | Dunbrack, "Rēs ipSAE loquunt: What's wrong with AlphaFold's ipTM score and how to fix it", bioRxiv 2025.02.10.637595 |
 
 ## Why this version
@@ -33,4 +37,4 @@ default **10**); `dist_cutoff` affects only the interface-residue count columns.
 ipsae.py expects (`<name>.cif`, `pae_<name>.npz`, optional `confidence_<name>.json`),
 runs ipsae.py as a subprocess, and parses the `*_<pae>_<dist>.txt` output. For a
 binder↔target complex it takes **`ipsae_min` = min(asym A→B, asym B→A)** of the
-`ipSAE` (d0res) column. Do not edit `ipsae.py` here; re-vendor from upstream to update.
+`ipSAE` (d0res) column. When updating, verify the upstream digest and review the local palette and input-safety changes.

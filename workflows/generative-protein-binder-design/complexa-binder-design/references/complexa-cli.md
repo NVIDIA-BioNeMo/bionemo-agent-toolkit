@@ -1,5 +1,11 @@
 # Driving Proteina-Complexa (the `complexa` CLI)
 
+Before running a helper, obtain approval for local programs and output
+writes. External lookups may disclose identifiers or search terms. Hosted
+validation may send private sequences and structures to a third party.
+Confirm the destination and payload separately. Keep credentials, file paths
+and raw requests out of shared logs. A review permits no execution.
+
 Generation runs through the open Proteina-Complexa release and its `complexa` Hydra
 CLI. This page is the operational summary; the repo's own docs are authoritative:
 `README.md`, `docs/INFERENCE.md`, `docs/CONFIGURATION_GUIDE.md`,
@@ -8,10 +14,11 @@ CLI. This page is the operational summary; the repo's own docs are authoritative
 ## One-time setup
 
 ```bash
-git clone https://github.com/NVIDIA-Digital-Bio/Proteina-Complexa
+git clone --no-checkout https://github.com/NVIDIA-Digital-Bio/Proteina-Complexa
 cd Proteina-Complexa
+git checkout --detach abf53e953640d574ccfd687967513676f6ea7197  # release 1.0.0
 ./env/build_uv_env.sh && source .venv/bin/activate   # or: docker build -f env/docker/Dockerfile .
-complexa init                 # writes .env
+complexa init                 # writes project settings after approval
 complexa download --complexa-all   # model + autoencoder checkpoints from NGC
 ```
 

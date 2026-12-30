@@ -67,5 +67,11 @@ codonfm_source.NOTICE.txt.
 The complexa-binder-design skill includes selected tools from
 https://github.com/google-deepmind/science-skills. See the skill's NOTICE,
 vendor/science-skills/LICENSE and vendor/science-skills/VENDOR.md for
-attribution and modifications. The skill's scripts/fetch_ipsae.sh
-downloads ipSAE from https://github.com/DunbrackLab/IPSAE on demand.
+attribution and modifications.
+
+The complexa-binder-design skill bundles ipSAE under the MIT License.
+Copyright (c) 2025 Lab of Dr. Roland Dunbrack.
+https://github.com/DunbrackLab/IPSAE/tree/6174cf9e71cb1bd660cc805856a18c4871a6dec3
+The bundled copy changes a display color and rejects pickle inputs.
+See vendor/ipsae/LICENSE and vendor/ipsae/VENDOR.md in that skill for
+the license and both digests.
