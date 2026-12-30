@@ -1,6 +1,6 @@
 ---
 name: cupotential-openmm
-description: Use for OpenMM checkpoint tests or cuPotential conversion advice. The CPU test writes files and starts a separate Python process to verify restart.
+description: OpenMM and cuPotential simulation examples. Individual steps may use CUDA, write a checkpoint or launch a Python subprocess.
 license: Apache-2.0
 permissions:
   - file_read
@@ -19,6 +19,14 @@ metadata:
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
 ## Purpose
+
+Select the requested operation before using tools.
+
+| Operation | Execution and side effects |
+| --- | --- |
+| Convert a supplied system | The Python example works in memory. No checkpoint or subprocess is needed. |
+| Test a stock checkpoint | The CPU or Reference runner writes private files and starts a new interpreter. |
+| Restore a native checkpoint | The separate CUDA example reads trusted local files and uses a GPU in the current process. |
 
 The bundled Python runner exercises a stock OpenMM CPU or Reference
 simulation and writes a checkpoint. It launches another Python process

@@ -120,7 +120,11 @@ cuPotential CUDA execution and candidate-versus-reference accuracy untested.
 If CPU execution also fails, retain the exception and report that check as failed
 or unavailable; prepared code alone is not a completed CPU run.
 
-## Save and resume
+## Save and resume with CUDA
+
+Use this example only for an approved CUDA run. It saves files locally
+and restores the state in the same Python process. The separate CPU
+control above uses a new process and provides different evidence.
 
 The optional save example creates a new directory with two XML files and a
 binary checkpoint containing simulation state. Confirm the private destination
