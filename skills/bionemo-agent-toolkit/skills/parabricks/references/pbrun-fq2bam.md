@@ -22,6 +22,9 @@
 
 ## Command Shape
 
+The BAM or CRAM and temporary files may be large. Verify free space on each
+mount and choose a new destination so existing alignments remain intact.
+
 Prefer Docker commands shaped like:
 
 ```bash
@@ -124,5 +127,5 @@ For slow runtime:
 
 ## Key References
 
-- <https://docs.nvidia.com/clara/parabricks/get-started/getting-the-best-performance>
+- [Shared performance references](performance.md)
 - <https://docs.nvidia.com/clara/parabricks/tutorials/step-by-step-tutorials/fq-2-bam-tutorial>

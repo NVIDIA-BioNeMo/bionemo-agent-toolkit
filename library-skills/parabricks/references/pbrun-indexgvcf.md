@@ -13,6 +13,9 @@
 
 ## Command Shape
 
+Copying a GVCF and writing an index consume disk space. Obtain permission for
+both writes and use a private, empty staging directory.
+
 ```bash
 pbrun indexgvcf \
   --input /results/<sample.g.vcf.gz>
@@ -30,18 +33,11 @@ Verify exact flags against the selected version.
 - If the original GVCF is on a read-only mount (for example `/data`), indexing it
   in place fails. Index a **writable copy** instead and leave the original
   untouched.
-- Before copying, check for existing destination files so nothing is silently
-  overwritten:
-
-  ```bash
-  [ ! -e /results/<sample.g.vcf.gz> ] && [ ! -e /results/<sample.g.vcf.gz>.tbi ] \
-    || { echo "destination exists; choose another name or confirm overwrite"; exit 1; }
-  cp -p /data/<sample.g.vcf.gz> /results/<sample.g.vcf.gz>
-  ```
-
-  For an uncompressed `.g.vcf`, check for `<sample.g.vcf>.idx` instead of the
-  `.tbi`. Ask the user before replacing an existing GVCF or index, and make
-  clear the commands are a plan until the user runs them.
+- Use a fresh, private directory on the approved output volume. Verify free
+  space and use an exclusive copy that fails on an existing file or symlink.
+  Stop if either the copy or its expected index already exists. For an
+  uncompressed `.g.vcf`, check for the `.idx` companion. Keep this a plan
+  until the user authorizes both writes.
 
 ## IndexFeatureFile Option Mapping
 

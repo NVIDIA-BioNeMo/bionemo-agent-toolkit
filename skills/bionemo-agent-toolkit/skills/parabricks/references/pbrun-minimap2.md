@@ -15,6 +15,9 @@
 
 ## Command Shape
 
+Alignment writes a BAM or CRAM. Confirm the new file is on the approved volume,
+has enough space and cannot replace a prior alignment.
+
 ```bash
 pbrun minimap2 \
   --ref /workdir/<reference.fa> \

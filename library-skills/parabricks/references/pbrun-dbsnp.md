@@ -14,6 +14,9 @@
 
 ## Command Shape
 
+The output VCF and any companion indexes or logs require writable storage.
+Verify that their names are unused before proceeding.
+
 ```bash
 pbrun dbsnp \
   <version-specific-input-options> \

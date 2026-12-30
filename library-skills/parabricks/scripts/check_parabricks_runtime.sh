@@ -4,8 +4,9 @@
 #
 # Report GPU, container-runtime, and storage readiness on the execution host.
 #
-# Default probes inspect host state. Container tests are opt-in and may pull images;
-# callers must establish probe consent before enabling those command-line flags.
+# Obtain authorization before host inspection. Use --dry-run for a preview.
+# Each container test requires separate approval for GPU use and possible image
+# downloads. Verify image provenance and use --require-digests for pinned runs.
 
 set -o pipefail
 
@@ -19,18 +20,23 @@ DEFAULT_TIMEOUT_SECONDS=30
 TIMEOUT_KILL_AFTER_SECONDS=1
 SCHEMA_VERSION=1
 EXAMPLE_PARABRICKS_VERSION="4.8.0-1"
-PROG=$(basename "$0")
+PROG=${0##*/}
 
 usage() {
   cat <<EOF
 usage: $PROG [-h] [--path PATH] [--run-container-check] [--cuda-test-image IMAGE]
        [--run-parabricks-check] [--parabricks-version TAG | --parabricks-image IMAGE]
-       [--format {text,json}] [--timeout SECONDS]
+       [--format {text,json}] [--timeout SECONDS] [--dry-run]
+       [--include-hostname] [--require-digests]
 
-Check local NVIDIA Parabricks runtime readiness and print a report.
+After authorization, inspect OS, CPU/RAM, GPU, Docker and requested storage.
+Reports may reveal private paths. Container probes can download and run images.
 
 options:
   -h, --help                Show this help message and exit.
+  --dry-run                 Preview selected checks without inspecting the host.
+  --include-hostname        Include the machine name in the report.
+  --require-digests         Require a SHA-256 digest for every enabled container probe.
   --path PATH               Input, output, or temporary path to include in storage checks. Can be repeated.
   --run-container-check     Run a Docker CUDA container with --gpus all to test NVIDIA Container Toolkit.
   --cuda-test-image IMAGE   CUDA image with an explicit tag or SHA-256 digest. Default: $DEFAULT_CUDA_TEST_IMAGE
@@ -75,6 +81,9 @@ validate_image_reference() {
 }
 
 PATHS=()
+DRY_RUN=0
+INCLUDE_HOSTNAME=0
+REQUIRE_DIGESTS=0
 RUN_CONTAINER_CHECK=0
 RUN_PARABRICKS_CHECK=0
 CUDA_TEST_IMAGE=$DEFAULT_CUDA_TEST_IMAGE
@@ -86,6 +95,9 @@ TIMEOUT=$DEFAULT_TIMEOUT_SECONDS
 while [ $# -gt 0 ]; do
   case $1 in
     -h|--help) usage; exit 0 ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    --include-hostname) INCLUDE_HOSTNAME=1; shift ;;
+    --require-digests) REQUIRE_DIGESTS=1; shift ;;
     --run-container-check) RUN_CONTAINER_CHECK=1; shift ;;
     --run-parabricks-check) RUN_PARABRICKS_CHECK=1; shift ;;
     --path=*) PATHS+=("${1#*=}"); shift ;;
@@ -130,6 +142,31 @@ if [ -n "$PARABRICKS_VERSION" ]; then
 fi
 if [ -n "$PARABRICKS_IMAGE" ]; then
   validate_image_reference "$PARABRICKS_IMAGE" --parabricks-image
+fi
+if [ "$REQUIRE_DIGESTS" = 1 ]; then
+  if [ "$RUN_CONTAINER_CHECK" = 1 ] && [[ "$CUDA_TEST_IMAGE" != *@sha256:* ]]; then
+    die_usage "--require-digests needs a digest-pinned --cuda-test-image"
+  fi
+  if [ "$RUN_PARABRICKS_CHECK" = 1 ] && [[ "$PARABRICKS_IMAGE" != *@sha256:* ]]; then
+    die_usage "--require-digests needs a digest-pinned --parabricks-image"
+  fi
+fi
+
+# A preview must not query host tools, create files, or print supplied paths.
+if [ "$DRY_RUN" = 1 ]; then
+  if [ "$FORMAT" = json ]; then
+    printf '{"mode":"dry_run","host_checks":["os","cpu_memory","gpu","docker"],'
+    printf '"hostname":%s,"storage_paths":%s,"cuda_container":%s,"parabricks_container":%s}\n' \
+      "$INCLUDE_HOSTNAME" "${#PATHS[@]}" "$RUN_CONTAINER_CHECK" "$RUN_PARABRICKS_CHECK"
+  else
+    echo "Preview only. No probes executed."
+    echo "Host checks include OS, CPU/RAM, GPU/driver and Docker daemon access."
+    echo "Requested storage paths: ${#PATHS[@]}"
+    if [ "$INCLUDE_HOSTNAME" = 1 ]; then echo "Include the host name."; fi
+    if [ "$RUN_CONTAINER_CHECK" = 1 ]; then echo "Run CUDA container (may pull image)."; fi
+    if [ "$RUN_PARABRICKS_CHECK" = 1 ]; then echo "Run Parabricks container (may pull image)."; fi
+  fi
+  exit 0
 fi
 
 # ---------------------------------------------------------------------------
@@ -216,7 +253,8 @@ add_unique() {
 # ---------------------------------------------------------------------------
 
 check_target() {
-  HOST=$(uname -n 2>/dev/null)
+  HOST=""
+  if [ "$INCLUDE_HOSTNAME" = 1 ]; then HOST=$(uname -n 2>/dev/null); fi
   SYSTEM=$(uname -s)
   RELEASE=$(uname -r)
   MACHINE=$(uname -m)
@@ -344,7 +382,7 @@ check_docker() {
   DOCKER_VERSION=$(grep -oiE 'version[[:space:]]+[0-9]+(\.[0-9]+){1,2}' <<<"$CMD_OUT" \
     | head -n 1 | awk '{ print $2 }')
 
-  run_cmd docker info --format '{{json .}}'
+  run_cmd docker info --format '{{.ServerVersion}}'
   DOCKER_STATUS=ok
   local details=""
   if [ -n "$DOCKER_VERSION" ] && docker_version_too_old "$DOCKER_VERSION"; then
@@ -375,6 +413,11 @@ check_docker_gpu_container() {
     DGC_DETAIL="Docker is missing, so Docker GPU access cannot be tested."
     return
   fi
+  if [ "$DOCKER_DAEMON_ACCESS" != true ]; then
+    DGC_STATUS=not_checked
+    DGC_REASON="Docker daemon access was not verified."
+    return
+  fi
   DGC_IMAGE=$CUDA_TEST_IMAGE
   run_cmd docker run --rm --gpus all "$CUDA_TEST_IMAGE" nvidia-smi
   if [ "$CMD_RC" = 0 ]; then
@@ -400,6 +443,11 @@ check_parabricks_container() {
     PB_DETAIL="Docker is missing, so Parabricks container access cannot be tested."
     return
   fi
+  if [ "$DOCKER_DAEMON_ACCESS" != true ]; then
+    PB_STATUS=not_checked
+    PB_REASON="Docker daemon access was not verified."
+    return
+  fi
   PB_IMAGE=${PARABRICKS_IMAGE:-"nvcr.io/nvidia/clara/clara-parabricks:$PARABRICKS_VERSION"}
   run_cmd docker run --rm --gpus all "$PB_IMAGE" pbrun --help
   if [ "$CMD_RC" = 0 ]; then
@@ -417,7 +465,7 @@ check_storage_path() {
   local path=$1 target parent total_kib used_kib free_kib
   case $path in
     "~") path=$HOME ;;
-    "~/"*) path="$HOME/${path#"~/"}" ;;
+    \~/*) path="$HOME/${path:2}" ;;
   esac
 
   target=$path
@@ -634,44 +682,34 @@ json_num() {
 # json_obj INDENT key rendered_value [key rendered_value ...]
 # Pairs whose rendered value is empty are omitted.
 json_obj() {
-  local indent=$1 pad inner key sep="" out="{"
+  local indent=$1 pad key sep=""
   shift
   printf -v pad '%*s' "$indent" ''
-  inner="$pad  "
+  printf '{'
   while [ $# -ge 2 ]; do
     if [ -n "$2" ]; then
       key=$(json_str "$1")
-      out+="$sep"
-      out+=$'\n'
-      out+="$inner$key: $2"
+      printf '%s\n%s  %s: %s' "$sep" "$pad" "$key" "$2"
       sep=","
     fi
     shift 2
   done
-  if [ -n "$sep" ]; then
-    out+=$'\n'
-    out+="$pad"
-  fi
-  printf '%s}' "$out"
+  if [ -n "$sep" ]; then printf '\n%s' "$pad"; fi
+  printf '}'
 }
 
 # json_arr INDENT rendered_item [rendered_item ...]
 json_arr() {
-  local indent=$1 pad inner item sep="" out="["
+  local indent=$1 pad item sep=""
   shift
   printf -v pad '%*s' "$indent" ''
-  inner="$pad  "
+  printf '['
   for item in "$@"; do
-    out+="$sep"
-    out+=$'\n'
-    out+="$inner$item"
+    printf '%s\n%s  %s' "$sep" "$pad" "$item"
     sep=","
   done
-  if [ -n "$sep" ]; then
-    out+=$'\n'
-    out+="$pad"
-  fi
-  printf '%s]' "$out"
+  if [ -n "$sep" ]; then printf '\n%s' "$pad"; fi
+  printf ']'
 }
 
 lines_to_json_arr() {
@@ -798,6 +836,11 @@ render_json() {
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
+echo "Inspecting OS, CPU/RAM, GPU/driver, Docker and requested storage. Keep paths and host details private." >&2
+if [ "$RUN_CONTAINER_CHECK" = 1 ] || [ "$RUN_PARABRICKS_CHECK" = 1 ]; then
+  echo "Selected Docker probes may download and run images with GPU access." >&2
+fi
 
 check_target
 check_os

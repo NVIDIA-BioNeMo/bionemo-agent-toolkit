@@ -13,6 +13,9 @@
 
 ## Command Shape
 
+Check space for alignment and variant outputs together. Before writing, verify
+every BAM and VCF or gVCF path is new and private.
+
 ```bash
 pbrun pangenome_germline \
   <version-specific-pangenome-resource-options> \

@@ -15,6 +15,9 @@
 
 ## Command Shape
 
+This example writes VCF or gVCF results and may create companion files. Confirm
+there are no collisions in the approved private output directory.
+
 ```bash
 pbrun deepvariant \
   --ref /workdir/<reference.fa> \

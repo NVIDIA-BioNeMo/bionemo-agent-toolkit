@@ -16,6 +16,9 @@
 
 ## Command Shape
 
+The run consumes compute time and writes potentially large variant files and
+logs. Confirm capacity and create a fresh, restricted output location.
+
 ```bash
 pbrun pacbio_germline \
   --ref /workdir/<reference.fa> \

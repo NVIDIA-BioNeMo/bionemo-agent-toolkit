@@ -15,6 +15,9 @@
 
 ## Command Shape
 
+Check the GPU budget and reserve private storage for variant files and logs. A
+reused output directory may overwrite sensitive results.
+
 ```bash
 pbrun ont_germline \
   --ref /workdir/<reference.fa> \

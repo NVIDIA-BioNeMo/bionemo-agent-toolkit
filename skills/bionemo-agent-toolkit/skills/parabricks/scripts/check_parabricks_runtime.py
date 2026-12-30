@@ -3,6 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compatibility entry point for callers of the former Python readiness helper.
 
+Starts the adjacent Bash script as a child process. Obtain permission before
+inspecting the host, GPU, Docker or storage. Reports may expose private paths.
+Use --dry-run for a preview. Container probes can pull and run images.
+
 Usage:
     python3 scripts/check_parabricks_runtime.py [readiness options]
 Arguments:
@@ -25,6 +29,9 @@ SIGNAL_EXIT_OFFSET = 128
 
 def main():
     script = Path(__file__).resolve().with_suffix(".sh")
+    if not script.is_file():
+        print("Cannot start the Bash readiness helper: missing script", file=sys.stderr)
+        return 2
     try:
         helper = subprocess.Popen(["bash", str(script), *sys.argv[1:]], shell=False)
     except OSError as exc:

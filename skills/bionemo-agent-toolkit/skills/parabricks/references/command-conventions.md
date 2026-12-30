@@ -15,18 +15,27 @@ NGC manifest digest and record the digest with the run. An image's local
 `RepoDigests` after an authorized pull can identify the downloaded manifest;
 do not invent a digest or silently switch releases.
 
-This is a template: replace the digest and paths with verified values before
-execution. Image pulls and container launches require the user's execution
-authorization. Mount only the required inputs, outputs and scratch directories:
+This example assumes a previously approved, locally available image and
+a reviewed argument array `tool_args` beginning with the selected subcommand.
+It never pulls an image. Check the registry signature and manifest digest
+beforehand. Set `PARABRICKS_DIGEST` to the verified SHA-256 value. Replace the
+mount paths with approved locations and confirm permission to use the GPUs
+and write results. The input mount stays read-only.
 
 ```bash
-docker run --rm --gpus all \
+[[ ${PARABRICKS_DIGEST:-} =~ ^[0-9a-f]{64}$ && -n ${tool_args[0]:-} ]] || exit 2
+docker run --rm --pull=never --gpus all \
   --volume /host/input:/workdir:ro \
   --volume /host/output:/outputdir \
   --workdir /outputdir \
-  nvcr.io/nvidia/clara/clara-parabricks@sha256:<verified-digest> \
-  pbrun <selected-tool> <tool-specific-options>
+  "nvcr.io/nvidia/clara/clara-parabricks@sha256:$PARABRICKS_DIGEST" \
+  pbrun "${tool_args[@]}"
 ```
+
+Review the full command first. Running it may write large files, overwrite
+prior results or expose sensitive identifiers in logs. Use a new private
+directory for outputs, logs and scratch files. Check free space and permissions
+on the actual mounted filesystems. Stop on a name collision.
 
 If a tool writes beside an input, use a writable working copy rather than making
 the original input directory writable. Keep sample data and registry credentials
@@ -45,6 +54,15 @@ For runtime or installation questions, use the runtime reference linked from
 SKILL.md. Probe the intended execution
 host; local hardware does not describe a remote target. Follow the skill's probe
 consent rules. Preparing a workload command does not authorize executing it.
+
+## Somatic input checklist
+
+Confirm the selected version supports the requested tumor-normal or tumor-only
+mode. Collect the reference FASTA, tumor input and, when applicable, normal
+input. Exclude germline calling. Never infer sample relationships or invent
+panel-of-normals, germline or other resources.
+Confirm the supported BAM/CRAM or other input format, sample names,
+required resources and output destination. Keep identifiers and logs private.
 
 ## Translating options
 

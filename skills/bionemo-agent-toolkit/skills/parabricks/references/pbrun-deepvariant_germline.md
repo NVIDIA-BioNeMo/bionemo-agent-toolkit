@@ -17,6 +17,9 @@
 
 ## Command Shape
 
+The pipeline consumes GPU time and can create large result files. Confirm the
+allocation, free space and an empty destination before running.
+
 ```bash
 pbrun deepvariant_germline \
   --ref /workdir/<reference.fa> \

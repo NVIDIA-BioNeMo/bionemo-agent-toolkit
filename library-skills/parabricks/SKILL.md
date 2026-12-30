@@ -1,25 +1,29 @@
 ---
 name: parabricks
-description: >-
-  Plan NVIDIA Parabricks pbrun commands, translate CPU options and check runtime
-  readiness. Use for individual tools, including planning-only questions.
+description: NVIDIA Parabricks helpers. Draft pbrun commands, inspect host readiness or explicitly opt into pulling and running GPU containers.
 license: CC-BY-4.0 AND Apache-2.0
+permissions:
+  - file_read
+  - file_write
+  - network
+  - shell
 metadata:
   author: "Angel Pizarro <apizarro@nvidia.com>"
   version: "1.4.0"
-  tags:
-    - parabricks
-    - genomics
-    - nvidia
+  tags: "parabricks, genomics, nvidia"
 ---
 
 # Parabricks
 
 ## Purpose
 
-Use this skill to discover the right NVIDIA Parabricks `pbrun` command, assess
-runtime readiness, and generate version-aware command guidance for individual
-tools.
+Choose one task for a specific Parabricks tool. The references contain
+individual command and staging examples. Each template only illustrates
+the indicated command. The STAR translator reads a supplied manifest and
+prints a draft without running it. A separate Bash helper inspects the
+execution host. Container probes can pull and run an image only when
+explicitly selected. See [Access and consent](#access-and-consent) before
+using any command or script.
 
 Do **not** use this skill for whole-workflow inspection, acceleration planning,
 or wiring optional GPU branches. For pipeline-level work, use
@@ -53,12 +57,25 @@ or wiring optional GPU branches. For pipeline-level work, use
   See [runtime-environment.md](references/runtime-environment.md) for
   version-specific requirements and checks.
 
-Tool scope: read this skill's references and user-supplied manifests; write only
-requested command artifacts. Use the bundled helpers for translation or an
-authorized host inspection. Documentation lookups use [docs.nvidia.com](https://docs.nvidia.com); image
-access uses the selected registry only for authorized container execution.
-These instructions do not grant tool permissions; the host's permission policy
-still applies to shell, file, network and optional documentation MCP access.
+### Access and consent
+
+- For planning, read the bundled references and supplied manifests. Keep
+  private data and credentials out of network requests. Limit any approved
+  lookups to official public documentation.
+- Obtain permission before running shell commands. Explain that host checks
+  inspect OS, hardware, GPU drivers, Docker daemon access and requested paths.
+  Active runtime checks create a private temporary directory, capture
+  command output and errors there and remove it on exit. Use a trusted
+  temporary location. The dry run skips these writes. Other file writes
+  require separate approval for the requested output.
+  Reports may expose system details. Review and redact them before sharing.
+- Each container probe needs explicit approval for GPU use, possible registry
+  downloads and execution of the selected image. Verify its provenance and
+  use a trusted SHA-256 digest. Keep host permission controls in force.
+- Review generated commands with the user before execution. Warn that a
+  workload may overwrite files or fill storage. Verify mounts, quotas and
+  permissions. Keep inputs read-only and use new private output and scratch
+  directories. Write only requested artifacts to approved paths.
 
 ## Inputs
 
@@ -106,6 +123,10 @@ clinical interpretation, or promise exact runtime without benchmark data.
    planning-only work, check command text against the references and supplied
    facts. Filesystem, container and output checks apply only to an authorized
    execution. Do not turn command preparation into a readiness inspection.
+   For `rna_fq2bam`, keep both required output arguments (`--output-dir` and
+   `--out-bam`) from its reference. Distinguish documented expected outputs
+   from observed files, and leave workload speedups and unresolved licensing
+   conditions unverified rather than inferring them from a command template.
 
 ## Available Scripts
 
@@ -114,7 +135,8 @@ that directory. See the helper prerequisites above.
 
 | Script | Purpose | Arguments |
 | --- | --- | --- |
-| `scripts/check_parabricks_runtime.sh` | Inspect the execution host; report gaps without installing anything | `--path DIR` (repeatable), `--format text\|json`, `--timeout SECONDS`; container probes require `--run-container-check` or `--run-parabricks-check` with `--parabricks-version TAG` / `--parabricks-image IMAGE` |
+| `scripts/check_parabricks_runtime.sh` | Preview or run approved host checks. Container probes are opt-in. | `--dry-run`, `--path DIR` (repeatable), `--format text\|json`, `--timeout SECONDS`. See [container flags and digest checks](references/runtime-environment.md). |
+| `scripts/check_parabricks_runtime.py` | Legacy entry point. Starts the bundled Bash script as a child process. | Same options and permission requirements as the Bash script. |
 | `scripts/translate_star_to_parabricks.py` | Convert explicit STAR argument arrays to reviewed command drafts | `--input FILE` or `--input -`; [request and output schema](references/rna-translation.md) |
 
 ## Output Format
@@ -144,20 +166,24 @@ Common routes:
 | GVCF indexing / joint genotyping | [indexgvcf](references/pbrun-indexgvcf.md) / [genotypegvcf](references/pbrun-genotypegvcf.md) |
 | Panel-of-normals preparation / annotation | [prepon](references/pbrun-prepon.md) / [postpon](references/pbrun-postpon.md) |
 | BWA performance options | [performance](references/performance.md) |
+| Minimap2 controls | [shared controls](references/minimap2-controls.md) |
 
 ## Examples
 
 ### Runtime Readiness
 
-For GPU, driver, Docker, container, storage, or installation questions, read
-[runtime-environment.md](references/runtime-environment.md) and prefer:
+For a readiness question, use supplied evidence first. Review the
+[runtime guide](references/runtime-environment.md) and explain the planned
+checks before inspecting the target. To preview the checks without probes,
+use `bash scripts/check_parabricks_runtime.sh --dry-run`. Only after the
+user approves host inspection, run the following command.
 
 ```bash
 bash scripts/check_parabricks_runtime.sh --format json
 ```
 
-Add `--path <dir>` for known input/output/tmp paths. Run container probes only
-with user consent.
+Add `--path` only for approved locations. For authorized container checks
+use `--require-digests` and supply each selected image by verified digest.
 
 ### STAR Translation
 

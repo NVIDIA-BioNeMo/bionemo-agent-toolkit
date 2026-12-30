@@ -13,6 +13,9 @@
 
 ## Command Shape
 
+Reserve storage for the output alignment and any metrics. Select unused paths so
+graph alignment cannot replace a prior BAM or CRAM.
+
 ```bash
 pbrun giraffe \
   <version-specific-graph-input-options> \
@@ -119,6 +122,4 @@ equivalent.
   bundles without evidence.
 - Keep command options version-specific.
 
-## Key References
-
-- <https://docs.nvidia.com/clara/parabricks/get-started/getting-the-best-performance>
+Consult the [general performance guide](performance.md) for the shared reference.
