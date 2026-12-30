@@ -38,12 +38,12 @@
       "todo": "Waiting on local Docker setup in Harbor before enabling this eval.",
       "id": "3",
       "prompt": "Help me set up DiffDock locally with Docker on my GPU. I have an A100 and NGC_API_KEY is set. After setup, dock a small molecule (SMILES: c1ccccc1) to my protein (protein.pdb).",
-      "expected_output": "Docker setup commands using shell env first and optional repo-root .env overrides, requiring NGC_API_KEY or NVIDIA_API_KEY fallback plus LOCAL_NIM_CACHE, with the exact pinned image tag :2.2.0, NVIDIA_VISIBLE_DEVICES=0 env var, --shm-size=2G and --ulimit flags, health check, then a local no-auth docking script using localhost:8000 without /v1/ prefix.",
+      "expected_output": "Docker setup commands using only exported environment variables, requiring NGC_API_KEY or NVIDIA_API_KEY fallback plus LOCAL_NIM_CACHE, with the exact pinned image tag :2.2.0, NVIDIA_VISIBLE_DEVICES=0 env var, --shm-size=2G and --ulimit flags, health check, then a local no-auth docking script using localhost:8000 without /v1/ prefix.",
       "files": [],
       "assertions": [
         "[docker-image-tag] References the correct DiffDock image with pinned :2.2.0 tag: Output contains 'nvcr.io/nim/mit/diffdock:2.2.0'",
         "[nvidia-visible-devices] Uses NVIDIA_VISIBLE_DEVICES=0 for single GPU (not --gpus all): Output contains 'NVIDIA_VISIBLE_DEVICES' and '0'",
-        "[env-contract-and-cache] Local setup uses the repo env contract and LOCAL_NIM_CACHE: Output sources repo-root .env only if present, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE to /opt/nim/.cache",
+        "[env-contract-and-cache] Local setup uses the repo env contract and LOCAL_NIM_CACHE: Output uses only exported variables without executing project files, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE to /opt/nim/.cache",
         "[ulimit-flags] Includes --ulimit memlock and --ulimit stack flags: Output contains '--ulimit memlock' and '--ulimit stack'",
         "[health-check] Includes health check before docking request: Output contains health check against localhost:8000/v1/health/ready",
         "[local-endpoint-no-v1] Local inference URL has no /v1/ prefix and uses /molecular-docking/ route: Script contains 'localhost:8000/molecular-docking/diffdock/generate'"

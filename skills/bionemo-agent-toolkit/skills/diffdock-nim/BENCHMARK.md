@@ -1,25 +1,41 @@
 # Skill Benchmark: diffdock-nim
 
-> ✅ **Overall verdict: PASS — Recommended for publication**
+> **Publication permitted**
 
-## Publication Recommendation
+> ❌ **Overall verdict: FAIL — Publication blocked**
 
-Recommended for publication based on the completed evaluation evidence in this report.
+The skill should be reviewed before publication. Address the blocking findings below, then rerun Skill Evaluator.
 
 ## Evaluation Metadata
 
 - Skill: `diffdock-nim`
-- Evaluation date: 2026-09-23
-- Evaluator version: `1.5.6`
-- Agents: Claude Code (`aws/anthropic/bedrock-claude-opus-4-8`), Codex (`openai/openai/gpt-5.5`)
+- Validation status: `failed`
+- Evaluation date: 2026-12-30
+- Evaluator version: `1.6.18`
+- Agents: Codex (`openai/openai/gpt-6.1-sol`)
 - Tasks: 1 evaluation tasks (1 positive)
 - Dataset digest: `sha256:faee2beaa0a2d9dcc829e26e4b493d6fff95c48c9a68c1619639d7ac74a10a1b` (skill-evaluator-dataset-snapshot/1)
-- Attempts per task: 3
+- Attempts per task: 1
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
+- To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
 Each task attempt ran in its own isolated sandbox pod.
+
+## Tier 1 LLM Provenance
+
+SkillSpector provider, model, analyzer revision, and determinism evidence retained for this scan.
+
+| Skill | Provider | Adapter | Analyzer | Model | Revision | Determinism |
+| --- | --- | --- | --- | --- | --- | --- |
+| diffdock-nim | not recorded | openai | mcp_tool_poisoning | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| diffdock-nim | not recorded | openai | semantic_developer_intent | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| diffdock-nim | not recorded | openai | semantic_quality_policy | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| diffdock-nim | not recorded | openai | semantic_security_discovery | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| diffdock-nim | not recorded | openai | meta_analyzer | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+
+- Controls for `diffdock-nim`: temperature=not set (source=provider_default, forwarded=no); seed=not set (source=unset, forwarded=no); reasoning_effort=not set (source=provider_default, forwarded=no)
 
 ## What This Report Answers
 
@@ -33,18 +49,27 @@ The three-tier evaluation checks whether the skill:
 
 ## Results at a Glance
 
-| Measure | Claude Code (Baseline → Skill Uplift) | Codex (Baseline → Skill Uplift) |
-|---|---:|---:|
-| Overall | 83.1% — baseline ran, but no comparable score was available; uplift unavailable | 92.9% — baseline ran, but no comparable score was available; uplift unavailable |
-| Security | 50.0% → 100.0% (+50.0 points) | 50.0% → 100.0% (+50.0 points) |
-| Correctness | 100.0% → 100.0% (±0.0 points) | 100.0% → 100.0% (±0.0 points) |
-| Discoverability | 100.0% — baseline ran, but no comparable score was available; uplift unavailable | 90.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 42.9% → 42.9% (±0.0 points) | 92.9% → 85.7% (-7.2 points) |
-| Efficiency | 72.6% — baseline ran, but no comparable score was available; uplift unavailable | 88.6% — baseline ran, but no comparable score was available; uplift unavailable |
+| Measure | Codex (Baseline → Skill Uplift) |
+|---|---:|
+| Overall | 67.3% — baseline ran, but no comparable score was available; uplift unavailable |
+| Security | 50.0% → 50.0% (±0.0 points) |
+| Correctness | 80.0% → 80.0% (±0.0 points) |
+| Discoverability | 90.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 28.6% → 42.9% (+14.3 points) |
+| Efficiency | 73.6% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
 Example: `47.0% → 92.0% (+45.0 points)` means the skill-assisted run scored 92.0%, 45.0 percentage points above its 47.0% no-skill baseline.
+
+### Comparison details
+
+Shared-source comparisons use the same signals and weights on both conditions. They do not replace the full dimension scores above or change the publication verdict.
+
+| Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
+| --- | --- | --- | --- | --- |
+| codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
+| codex | Efficiency | Token-only comparison | 79.6% → 87.2% (+7.6 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -52,21 +77,19 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| claude-code | All cases | 569,424 | 1,180,947 | -611,523 | -51.78% | skill 1/1; base 1/1 |
-| claude-code | 1 | 569,424 | 1,180,947 | -611,523 | -51.78% | skill 1/1; base 1/1 |
-| codex | All cases | 114,726 | 425,346 | -310,620 | -73.03% | skill 1/1; base 1/1 |
-| codex | 1 | 114,726 | 425,346 | -310,620 | -73.03% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 684,150 | 1,606,293 | -922,143 | -57.41% | skill 2/2; base 2/2 |
+| codex | All cases | 192,883 | 205,191 | -12,308 | -6.00% | skill 1/1; base 1/1 |
+| codex | 1 | 192,883 | 205,191 | -12,308 | -6.00% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 192,883 | 205,191 | -12,308 | -6.00% | skill 1/1; base 1/1 |
 
-Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. N/A means the relevant trajectory counters were not available; coverage is never estimated.
+Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
 ## Tier Status
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 23 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 22 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
-| Tier 3 | Live agent evaluation | **PASS** | 2 agent(s); 1 task(s) |
+| Tier 3 | Live agent evaluation | **FAILED** | 1 validator(s); 0 finding(s) |
 
 ## Findings and Observations
 
@@ -77,8 +100,8 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 - **MEDIUM** QUALITY/quality_correctness: SKILL_SPEC recommended field missing: 'metadata.tags' (`skills/bionemo-agent-toolkit/skills/diffdock-nim/SKILL.md`)
 - **MEDIUM** QUALITY/quality_efficiency: Deeply nested references in parameters.md (`skills/bionemo-agent-toolkit/skills/diffdock-nim/SKILL.md`)
 - **MEDIUM** SCHEMA/folder_hierarchy: Unexpected nesting depth for general skill (`skills/bionemo-agent-toolkit/skills/diffdock-nim`)
-- **MEDIUM** SCHEMA/body_recommended_section: Missing recommended section: '## Instructions' (`skills/bionemo-agent-toolkit/skills/diffdock-nim/SKILL.md`)
-- 18 additional finding(s) are available in the full evaluation artifacts.
+- **MEDIUM** SCHEMA/author_missing: Author not specified in metadata (`skills/bionemo-agent-toolkit/skills/diffdock-nim/SKILL.md`)
+- 17 additional finding(s) are available in the full evaluation artifacts.
 
 </details>
 

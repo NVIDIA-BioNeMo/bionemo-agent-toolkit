@@ -1,5 +1,9 @@
 # DiffDock NIM — API Reference
 
+Review the [access requirements](../SKILL.md#instructions) before
+selecting an endpoint. Hosted transfer and registry login require
+approval for their respective destinations.
+
 ## Endpoints
 
 | Mode | Method | URL |
@@ -45,30 +49,38 @@
 ### Accessing poses
 
 ```python
+# DiffDock display only. Inspect a previously obtained result.
 for i, (pose, conf) in enumerate(zip(result["ligand_positions"], result["position_confidence"])):
     print(f"Pose {i+1}: confidence={conf:.4f}")
-    # pose is a complete SDF string — save directly to .sdf file
+    # Saving a pose requires separate approval for the destination.
 ```
 
 ---
 
 ## Input Preparation
 
+Each example below prepares one input locally. Read only the selected files
+in a trusted directory after checking their paths. Keep terminal output
+private because the shell example prints the filtered file contents.
+
 ### Protein: ATOM records only
 
 ```python
+# DiffDock input only. Read the approved PDB file and filter it locally.
 raw_pdb = Path("protein.pdb").read_text()
 protein = "\n".join(line for line in raw_pdb.splitlines() if line.startswith("ATOM"))
 ```
 
 Bash equivalent:
 ```bash
+# DiffDock input only. Print filtered records from the approved local PDB.
 grep -E '^ATOM' protein.pdb | sed -z 's/\n/\\n/g'
 ```
 
 ### Ligand as SMILES (`ligand_file_type: "txt"`)
 
 ```python
+# DiffDock input only. Set a SMILES literal and file type in memory.
 # One SMILES per line; for a single ligand:
 ligand = "CC(=O)OC1=CC=CC=C1C(=O)O"   # no escaping needed in Python
 ligand_file_type = "txt"
@@ -77,6 +89,7 @@ ligand_file_type = "txt"
 ### Ligand as SDF
 
 ```python
+# DiffDock input only. Read the approved local SDF and set its file type.
 ligand = Path("ligand.sdf").read_text()
 ligand_file_type = "sdf"
 ```
@@ -85,22 +98,30 @@ ligand_file_type = "sdf"
 
 ## Docker Reference
 
+Run the setup in a fresh Bash session, with explicit approval for registry
+login, model downloads, GPU use and the writable cache mount.
+Login sends the key to `nvcr.io` and can persist credentials.
+Use a credential helper and short-lived secrets. Never paste
+keys into commands or logs. Docker administrators can inspect the container
+environment. Choose a dedicated, trusted cache directory with permissions
+for the container user. Do not relax permissions on an existing directory.
+
 ```bash
-set -a
-[ -f .env ] && . ./.env
-set +a
+# DiffDock Docker setup only. Requires separate deployment approval.
+set +x
+set -e
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
 fi
-: "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY in the environment or repo-root .env}"
+: "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY in the environment}"
 
-echo "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
-: "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE in the environment or repo-root .env}"
+: "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE in the environment}"
 export NIM_TEST_GPU="${NIM_TEST_GPU:-0}"
-mkdir -p "${LOCAL_NIM_CACHE}"
-chmod u=rwx,go=rx "${LOCAL_NIM_CACHE}"
+[[ "$LOCAL_NIM_CACHE" = /* && "$LOCAL_NIM_CACHE" != / && ! -L "$LOCAL_NIM_CACHE" ]] || exit 1
+mkdir -p -m 700 -- "$LOCAL_NIM_CACHE"
 
 docker run --rm -it --name diffdock-nim \
   --runtime=nvidia \
@@ -110,7 +131,7 @@ docker run --rm -it --name diffdock-nim \
   --ulimit stack=67108864 \
   -e NGC_API_KEY \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/mit/diffdock:2.2.0
 ```
 

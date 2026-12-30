@@ -1,5 +1,10 @@
 # DiffDock Validation
 
+These records can contain sensitive inputs and results. Save only requested
+files after confirming the private output directory and retention policy.
+Create new files with owner-only access. Omit credentials and headers,
+redact sensitive content before sharing and keep raw data out of logs.
+
 ## Input Checks
 
 - Confirm the receptor string contains at least one ATOM record.
@@ -18,9 +23,9 @@
 - `ligand_positions` exists, is non-empty, and contains SDF-format strings.
 - `position_confidence` exists and has the same length as `ligand_positions`.
 - Confidence values are numeric and finite.
-- Save each pose to a separate `.sdf` file with rank and confidence in the
-  filename.
-- Save request metadata and response metadata for reproducibility.
+- For an approved export, save each pose to a new `.sdf` file with rank and
+  confidence in the filename under `diffdock_poses/`.
+- Retain requested metadata in the same private directory only.
 
 ## Scientific Checks
 

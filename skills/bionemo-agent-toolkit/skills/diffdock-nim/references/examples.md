@@ -1,5 +1,11 @@
 # DiffDock Examples
 
+Follow the [file and transfer rules](../SKILL.md#instructions).
+
+The request examples read `protein.pdb` in the current directory.
+Confirm the file before reading it. Hosted mode uploads the receptor
+records and ligand to NVIDIA. Verify separate approval for that transfer.
+
 ## Hosted SMILES Request
 
 ```python
@@ -24,13 +30,15 @@ payload = {
     "steps": 18,
     "save_trajectory": False,
 }
-headers = {
-    "Content-Type": "application/json",
-    "Authorization": f"Bearer {os.getenv('NGC_API_KEY')}",
-}
+token = os.environ.get("NGC_API_KEY")
+if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+    raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
+headers = {"Content-Type": "application/json"}
+headers["Authorization"] = f"Bearer {token}"
 r = requests.post(
     "https://health.api.nvidia.com/v1/biology/mit/diffdock",
     headers=headers,
+    allow_redirects=False,
     json=payload,
     timeout=300,
 )
@@ -58,6 +66,7 @@ r = requests.post(
     "http://localhost:8000/molecular-docking/diffdock/generate",
     headers={"Content-Type": "application/json"},
     json=payload,
+    allow_redirects=False,
     timeout=300,
 )
 r.raise_for_status()
@@ -66,7 +75,13 @@ result = r.json()
 
 ## Save Ranked Poses
 
+This export uses an existing `result` from an authorized request. It
+creates `diffdock_poses/pose_<rank>_conf_<score>.sdf` files and prints scores
+and paths. Confirm the output location first. Start in the approved private
+directory and stop if the folder already exists.
+
 ```python
+# DiffDock export only. Write approved SDF files from an existing result.
 from pathlib import Path
 
 poses = result["ligand_positions"]
@@ -75,14 +90,18 @@ if len(poses) != len(scores):
     raise ValueError("ligand_positions and position_confidence length mismatch")
 
 out_dir = Path("diffdock_poses")
-out_dir.mkdir(exist_ok=True)
+out_dir.mkdir(mode=0o700, exist_ok=False)
 for rank, (pose_sdf, score) in enumerate(zip(poses, scores), start=1):
     path = out_dir / f"pose_{rank:02d}_conf_{float(score):.3f}.sdf"
-    path.write_text(pose_sdf)
+    with path.open("x", encoding="utf-8") as output:
+        output.write(pose_sdf)
     print(f"rank={rank} confidence={float(score):.4f} path={path}")
 ```
 
-## Hosted SDF Request
+## Hosted SDF Payload
+
+This example only builds a payload from the existing `protein` and an
+approved local `ligand.sdf`. It sends no request.
 
 ```python
 payload = {
