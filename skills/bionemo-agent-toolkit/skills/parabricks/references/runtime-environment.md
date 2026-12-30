@@ -99,46 +99,24 @@ The following commands inspect the execution host and may reveal private
 system details. Run only authorized checks for facts the helper could not
 resolve. For a remote host, request a redacted report from its operator.
 
-For operating system and kernel:
+Prefer the scoped runtime helper above. If a field is missing, request
+only the relevant evidence from the operator.
 
-```bash
-uname -srm
-cat /etc/os-release
-```
-
-For NVIDIA GPU and driver details:
-
-```bash
-nvidia-smi
-nvidia-smi --query-gpu=name,memory.total,memory.free,driver_version,compute_cap --format=csv
-nvidia-smi -L
-```
+| Missing field | Evidence to request |
+| --- | --- |
+| OS and kernel | Distribution and version from `/etc/os-release`, kernel and architecture from `uname -srm` |
+| GPU | Device model, free and total memory, compute capability and driver from `nvidia-smi` |
+| CPU and RAM | CPU count from `lscpu` and `MemTotal` from `/proc/meminfo` |
+| Storage | Free space for each approved input, output and scratch path |
+| Docker | CLI version and, only if installed and access is approved, server version from `docker info` |
 
 Read the driver-supported CUDA version from the plain `nvidia-smi` banner;
 `cuda_version` is not a supported `--query-gpu` field. This is the driver's
 CUDA capability, not evidence of an installed host CUDA toolkit. The helper's
 JSON `cuda_version` field has this meaning and is `null` when unavailable.
 
-For CPU and memory on Linux:
-
-```bash
-lscpu
-cat /proc/meminfo | grep MemTotal
-cat /proc/cpuinfo | grep processor | wc -l
-```
-
-For storage:
-
-```bash
-df -h -- "${INPUT_DIR:?}" "${OUTPUT_DIR:?}" "${TMP_DIR:?}"
-```
-
-For Docker, use the CLI checks below. Run `docker info` only if `docker --version`
-succeeds; a missing CLI or failed daemon-access check is a readiness blocker.
-
-```bash
-docker --version && docker info --format '{{.ServerVersion}}'
-```
+Treat a missing Docker CLI or failed daemon-access check as a readiness
+blocker. Do not request a full system report or change permissions.
 
 When Docker is available and daemon access succeeds, use the opt-in helper
 probes above. Select an image appropriate to the target release and driver.

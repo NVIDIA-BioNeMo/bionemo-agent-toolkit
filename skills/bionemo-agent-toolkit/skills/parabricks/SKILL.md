@@ -1,6 +1,6 @@
 ---
 name: parabricks
-description: Use Parabricks pbrun command templates, STAR translation or opt-in Bash checks for host, GPU, disk and Docker readiness, including image pulls.
+description: Use for a specific NVIDIA Parabricks task. Each example or helper covers one part of preparing a pbrun command or checking its prerequisites.
 license: CC-BY-4.0 AND Apache-2.0
 permissions:
   - file_read
@@ -17,9 +17,12 @@ metadata:
 ## Purpose
 
 Choose one task for a specific Parabricks tool. The references contain
-individual command and staging examples. The Python translator reads a
-supplied manifest and prints a draft. A separate Bash helper inspects the
-execution host and can launch selected containers with approval.
+individual command and staging examples. Each template only illustrates
+the indicated command. The STAR translator reads a supplied manifest and
+prints a draft without running it. A separate Bash helper inspects the
+execution host. Container probes can pull and run an image only when
+explicitly selected. See [Access and consent](#access-and-consent) before
+using any command or script.
 
 Do **not** use this skill for whole-workflow inspection, acceleration planning,
 or wiring optional GPU branches. For pipeline-level work, use

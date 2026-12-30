@@ -65,6 +65,4 @@ but common GATK engine and Java controls do not.
 
 ## Guardrails
 
-- Do not use for germline calling.
-- Do not invent panel-of-normals or germline-resource files.
 - Do not skip sample-label confirmation for tumor/normal workflows.

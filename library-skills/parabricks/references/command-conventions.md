@@ -59,7 +59,9 @@ consent rules. Preparing a workload command does not authorize executing it.
 
 Confirm the selected version supports the requested tumor-normal or tumor-only
 mode. Collect the reference FASTA, tumor input and, when applicable, normal
-input. Confirm the supported BAM/CRAM or other input format, sample names,
+input. Exclude germline calling. Never infer sample relationships or invent
+panel-of-normals, germline or other resources.
+Confirm the supported BAM/CRAM or other input format, sample names,
 required resources and output destination. Keep identifiers and logs private.
 
 ## Translating options

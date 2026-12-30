@@ -84,7 +84,5 @@ single-tool mapping.
 
 ## Guardrails
 
-- Do not use for germline calling.
-- Do not invent tumor/normal relationships, panel-of-normals, or resource files.
 - If the user asks for a specific caller, consider `mutectcaller` or
   `deepsomatic` instead.
