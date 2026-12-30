@@ -20,6 +20,19 @@ confirm the file, entry and backup with the user, and preserve other edits.
 Ask separately before invoking the CLI or saving any local artifact.
 Stop on name collisions. Never launch a design job as a validation check.
 
+Stay within configuration review. Decline unrelated design or execution
+requests here. If the repository, required information or permission is
+missing, report the blocker and leave the file unchanged. Never guess
+missing values or describe an example as a completed edit.
+
+**Change report.** Distinguish a proposed change, a saved edit and a
+successful validation. After an authorized edit, reopen the approved file.
+Compare the diff with the agreed fields and check for unrelated changes.
+Report the relative path, changed field names, verification outcome,
+skipped checks and any failed attempts. Redact private values. If the
+saved content differs from the approved change, stop and report the
+discrepancy. Do not overwrite intervening edits or claim success.
+
 Add or edit a design target in Proteina-Complexa. Targets live in **three YAML files**, one per `complexa design` pipeline:
 
 - `configs/targets/targets_dict.yaml` — protein binder (**default pipeline**)
