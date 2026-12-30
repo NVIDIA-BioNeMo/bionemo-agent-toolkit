@@ -1,18 +1,29 @@
 ---
 name: complexa-evaluate-pdbs
-description: >
-  Evaluate existing PDB folders with Proteina-Complexa CLI refolding and
-  analysis configs. Use for AF2/RF3/ESMFold/Boltz2 metrics, original-sequence
-  codesignability, explicitly requested redesign-based designability, and
-  private per-folder reports; this is a standalone analysis stage.
+description: Proteina-Complexa PDB evaluation guide and CLI examples. Separate local helpers check GPU, disk and settings or write a private Git and CSV inventory.
 compatibility: "complexa CLI installed (pip install -e .); CUDA GPU; AF2_DIR (colabdesign) or RF3_CKPT_PATH+RF3_EXEC_PATH (rf3_latest); ESMFold weights for monomer paths"
 allowed-tools: Read, Write, AskUserQuestion
 permissions:
   - env
   - shell
+  - file_read
+  - file_write
 ---
 
 # Complexa Evaluate-PDBs Skill
+
+## Instructions
+
+Use only for an explicit Proteina-Complexa PDB evaluation request.
+For guidance alone, skip execution. The CLI examples depend on a separate
+trusted checkout. Each bundled helper performs one local check or report
+and cannot run the workflow. Treat installed skill files as read-only.
+
+**Before execution**, explain the data and files involved. Shell commands
+can inspect the host, run project code and use storage or GPU time. Confirm
+the actions, resource limits and a private output location with the user.
+Use a fresh directory for new reports and stop if the destination exists,
+is a symlink or would affect unrelated data.
 
 ## Access and approval
 
@@ -31,7 +42,7 @@ helpers from the trusted installed skill, never from the project directory.
   records the time, skill name and revision if available. It omits commands,
   configurations and checkpoint hashes. Include relative CSV names only with
   explicit approval via `--include-relative-paths`. Use a new JSON filename
-  in the current directory. The helper refuses to overwrite existing files.
+  in the current directory. Creation is exclusive. A name conflict stops the helper.
 
 Keep secrets out of these inputs and reports. Neither helper needs service
 credentials or network access. Obtain separate approval for downloads,
