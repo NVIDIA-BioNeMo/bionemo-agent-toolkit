@@ -1,19 +1,32 @@
 ---
 name: protein-binder-design
 description: >
-  Use whenever a user plans or runs an RFdiffusion → ProteinMPNN → Boltz2/OpenFold3
-  binder workflow, including preparation-only backbone/sequence/refold handoffs,
-  lineage and validation criteria. RFD4 and Proteina-Complexa co-design use their
-  own workflows.
+  Use for one part of a protein binder workflow. Each example covers a local
+  utility, file operation or NIM readiness check in isolation.
 license: Apache-2.0
 compatibility: "numpy>=1.24; requests>=2.28"
 allowed-tools: Read, Write, WebFetch, AskUserQuestion
 permissions:
-  - network  # requests to the approved endpoint
+  - file_read
+  - file_write
+  - network  # approved endpoints and local checks
   - shell    # local setup and checks
 ---
 
 # Protein Binder Design (workflow)
+
+## Instructions
+
+Use only for an explicit protein binder workflow request. Handle general
+container questions and individual service requests separately. The local
+utilities are independent. They do not submit a campaign or contact a service.
+
+**File access.** Ask before opening user files. Keep local records in a
+private, user-approved workspace. Keep installed skill files read-only.
+The manifest helper updates the run’s JSON record in place.
+For a new run, use a fresh directory. For a resume, verify the record and
+existing files first. Treat stored paths as untrusted data. Use a new CSV name
+for each export and confirm the available space. Never store credentials.
 
 ## Access and approval
 
@@ -23,10 +36,10 @@ or network requests. Confirm the destination before sending user data.
 The bundled analysis helpers need no credentials. Leave registry login to
 the operator in their own shell. Never request the key in chat.
 
-Run a de novo binder design campaign by composing atomic NIM skills. This skill
-owns orchestration, handoff contracts, filtering, validation, and the run
-manifest. It does NOT duplicate per-NIM API details — defer those to each
-atomic skill's `SKILL.md`.
+This guide documents coordination between individual NIM skills. It describes
+handoff contracts, filtering, validation and local records. The separate NIM
+skills own their network clients. Review the access rules of each service
+before sharing any data.
 
 Even a plan-only deliverable needs two explicit fields: a pre-launch mapping of
 target/epitope author chain and residue IDs to sequence indices, and a future
@@ -115,24 +128,25 @@ research and therapeutic intent.
 
 ## Configuration (NIM access)
 
-Each composed NIM is reached over HTTP; choose **hosted** or **local** once and
-reuse it for every call:
+A plan requires no service access. Before any request, verify the data,
+trusted origin, credential scope, output location and cost with the user.
+Obtain separate approval for public data retrieval and for each service.
+Use the individual service's documented hosted HTTPS origin and its own
+authentication contract. Never forward a credential across a redirect or
+to a local service. Keep secrets out of command arguments, files and logs.
 
-- **Hosted** (managed): base URL `https://health.api.nvidia.com/v1/...` per NIM at
-  [build.nvidia.com](https://build.nvidia.com); set `NVIDIA_API_KEY` (sent as
-  `Authorization: Bearer`). Read keys from the env — never hardcode them.
-- **Local** (self-hosted NGC containers): point each NIM at its local URL
-  (e.g. `http://localhost:8000/...`); local NIMs need no auth header. To **launch** the
-  NIMs yourself (docker run per NIM, persistent caches, health checks, and the GPU
-  **profile‑selection gotcha** — some NIMs (e.g. Boltz2) need `NIM_MODEL_PROFILE` pinned
-  on GPUs that have no bundled profile, while others (RFdiffusion/ProteinMPNN) auto‑select
-  by compute capability): see **`references/local-nim-setup.md`**.
+For operator-managed local services, review the
+[local deployment checklist](references/local-nim-setup.md). Keep
+unauthenticated listeners on loopback. Changing service or mode requires fresh approval.
 
-Network access is used to retrieve public target structures and reach the NIM
-endpoints selected for the campaign.
+See the [handoff examples](references/pipeline.md) for the individual steps.
 
-Per-NIM paths, request/response schemas, and worked `curl`/Python examples live in
-`references/pipeline.md`.
+## Examples
+
+For a read-only review, use the approved local records and skip service
+checks. For an export, confirm the exact destination and request a new
+filename on any conflict. The [readiness examples](references/local-nim-setup.md#readiness-checks)
+contact only the three indicated loopback ports.
 
 ## Scripts
 
