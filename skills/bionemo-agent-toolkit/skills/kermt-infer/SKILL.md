@@ -1,7 +1,11 @@
 ---
 name: kermt-infer
-description: Run a KERMT inference step. Check the system or Docker-mounted checkpoint, validate or prepare a SMILES CSV, or run predictions from a manifest.
+description: Guide to Docker commands for KERMT prediction or embedding requests. Each example covers one helper operation.
 license: Apache-2.0
+permissions:
+  - shell
+  - file_read
+  - file_write
 compatibility: Report review needs no GPU. Execution requires a trusted KERMT checkout, Docker, NVIDIA Container Toolkit and one CUDA-capable GPU.
 metadata:
   owner: evax@nvidia.com
@@ -14,6 +18,11 @@ metadata:
 # kermt-infer
 
 ## Purpose
+
+This guide uses the external KERMT checkout. Each example invokes one
+operation of the Docker helper. Apply only the permissions needed for
+that operation. A successful probe or file check establishes only its
+reported result. It never establishes that a workload started.
 
 Choose the requested inference step before using tools. For standalone
 system checks, checkpoint inspection or CSV validation, report that step's
