@@ -1,6 +1,6 @@
 ---
 name: kermt-infer
-description: Guide to Docker commands for KERMT prediction or embedding requests. Each example covers one helper operation.
+description: KERMT inference helpers. Check Docker, GPU and disk readiness, inspect inputs or run a prediction or embedding job in Docker.
 license: Apache-2.0
 permissions:
   - shell
