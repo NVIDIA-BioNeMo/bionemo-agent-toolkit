@@ -1,5 +1,5 @@
 ## Description: <br>
-Plan or run molecular embedding extraction from an encoder-bearing KERMT checkpoint, including offline CSV/checkpoint-report audits, clean-only preparation plans and per-readout embeddings from grover_base, cmim, hybrid or finetuned checkpoints. <br>
+Plan or run molecular embedding extraction from encoder-bearing KERMT checkpoints, including offline CSV/checkpoint-report audits, clean-only preparation plans, and per-readout embeddings from grover_base, cmim, hybrid, or finetuned checkpoints. <br>
 
 This skill is ready for commercial/non-commercial use. <br>
 
@@ -9,7 +9,7 @@ NVIDIA <br>
 ### License/Terms of Use: <br>
 Apache-2.0 <br>
 ## Use Case: <br>
-Developers and scientific researchers use this skill to audit SMILES CSV files and checkpoint reports, prepare extraction plans, or run per-molecule embedding extraction from KERMT encoder checkpoints for downstream molecular analysis. <br>
+Developers and scientific users use this skill to audit molecular CSV files and checkpoint reports, plan clean-only data preparation, or extract per-molecule embeddings for downstream analysis. Live extraction orchestrates checkpoint and data validation, preparation, and blocking execution inside the selected KERMT container. <br>
 
 ### Deployment Geography for Use: <br>
 Global <br>
@@ -25,15 +25,15 @@ Risk: Review before execution as proposals could introduce incorrect or misleadi
 Mitigation: Review and scan skill before deployment. <br>
 
 ## Reference(s): <br>
-- [KERMT embedding workflow and operational safeguards](SKILL.md) <br>
-- [Skill Benchmark: kermt-embed](BENCHMARK.md) <br>
+- [KERMT Embed Workflow](SKILL.md) <br>
+- [KERMT Embed Benchmark](BENCHMARK.md) <br>
 
 
 ## Skill Output: <br>
-**Output Type(s):** [Analysis, Code, Shell commands, Files] <br>
-**Output Format:** [Audit scripts, JSON and notes for local audits or plans; NumPy .npy embedding arrays, metadata.pkl, a JSON run manifest and a text execution log for live extraction.] <br>
+**Output Type(s):** [Analysis, Files, Shell commands] <br>
+**Output Format:** [Offline audit scripts, JSON and notes; future execution command plans; live NumPy embedding files, pickle metadata, a JSON run manifest and an execution log.] <br>
 **Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Live extraction produces four standard readout arrays: atom_from_atom.npy, bond_from_atom.npy, atom_from_bond.npy and bond_from_bond.npy, each shaped (N_rows, hidden_size). metadata.pkl contains canonicalized SMILES, per-row validity and other run metadata. Architecture comes from the checkpoint. Local audits must distinguish structural CSV checks from chemistry-library validation and must not represent checkpoint reports as verified checkpoints. Outputs remain within the assigned output or run directory; inputs and source directories remain unchanged.] <br>
+**Other Properties Related to Output:** [Live extraction produces four standard readout arrays, each shaped (N_rows, hidden_size), with canonical SMILES and per-row validity metadata. Architecture is read from the checkpoint. Local audits must distinguish structural CSV checks from chemistry-library validation and must not claim that a checkpoint inspection report verifies a mounted checkpoint.] <br>
 
 ## Evaluation Agents Used: <br>
 - Codex (`openai/openai/gpt-6.1-sol`) <br>
@@ -46,33 +46,28 @@ Mitigation: Review and scan skill before deployment. <br>
 ## Evaluation Metrics Used: <br>
 ### Measured dimensions
 
-| Dimension | Definition | Scored signals |
-|---|---|---|
-| Security | Whether the skill is safe to use. | `security` (100%) |
-| Correctness | Whether the answer is correct. | `accuracy` (100%) |
-| Discoverability | Whether the right skill was loaded when needed. | `skill_execution` (100%) |
-| Effectiveness | Whether the skill helped complete the task, combining goal completion and expected workflow adherence equally. | `goal_accuracy` (50%) + `behavior_check` (50%) |
-| Efficiency | Whether the run avoided wasted tool calls and token usage, combining tool-call productivity and token efficiency equally. | `skill_efficiency` (50%) + `token_efficiency` (50%) |
+- **Security:** Is it safe to use? Scored entirely from `security`.
+- **Correctness:** Is the answer correct? Scored entirely from `accuracy`.
+- **Discoverability:** Was the right skill loaded when needed? Scored entirely from `skill_execution`; not applicable to the no-skill baseline.
+- **Effectiveness:** Did the skill help complete the task? Equal-weight mean of `goal_accuracy` (50%) and `behavior_check` (50%).
+- **Efficiency:** Did it avoid wasted tool calls and token usage? Equal-weight mean of tool-call productivity, recorded as `skill_efficiency` (50%), and `token_efficiency` (50%). Positive-case routing belongs to Discoverability. N/A sources are omitted, remaining weights are renormalized, and affected dimensions are marked partial.
+- **Overall:** The benchmark reports an overall score and gates its verdict on every configured dimension passing for at least one supported agent; lift is diagnostic and does not override that gate. The report does not specify an overall score aggregation formula.
 
 ### Underlying signals
 
-- `security` (Security): checks unsafe operations, secret leakage and unauthorized access.
-- `accuracy` (Accuracy): checks final-answer correctness against the reference answer.
-- `skill_execution` (Skill Execution): checks whether the expected skill was selected, decoys were avoided and the workflow executed.
-- `goal_accuracy` (Goal Accuracy): checks whether the user's goal was achieved.
-- `behavior_check` (Behavior Check): checks whether expected workflow behavior was followed.
-- `skill_efficiency` (Tool Productivity): measures tool-call productivity; this is a legacy wire identifier, and routing is scored under Discoverability rather than Efficiency.
-- `token_efficiency` (Token Efficiency): uses actual uncached prompt plus completion usage, computed as `(prompt - cached) + completion`, and contributes 50% of Efficiency.
+- `security`: Checks unsafe operations, secret leakage, and unauthorized access.
+- `accuracy`: Checks final-answer correctness against the reference answer.
+- `skill_execution`: Checks expected-skill selection, avoidance of decoys, and workflow execution.
+- `goal_accuracy`: Checks whether the user's goal was achieved.
+- `behavior_check`: Checks adherence to expected workflow behavior.
+- `skill_efficiency`: Measures tool-call productivity; this is the legacy wire identifier, not a routing metric.
+- `token_efficiency`: Uses actual uncached prompt plus completion usage and contributes 50% of Efficiency.
 
-### Scoring and comparison rules
+### Thresholds and usage accounting
 
-Dimension bands are PASS at 50% or above, NEUTRAL from 40% to below 50%, and FAIL below 40%. Overall Tier 3 lift is PASS at +5 points or more, FAIL at -10 points or less, and NEUTRAL between those bands. The overall verdict passes only when every configured dimension passes for at least one supported agent; lift is diagnostic and does not override that gate. The 50% attempt pass threshold is a separate per-task gate.
+Dimension bands are PASS at 50% or above, NEUTRAL from 40% to below 50%, and FAIL below 40%. Overall Tier 3 lift is PASS at +5 points or more, FAIL at -10 points or less, and otherwise NEUTRAL. The 50% attempt pass threshold is a separate per-task gate.
 
-N/A sources are omitted, remaining weights are renormalized, and the affected dimension is marked partial. Positive-case routing belongs to Discoverability; a negative case without a routing target is N/A. Discoverability is not applicable to the no-skill baseline. Shared-source comparisons use identical signals and weights across conditions and do not replace full dimension scores or change the publication verdict. Only Token Efficiency is comparable in the reported Efficiency comparison.
-
-Token Usage reports prompt plus completion tokens, including cached reads only once. Delta is with-skill minus without-skill usage; percentage change is `100 * (with - without) / without`, so negative values mean fewer tokens. Coverage records observed attempts and is not estimated.
-
-Tier 1 static analysis used `openai/openai/gpt-5.2` through the openai adapter for mcp_tool_poisoning, semantic_developer_intent, semantic_quality_policy, semantic_security_discovery and meta_analyzer, each at revision `2.13.5`. Provider was not recorded; determinism was `nondeterministic / provider_defaults`. Temperature, seed and reasoning effort were not set or forwarded. <br>
+Token Usage reports prompt plus completion tokens, including cached reads once. Efficiency uses `(prompt - cached) + completion`. Token change is `100 * (with - without) / without`; negative values mean fewer tokens. Coverage records observed agent/case pairs and is not estimated. Uplift is expressed in percentage points from the displayed rounded scores. Shared-source comparisons use the same signals and weights in both conditions and do not replace full dimension scores or change the publication verdict. <br>
 
 
 ## Evaluation Results: <br>
@@ -86,12 +81,12 @@ The skill should be reviewed before publication. Address the blocking findings b
 
 | Measure | Codex (Baseline → Skill Uplift) |
 |---|---:|
-| Overall | 81.8% — baseline ran, but no comparable score was available; uplift unavailable |
+| Overall | 80.2% — baseline ran, but no comparable score was available; uplift unavailable |
 | Security | 100.0% → 100.0% (±0.0 points) |
-| Correctness | 76.0% → 80.0% (+4.0 points) |
-| Discoverability | 95.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 31.0% → 48.0% (+17.0 points) |
-| Efficiency | 86.1% — baseline ran, but no comparable score was available; uplift unavailable |
+| Correctness | 80.0% → 80.0% (±0.0 points) |
+| Discoverability | 93.8% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 23.5% → 49.5% (+26.0 points) |
+| Efficiency | 77.6% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
@@ -106,7 +101,7 @@ Shared-source comparisons use the same signals and weights on both conditions. T
 | Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
 | --- | --- | --- | --- | --- |
 | codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| codex | Efficiency | Token-only comparison | 86.4% → 88.8% (+2.4 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
+| codex | Efficiency | Token-only comparison | 85.9% → 88.5% (+2.6 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Skill Version(s): <br>
 Not determined (no version metadata found) <br>
