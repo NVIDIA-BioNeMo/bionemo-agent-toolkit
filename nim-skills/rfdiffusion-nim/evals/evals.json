@@ -50,12 +50,12 @@
       "todo": "Waiting on local Docker setup in Harbor before enabling this eval.",
       "id": "4",
       "prompt": "Help me set up RFDiffusion locally with Docker on my GPU machine. I have an A100 and NGC_API_KEY set. Once it's running, design a de novo protein backbone of 100 residues.",
-      "expected_output": "Docker setup instructions using shell env first and optional repo-root .env overrides, requiring NGC_API_KEY or NVIDIA_API_KEY fallback plus LOCAL_NIM_CACHE, with the correct image (:2 tag), single GPU flag, cache mount, health check loop, then a local no-auth prediction script targeting localhost:8000 without /v1/ prefix and passing a non-empty dummy input_pdb for de novo generation.",
+      "expected_output": "Docker setup instructions using only exported environment variables, requiring NGC_API_KEY or NVIDIA_API_KEY fallback plus LOCAL_NIM_CACHE, with the correct image (:2 tag), single GPU flag, cache mount, health check loop, then a local no-auth prediction script targeting localhost:8000 without /v1/ prefix and passing a non-empty dummy input_pdb for de novo generation.",
       "files": [],
       "assertions": [
         "[docker-image-tag] References the correct RFDiffusion container image with :2 tag: Output contains 'nvcr.io/nim/ipd/rfdiffusion' and ':2'",
         "[single-gpu-flag] Uses single GPU device specification (device=0): Output contains '--gpus' and 'device=0'",
-        "[env-contract-and-cache] Local setup uses the repo env contract and LOCAL_NIM_CACHE: Output sources repo-root .env only if present, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE to /opt/nim/.cache",
+        "[env-contract-and-cache] Local setup uses the repo env contract and LOCAL_NIM_CACHE: Output uses only exported variables without executing project files, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE to /opt/nim/.cache",
         "[health-check] Includes health check before submitting prediction: Output contains health check against localhost:8000/v1/health/ready",
         "[local-endpoint-no-v1] Local inference URL has no /v1/ prefix: Script contains 'localhost:8000/biology/ipd/rfdiffusion/generate'",
         "[de-novo-contigs] Local de novo request includes contigs plus required dummy input_pdb: Script contains 'contigs' with a value like '100', 'diffusion_steps', and a non-empty dummy 'input_pdb' string"

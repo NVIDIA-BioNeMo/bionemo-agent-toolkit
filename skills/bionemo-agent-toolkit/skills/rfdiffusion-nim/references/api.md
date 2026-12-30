@@ -2,6 +2,11 @@
 
 ## Endpoints
 
+Hosted calls upload the input PDB and settings to NVIDIA. Confirm the
+specific transfer before using a bearer key. For local traffic, verify
+that the container on loopback belongs to the approved deployment. Do
+not log secrets, raw data or headers.
+
 | Mode | Method | URL |
 |---|---|---|
 | Hosted | POST | `https://health.api.nvidia.com/v1/biology/ipd/rfdiffusion/generate` |
