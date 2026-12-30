@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Submit a public RFD4-Proteina NIM request, or prepare/extract it offline.
+"""Submit an RFD4-Proteina NIM request, or prepare/extract it offline.
+
+Without an offline option the client sends the entire request, including
+inline structures, to NVIDIA by default or to the selected local service.
+Every mode writes potentially sensitive data in a new directory. Verify
+permission for data transfer and storage before use. There is no prompt.
 
 Usage:
     python scripts/design.py --request request.json --output-dir new-run --dry-run
@@ -312,7 +317,7 @@ def run(args) -> int:
     url = endpoint(args.mode, args.base_url)
     require(math.isfinite(args.timeout) and args.timeout > 0, "--timeout must be positive and finite")
     output_dir = args.output_dir.resolve()
-    output_dir.mkdir(parents=True, exist_ok=False)
+    output_dir.mkdir(mode=0o700, parents=True, exist_ok=False)
     (output_dir / "request.json").write_bytes(payload)
     transport = {"started_at": datetime.now(timezone.utc).isoformat(), "mode": args.mode, "url": url,
                  "request_sha256": hashlib.sha256(payload).hexdigest(), "timeout_seconds": args.timeout,

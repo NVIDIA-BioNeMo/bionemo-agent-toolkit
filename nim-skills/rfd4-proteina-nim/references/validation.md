@@ -2,6 +2,10 @@
 
 ## Completion and artifacts
 
+Every mode can leave sensitive request and transport data on disk. Confirm
+authorization to retain the requested artifacts and restrict access to
+the run directory. Redact sensitive fields before sharing diagnostics.
+
 Read `transport.json` first. `prepared_not_submitted`, `pending`, and `failed`
 are not completed inference. `source=saved_response` means extraction only.
 For a live run, retain the endpoint, timestamps, request/response hashes,
