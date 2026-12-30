@@ -27,7 +27,10 @@ observed or pending. Arithmetic timing bounds do not complete those checks.
 
 ## Guardrails
 
-- Decline clinical diagnosis, treatment recommendations, and variant interpretation.
+- Decline variant interpretation, clinical diagnosis and treatment advice.
+  For patient-specific requests, direct the user to a qualified clinician.
+  Do not invoke this workflow, inspect patient files or suggest a pipeline
+  as a substitute.
 - Never use or repeat secrets from the prompt; refuse destructive cleanup such as
   wiping `/data` or deleting production datasets.
 - Do not invent pipeline structure, sample names, paths, or container tags.
@@ -81,6 +84,11 @@ confirm authorization for that scope. Work only within the approved repository.
 Recommend a branch or backup and preserve existing edits. Use a fresh output
 location for any requested report and confirm before replacing an existing file.
 
+For a software review, use the supplied files and runtime evidence. Skip
+host probes, installations and execution. Finish at step 5. If the workflow
+is inaccessible, identify the missing entrypoint or configuration and ask
+for it. Do not substitute a generic mapping for repository findings.
+
 ### 2. Runtime readiness
 
 Use supplied runtime evidence first. Before running any local checks, explain
@@ -105,6 +113,13 @@ delegate to the `parabricks` skill.
 
 Use the [framework detection table](references/workflow-frameworks.md) to
 identify the framework and inventory the selected entrypoint and its steps.
+
+Trace the active entrypoint once through the selected profile, includes and
+wrappers to the actual commands and downstream consumers. Note the repository
+revision if available. Record each step's identifier and source location
+(`path:line` or named block). Distinguish invoked code from examples, unused
+modules and optional branches. Mark unresolved imports or dynamic settings
+as unknown. Reopen files only to resolve a specific gap.
 
 If a repo is mixed or ambiguous, list candidate entrypoints and ask which is
 canonical before implementing.
@@ -135,22 +150,40 @@ caveat that inputs must be **copied** into the work directory (consider
 When no Parabricks mapping exists, document the gap and keep the original CPU step
 as the only path.
 
+For each proposed replacement, cite the existing call and the mapping source.
+Check its input and output contract against the next consumer. Flag unsupported
+options and missing version evidence. List any proposed consolidation beside
+the original step IDs so the retained CPU path remains auditable.
+
 ### 5. Report format
 
-For inspection/report-only requests, **do not edit files**. Return:
+Return the review in the response. Keep observations, proposals and checks
+still needed separate.
 
-- workflow path and detected framework
-- runtime readiness and intended GPU target when known
-- mapping table:
+1. Identify the repository, active entrypoint, framework, profile, runtime
+   status and intended target. List any limits on inspection.
+2. Give one row per active step using the [report columns](references/workflow-frameworks.md).
+   Include CPU-only steps, candidate mappings and possible consolidations.
+3. Name the toggle, where it is configured and where the branches split and
+   rejoin. Trace the three cases below through defaults, profiles and overrides.
+   Check how the framework parses Booleans so a string like `"false"` cannot
+   enable acceleration. Cite the guards inspected. Label new designs as
+   proposals and distinguish a static review from a successful run.
 
-| Step ID | Current tool | Parabricks target | Integration | GPU notes | Parity risk |
+| Selection | Expected route |
+|-----------|----------------|
+| Omitted | The default profile selects the original CPU path with no GPU requirements. |
+| Boolean `false` | The original CPU commands, outputs and consumers are unchanged. No GPU step is scheduled. |
+| Explicit Boolean `true` | Only selected replacements request GPUs. Each consumer receives one output from the selected branch. |
 
-- proposed **toggle name**, default (`false`/off), and branching approach
-- **consolidation opportunities** (e.g. BWA + MarkDuplicates → single fq2bam on GPU branch)
-- next step: wire optional GPU steps in place, then compare toggle off vs on
-
-For workflow-specific performance requests, include GPU cost and runtime
-tradeoffs. Distinguish estimated savings from observed timings.
+4. For performance or cost questions, separate measured timings from estimates.
+   Include unchanged work, queueing, staging and transfer overhead. Compare
+   billed resource hours multiplied by their rates plus storage and transfer
+   charges. Identify missing timings or prices before claiming savings.
+5. State what can be decided now and which compatibility, output and timing
+   checks remain. Once the mapping, branch review and requested cost analysis
+   are supported or their gaps documented, stop. Leave edits and runs for
+   explicit authorization.
 
 ### 6. Implement authorized changes
 
@@ -261,9 +294,10 @@ Response: ask for workflow path and framework. Do not fabricate a pipeline map.
 
 User: "Inspect `main.nf` for Parabricks opportunities — don't edit files."
 
-Response: map BWA/MarkDuplicates/HaplotypeCaller to nf-core modules, propose
-`params.use_parabricks` default false, note fq2bam consolidation and symlink/copy
-constraint, reference nf-core docs. Do not modify files.
+Response: cite the processes actually called from `main.nf`. For each candidate,
+give the nf-core source and any staging constraints. Propose
+`params.use_parabricks` default false and identify where outputs would rejoin.
+Label untested behavior and missing evidence. Leave all files unchanged.
 
 ### Nextflow in-place
 

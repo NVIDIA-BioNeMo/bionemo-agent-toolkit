@@ -102,13 +102,13 @@ def run_haplotypecaller(bam, ref, out_vcf, *, use_parabricks: bool = False) -> N
 
 | Column | Content |
 |--------|---------|
-| Step ID | Rule name / task name / function |
+| Step ID | Active rule, task or function and repository path with line number or named block |
 | Framework | nextflow / snakemake / wdl / python |
-| Current tool | e.g. bwa mem + gatk MarkDuplicates |
-| Parabricks | pbrun subcommand and/or nf-core module |
+| Current tool | Observed CPU command or wrapper and its input and output names |
+| Parabricks | Candidate subcommand or module with source, or keep CPU and explain why |
 | Integration | module install / rule branch / WDL if / Python flag |
 | GPU | Resource requirements |
-| Parity risk | Notes for A/B comparison |
+| Parity risk | Downstream consumer, unresolved contract differences and comparison needed |
 
 ## 5. When nf-core modules do not apply
 
