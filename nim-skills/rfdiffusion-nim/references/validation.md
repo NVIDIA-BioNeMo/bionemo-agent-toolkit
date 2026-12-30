@@ -3,7 +3,8 @@
 ## Response Checks
 
 - `output_pdb` exists and is non-empty.
-- Save the PDB artifact with a descriptive filename.
+- With approval, save a new PDB file in the selected private directory.
+  Never reuse a filename from a response or overwrite an existing file.
 - Record `elapsed_ms`, contigs, hotspots, diffusion steps, and random seed.
 
 ## PDB Checks

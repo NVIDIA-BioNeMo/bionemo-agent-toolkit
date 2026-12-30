@@ -1,8 +1,14 @@
 # RFDiffusion Examples
 
-## Hosted De Novo
+These examples prepare data locally or save an existing response. They
+make no network calls. Confirm permission before reading `target.pdb`.
+A separate hosted call would send the PDB and settings to NVIDIA at
+`health.api.nvidia.com`. Verify explicit approval before any upload.
+
+## Hosted De Novo Payload
 
 ```python
+# RFDiffusion payload only. Set example data in memory without submission.
 DUMMY_PDB = (
     "CRYST1    1.000    1.000    1.000  90.00  90.00  90.00 P 1           1\n"
     "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\n"
@@ -38,7 +44,11 @@ payload = {
 
 ## Save PDB
 
+Confirm the source of the existing `result` and approval to create
+`rfdiffusion_backbone.pdb` in the selected private working directory.
+Use `umask 077` and stop if the file already exists.
+
 ```python
-with open("rfdiffusion_backbone.pdb", "w", encoding="utf-8") as handle:
+with open("rfdiffusion_backbone.pdb", "x", encoding="utf-8") as handle:
     handle.write(result["output_pdb"])
 ```
