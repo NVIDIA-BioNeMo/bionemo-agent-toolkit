@@ -5,6 +5,11 @@ passing them downstream.
 
 ## Alignment Checks
 
+The hosted client creates staging files, reserves a directory, moves
+results and cleans up partial writes on failure. Obtain permission for
+those operations and use a private output parent. Raw results may disclose
+query data. Confirm retention and keep the directory out of shared logs.
+
 - `alignments` exists for standard search.
 - `alignments_by_chain` exists for paired search.
 - Each returned alignment has `alignment` text and a matching `format` (`a3m`
