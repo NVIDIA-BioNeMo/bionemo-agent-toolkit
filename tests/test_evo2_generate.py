@@ -49,10 +49,11 @@ class GenerateTests(unittest.TestCase):
     def test_hosted_request_saves_actual_data_and_never_saves_key(self):
         log = io.StringIO()
         with patch.dict(os.environ, {"NGC_API_KEY": "test-credential"}, clear=True), \
-                patch.object(client.requests, "post", return_value=response()) as post, redirect_stdout(log):
+                patch.object(client.requests.Session, "post", return_value=response()) as post, redirect_stdout(log):
             summary = client.generate(self.args)
         self.assertEqual(post.call_count, 1)
         self.assertEqual(post.call_args.args[0], client.HOSTED_URL)
+        self.assertFalse(post.call_args.kwargs["allow_redirects"])
         self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer test-credential")
         request = json.loads((self.output / "request.json").read_text())
         self.assertEqual(request, post.call_args.kwargs["json"])
@@ -69,7 +70,7 @@ class GenerateTests(unittest.TestCase):
             self.assertNotIn("test-credential", path.read_text())
 
     def test_invalid_input_or_missing_key_never_calls_api(self):
-        with patch.dict(os.environ, {}, clear=True), patch.object(client.requests, "post") as post:
+        with patch.dict(os.environ, {}, clear=True), patch.object(client.requests.Session, "post") as post:
             with self.assertRaisesRegex(ValueError, "NGC_API_KEY"):
                 client.generate(self.args)
             for sequence in ["", "NNNN", "ACGT>header"]:
@@ -90,7 +91,7 @@ class GenerateTests(unittest.TestCase):
                 data = response_data()
                 data[field] = value
                 with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}, clear=True), \
-                        patch.object(client.requests, "post", return_value=response(data)), \
+                        patch.object(client.requests.Session, "post", return_value=response(data)), \
                         redirect_stdout(io.StringIO()):
                     with self.assertRaises(ValueError):
                         client.generate(self.args)
@@ -103,7 +104,7 @@ class GenerateTests(unittest.TestCase):
             with self.subTest(status=status):
                 self.args.output_dir = self.output / str(status)
                 with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}, clear=True), \
-                        patch.object(client.requests, "post", return_value=response(status=status)) as post, \
+                        patch.object(client.requests.Session, "post", return_value=response(status=status)) as post, \
                         redirect_stdout(io.StringIO()):
                     with self.assertRaisesRegex(RuntimeError, f"HTTP {status}"):
                         client.generate(self.args)
@@ -127,7 +128,7 @@ class GenerateTests(unittest.TestCase):
                 malformed._content = body
                 log = io.StringIO()
                 with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}, clear=True), \
-                        patch.object(client.requests, "post", return_value=malformed) as post, redirect_stdout(log):
+                        patch.object(client.requests.Session, "post", return_value=malformed) as post, redirect_stdout(log):
                     with self.assertRaises(ValueError):
                         client.generate(self.args)
                 self.assertEqual(post.call_count, 1)
@@ -140,7 +141,7 @@ class GenerateTests(unittest.TestCase):
         self.output.mkdir()
         existing = self.output / "response.json"
         existing.write_text('{"existing": true}\n')
-        with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}, clear=True), patch.object(client.requests, "post") as post:
+        with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}, clear=True), patch.object(client.requests.Session, "post") as post:
             with self.assertRaises(FileExistsError):
                 client.generate(self.args)
             post.assert_not_called()
@@ -148,7 +149,7 @@ class GenerateTests(unittest.TestCase):
 
     def test_existing_empty_directory_is_not_reused(self):
         self.output.mkdir()
-        with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}, clear=True), patch.object(client.requests, "post") as post:
+        with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}, clear=True), patch.object(client.requests.Session, "post") as post:
             with self.assertRaises(FileExistsError):
                 client.generate(self.args)
             post.assert_not_called()
@@ -174,7 +175,7 @@ class GenerateTests(unittest.TestCase):
 
         with patch.dict(os.environ, {"NGC_API_KEY": "test-key"}, clear=True), \
                 patch.object(Path, "mkdir", synchronized_mkdir), \
-                patch.object(client.requests, "post", return_value=response()) as post, redirect_stdout(io.StringIO()):
+                patch.object(client.requests.Session, "post", return_value=response()) as post, redirect_stdout(io.StringIO()):
             with ThreadPoolExecutor(max_workers=2) as pool:
                 futures = [pool.submit(run, seed) for seed in (10, 20)]
                 results = [future.result(timeout=10) for future in futures]

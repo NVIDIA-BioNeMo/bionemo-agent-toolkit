@@ -160,18 +160,20 @@ print(arrays.files)
 
 ## Docker run reference
 
+Publish only on host loopback. For an approved remote deployment, use
+an authenticated TLS gateway and restrict access to trusted clients.
+Keep the unauthenticated backend private.
+
 ```bash
-set -a
-[ -f .env ] && . ./.env
-set +a
+set +x  # Keep credentials out of traces. Use exported variables only.
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
 fi
-: "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY in the environment or repo-root .env}"
-: "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE in the environment or repo-root .env}"
+: "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY in the environment}"
+: "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE in the environment}"
 
-echo "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
 # 40B default: use 0,1 for 2x H100 80 GB; set NIM_TEST_GPUS=0 for a single H200.
 export NIM_TEST_GPUS="${NIM_TEST_GPUS:-0,1}"
@@ -184,7 +186,7 @@ docker run --rm -it --name evo2-nim \
   --gpus "\"device=${NIM_TEST_GPUS}\"" \
   -e NGC_API_KEY \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/arc/evo2:2
 ```
 

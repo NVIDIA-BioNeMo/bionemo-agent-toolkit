@@ -4,10 +4,34 @@ description: >
   Generate and analyze DNA sequences using NVIDIA's Evo 2 BioNeMo NIM microservice. Use for Evo2/Evo 2, DNA generation, genomic sequence generation, hosted generation, local Docker deployment, local forward passes, layer outputs, logits, sampled probabilities, and BioNeMo NIM workflows.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28; numpy>=1.24"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - env
+  - network
 ---
 
 # Evo 2 NIM
+
+## Access and approval
+
+The bundled client accepts plain HTTP only for `localhost`, `127.0.0.1`
+or `[::1]`. For other deployments confirm the trusted HTTPS origin with the
+user before sending data. Supply only the origin, without credentials, route,
+query or fragment. The client rejects redirects and bypasses environment
+proxies. Local mode never attaches a hosted key.
+
+The bundled `scripts/generate.py` reads `NIM_API_MODE` and `EVO2_NIM_URL`
+for routing and `NGC_API_KEY` for hosted authentication. It sends the
+request to the selected service, prints the request, and stores inputs and
+responses in the chosen output directory. Keep logs and results private.
+For planning or offline review, do not read keys, run the client or contact
+services. Before execution, confirm the destination, permission to transmit
+the supplied data, and the output path. Ask before any separate registry
+login, image pull or container launch. Never expose credentials in output.
+
+Keep the unauthenticated local port on loopback. Remote access requires
+explicit approval, a restricted network or firewall allowlist, and a TLS
+gateway enforcing authentication. Never expose the raw service publicly.
 
 Use Evo 2 for DNA generation and, locally, layer-output extraction. Load
 supplemental files only when needed:
@@ -117,13 +141,11 @@ compute capability 8.9 or higher.
   RTX 6000 Ada, and L40S.
 - Approximate disk: 110 GB for 40B, 50 GB for 7B.
 
-Use shell env first; source repo-root `.env` only if present. Do not invent a
+Use only exported environment variables. Never execute a project configuration file. Do not invent a
 cache default or drop the `NVIDIA_API_KEY` fallback.
 
 ```bash
-set -a
-[ -f .env ] && . ./.env
-set +a
+set +x  # Keep credentials out of traces. Use exported variables only.
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
@@ -131,7 +153,7 @@ fi
 : "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY}"
 : "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE}"
 
-echo "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
 # 40B default: 0,1 for 2x H100; set 0 for a single H200.
 export NIM_TEST_GPUS="${NIM_TEST_GPUS:-0,1}"
@@ -145,7 +167,7 @@ docker run --rm -it --name evo2-nim \
   -e NGC_API_KEY \
   -e NIM_VARIANT \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/arc/evo2:2
 ```
 
