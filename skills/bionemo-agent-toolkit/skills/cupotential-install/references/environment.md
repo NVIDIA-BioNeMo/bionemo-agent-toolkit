@@ -59,6 +59,51 @@ It records metadata and module discovery without importing the GPU libraries.
 No distribution metadata can be normal for an SDK/source path. Check the actual
 import next; distinguish its failure from missing wheel metadata.
 
+### Assess a supplied loader report
+
+When the affected application is elsewhere, propose these checks for its owner;
+do not run them against the support-report analysis host. Use the owner's exact
+interpreter, for example `APP_PYTHON=/absolute/application-env/bin/python`.
+This read-only probe imports the selected modules and inventories loaded shared
+objects, but creates no Context and performs no CUDA energy/force calculation:
+
+```bash
+"${APP_PYTHON:?Set to the affected application interpreter}" -B - <<'PY'
+import importlib
+import importlib.util
+from pathlib import Path
+import sys
+
+print("interpreter:", sys.executable)
+print("module search paths:", sys.path)
+for name in ("openmm", "nv_openmm_plugin"):
+    try:
+        spec = importlib.util.find_spec(name)
+        print(name, "discovery:", None if spec is None else spec.origin)
+        module = importlib.import_module(name)
+        print(name, "loaded:", getattr(module, "__file__", None))
+        if name == "openmm":
+            print("OpenMM version:", module.__version__)
+            print("plugin load failures:", module.Platform.getPluginLoadFailures())
+    except Exception as error:
+        print(name, "import failure:", type(error).__name__, str(error))
+try:
+    paths = {line.split(maxsplit=5)[-1] for line in Path("/proc/self/maps").read_text().splitlines()
+             if "/" in line and any(part in line.lower()
+                 for part in ("openmm", "cuda", "nvjitlink", "nvrtc", "cufft"))}
+    print("loaded library paths:", sorted(paths))
+except OSError as error:
+    print("loaded library inventory unavailable:", str(error))
+PY
+```
+
+Use `ldd` on the resolved extension/plugin files in that same application
+environment to investigate an unresolved dependency. Its resolution is separate
+from the loaded-object inventory above. If a sandbox disallows process metadata,
+leave that evidence unavailable and request an owner-run probe. Preserve the
+reported error and unknown compatible library versions; do not prescribe a
+symlink or a global library-path change from discovery alone.
+
 ## Minimal CUDA execution check
 
 Run this separately in the selected environment. It creates a small neutral

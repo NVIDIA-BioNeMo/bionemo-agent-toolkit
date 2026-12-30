@@ -1,10 +1,10 @@
 ---
 name: cupotential-install
-description: Install cuPotential's OpenMM plugin in a selected Python environment, verify CUDA execution, and diagnose driver, package, or shared-library loading problems. Use for installation, upgrade planning, missing nv_openmm_plugin, or a plugin that imports but cannot run.
+description: Use whenever a user asks about cuPotential/OpenMM installation, nv_openmm_plugin imports or shared-library loading, including read-only support-report triage. Diagnose the selected interpreter's environment; offline assessment requires no installation or CUDA probe.
 license: Apache-2.0
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
-  tags: [cupotential, openmm, cuda, installation]
+  tags: "cupotential, openmm, cuda, installation"
   status: alpha
   version: "0.1.0"
 ---
@@ -48,6 +48,14 @@ When installation is requested, keep changes in the selected environment and
 record the resolved versions and route.
 
 ### Verify the result
+
+For a supplied loader report, distinguish observations in that report from
+checks proposed for the selected interpreter. Include interpreter-specific
+module discovery, OpenMM plugin-load failures and process-level loaded-library
+evidence in the next checks; see the reference. An `ldd` listing alone does not
+identify the libraries loaded by that Python process. Report missing Context
+and energy/force evidence explicitly, without running an unavailable interpreter
+or treating a synthetic report as a live probe.
 
 Check imports, OpenMM CUDA platform availability and loader failures, then run
 the small energy/force probe in the reference. Successful import and a completed
