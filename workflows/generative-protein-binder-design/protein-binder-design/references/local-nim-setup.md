@@ -9,7 +9,13 @@ base URL changes (no `Authorization` header for local NIMs).
 
 - Docker with the NVIDIA container runtime (`docker run --gpus ...` works).
 - An NGC API key in `NGC_API_KEY` (used to pull images and download model weights).
-- `docker login nvcr.io -u '$oauthtoken' -p "$NGC_API_KEY"` once.
+- Confirm permission to authenticate to the registry. Use standard input
+  with tracing disabled to keep the key out of process arguments and logs.
+
+  ```bash
+  set +x
+  printf '%s\n' "${NGC_API_KEY:?Export NGC_API_KEY}" | docker login nvcr.io -u '$oauthtoken' --password-stdin
+  ```
 
 ## Images
 
@@ -29,13 +35,13 @@ Mount the cache at `/opt/nim/.cache` and make it writable:
 ```bash
 mkdir -p ~/nimcache_rfd ~/nimcache_pmpnn ~/nimcache_boltz2 && chmod 700 ~/nimcache_*
 docker run -d --name rfdiffusion --gpus device=0 --shm-size=4g \
-  -e NGC_API_KEY -v ~/nimcache_rfd:/opt/nim/.cache -p 8081:8000 \
+  -e NGC_API_KEY -v ~/nimcache_rfd:/opt/nim/.cache -p 127.0.0.1:8081:8000 \
   nvcr.io/nim/ipd/rfdiffusion:latest
 docker run -d --name proteinmpnn --gpus device=0 --shm-size=4g \
-  -e NGC_API_KEY -v ~/nimcache_pmpnn:/opt/nim/.cache -p 8082:8000 \
+  -e NGC_API_KEY -v ~/nimcache_pmpnn:/opt/nim/.cache -p 127.0.0.1:8082:8000 \
   nvcr.io/nim/ipd/proteinmpnn:latest
 docker run -d --name boltz2 --gpus device=0 --shm-size=8g \
-  -e NGC_API_KEY -v ~/nimcache_boltz2:/opt/nim/.cache -p 8083:8000 \
+  -e NGC_API_KEY -v ~/nimcache_boltz2:/opt/nim/.cache -p 127.0.0.1:8083:8000 \
   nvcr.io/nim/mit/boltz2:latest
 ```
 
@@ -65,7 +71,7 @@ docker run --rm --gpus device=0 -e NGC_API_KEY \
 # 2) choose the profile whose tags match YOUR GPU (compute capability first), then pin it:
 docker run -d --name <nim> --gpus device=0 --shm-size=8g \
   -e NGC_API_KEY -e NIM_MODEL_PROFILE=<profile_id> \
-  -v ~/nimcache_<nim>:/opt/nim/.cache -p 8083:8000 <nim-image>
+  -v ~/nimcache_<nim>:/opt/nim/.cache -p 127.0.0.1:8083:8000 <nim-image>
 ```
 
 A TRT-optimized engine built for one GPU generally loads on another of the **same compute

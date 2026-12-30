@@ -1,18 +1,38 @@
 ---
 name: protein-binder-design
 description: >
-  Orchestrate an end-to-end de novo protein binder design campaign against a protein target by composing BioNeMo NIM skills. Use for binder design, minibinder design, de novo binders, RFdiffusion + ProteinMPNN + Boltz2/OpenFold3 pipelines, epitope/hotspot-targeted design, in-silico binder validation, and ranking designs by interface confidence.
+  Use whenever a user plans or runs an RFdiffusion → ProteinMPNN → Boltz2/OpenFold3
+  binder workflow, including preparation-only backbone/sequence/refold handoffs,
+  lineage and validation criteria. RFD4 and Proteina-Complexa co-design use their
+  own workflows.
 license: Apache-2.0
 compatibility: "numpy>=1.24; requests>=2.28"
-allowed-tools: Bash, Read, Write, WebFetch, AskUserQuestion
+allowed-tools: Read, Write, WebFetch, AskUserQuestion
+permissions:
+  - network  # requests to the approved endpoint
+  - shell    # local setup and checks
 ---
 
 # Protein Binder Design (workflow)
+
+## Access and approval
+
+Only run shell commands after the user approves local execution.
+Planning does not authorize a registry login, downloads, container changes
+or network requests. Confirm the destination before sending user data.
+The bundled analysis helpers need no credentials. Leave registry login to
+the operator in their own shell. Never request the key in chat.
 
 Run a de novo binder design campaign by composing atomic NIM skills. This skill
 owns orchestration, handoff contracts, filtering, validation, and the run
 manifest. It does NOT duplicate per-NIM API details — defer those to each
 atomic skill's `SKILL.md`.
+
+Even a plan-only deliverable needs two explicit fields: a pre-launch mapping of
+target/epitope author chain and residue IDs to sequence indices, and a future
+refold-versus-designed-backbone self-consistency measure. Keep that measure
+separate from ProteinMPNN sequence scores and interface confidence. Unknown
+mappings block launch; unexecuted scores remain pending in the proposed manifest.
 
 ## Composed skills
 
@@ -45,6 +65,12 @@ this skill standalone. For endpoints/auth see **Configuration** below.
 Full handoff contracts, branching, and the cost funnel: `references/pipeline.md`.
 
 ## Handoff contracts (the fragile glue)
+
+For a preparation-only plan, retain these contracts in the proposed manifest
+even when no NIM runs: source-chain and author-residue-to-sequence-index mapping,
+backbone-to-designed-sequence lineage, and a future refold-versus-parent-backbone
+self-consistency RMSD separate from sequence scores and interface confidence.
+Mark every unexecuted score as pending rather than filling it with a default.
 
 - RFdiffusion `output_pdb` → ProteinMPNN `input_pdb` (inline PDB text).
 - ProteinMPNN `mfasta` → Boltz2 binder polymer `sequence` (exclude the
