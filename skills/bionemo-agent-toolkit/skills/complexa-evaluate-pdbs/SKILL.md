@@ -1,6 +1,6 @@
 ---
 name: complexa-evaluate-pdbs
-description: Use for an individual Proteina-Complexa PDB evaluation step, including optional file conversion or local environment and report checks.
+description: Proteina-Complexa PDB evaluation guide. Local helpers check prerequisites or write a private JSON audit manifest for an existing directory.
 compatibility: "complexa CLI installed (pip install -e .); CUDA GPU; AF2_DIR (colabdesign) or RF3_CKPT_PATH+RF3_EXEC_PATH (rf3_latest); ESMFold weights for monomer paths"
 allowed-tools: Read, Write, AskUserQuestion
 permissions:
@@ -223,18 +223,24 @@ Summarize to the user:
 - Default-threshold pass rate by `result_type` (e.g. for `protein_binder`: `i_pAE*31 <= 7.0 AND pLDDT >= 0.9 AND scRMSD_ca < 1.5`).
 - Top 5 designs by primary metric (`i_pAE` for protein, `min_ipAE` for ligand, `motif_rmsd_pred_all` for motif binders).
 
-## Step 6: Emit manifest
+## Optional audit manifest
 
-With approval, create a private audit record in the current directory.
+This standalone helper reads local Git metadata and creates a private
+audit record in the current directory. It does not run the external
+evaluation or validate its results. Confirm the existing result directory,
+the new filename and permission to read the Git revision before running it.
+The default invocation omits CSV names.
 
 ```bash
 python3 "$SKILL_DIR/scripts/write_manifest.py" \
-  --output-dir ./evaluation_results/${run_name} \
+  --output-dir "./evaluation_results/${run_name:?}" \
   --skill complexa-evaluate-pdbs \
   --out ./eval_manifest.json
 ```
 
-Report the manifest path to the user. It does not support replay.
+Report the manifest path only after the helper succeeds. A manifest
+records provenance. It cannot establish that a run completed or serve
+as a replay command.
 
 ## Most common overrides
 
