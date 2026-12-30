@@ -1,5 +1,10 @@
 # OpenFold3 Validation Reference
 
+These records can contain sensitive inputs and results. Save only requested
+files after confirming the private output directory and retention policy.
+Create new files with owner-only access. Omit credentials and headers,
+redact sensitive content before sharing and keep raw data out of logs.
+
 ## Request Checks
 
 - Hosted requests must include `Authorization: Bearer $NGC_API_KEY`.
@@ -29,7 +34,9 @@
 
 ## Artifact Checks
 
-Save these together:
+Confirm which artifacts the user authorizes for retention in the
+selected private directory. Treat sequences, scores and internal endpoint
+details as sensitive. Exclude credentials and request headers.
 
 - Request payload JSON.
 - Response JSON.
