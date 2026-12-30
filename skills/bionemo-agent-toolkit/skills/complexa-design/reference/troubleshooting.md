@@ -1,5 +1,10 @@
 # Troubleshooting Reference
 
+Read first. Commands can change local files, consume storage or contact
+remote services. Review each action and destination with the operator
+before execution. Do not share machine details, paths, credentials or
+private input data in logs.
+
 Symptoms, causes, and fixes for `complexa design` failures. Sourced from
 `docs/INFERENCE.md` "Troubleshooting", `docs/EVALUATION_METRICS.md`, and the
 pipeline configs themselves.

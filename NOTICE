@@ -53,6 +53,13 @@ skill files.
 TOOLKIT SKILL RESOURCES
 =======================================================================
 
+The complexa-design skill bundles support files from
+https://github.com/NVIDIA-BioNeMo/Proteina-Complexa/tree/6a4ec481bd0aec0b91511958f429c8486685ec44
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+The copies of reference/hardware.md, scripts/preflight.sh and
+scripts/write_manifest.py retain their Apache-2.0 terms. See the skill's
+UPSTREAM.md for the original paths, digests and packaging changes.
+
 The CodonFM evaluation archives contain source files from
 https://github.com/NVIDIA-BioNeMo/CodonFM under the Apache License,
 Version 2.0 (see LICENSE-APACHE-2.0).

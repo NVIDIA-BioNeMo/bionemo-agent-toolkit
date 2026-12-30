@@ -31,6 +31,9 @@ inside each `SKILL.md` for cases where they fit better.
 
 ## Shared infrastructure
 
+Each skill bundles the resources it needs for standalone installation.
+Keep the bundled files and their copies under `_shared/` in sync.
+
 | File | Purpose |
 |---|---|
 | [`_shared/scripts/preflight.sh`](./_shared/scripts/preflight.sh) | One-shot system probe (GPU, VRAM, disk, checkpoints, tools, `.env`). Outputs `preflight.json`. |
