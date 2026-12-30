@@ -14,6 +14,9 @@
 
 ## Command Shape
 
+The recalibration report is written to disk. Check that its path is writable,
+private and unused before execution.
+
 ```bash
 pbrun bqsr \
   --ref /workdir/<reference.fa> \

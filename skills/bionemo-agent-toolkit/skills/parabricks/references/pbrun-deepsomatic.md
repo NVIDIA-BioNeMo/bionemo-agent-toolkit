@@ -2,16 +2,10 @@
 
 ## First Steps
 
-1. Confirm the somatic analysis design: tumor-normal or tumor-only if supported
-   by the selected version.
-2. Collect required inputs:
-   - Reference FASTA.
-   - Tumor BAM/CRAM.
-   - Normal BAM/CRAM when applicable.
-   - Output VCF/gVCF or output directory.
-   - Model or resource bundle when required by the selected version.
-3. Ask for intervals, sample names, optional candidate resources, and logs only
-   when relevant.
+Follow the [somatic input checklist](command-conventions.md#somatic-input-checklist).
+Check whether this release needs a model or resource bundle. Confirm BAM/CRAM
+input paths and the VCF/gVCF or output directory. Ask for intervals, sample
+names, candidate resources and logs only when relevant.
 
 ## Command Shape
 

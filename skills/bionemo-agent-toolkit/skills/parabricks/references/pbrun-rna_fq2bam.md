@@ -14,6 +14,10 @@
 
 ## Command Shape
 
+This writes a BAM and auxiliary files under the selected paths. Check both
+`--out-bam` and `--output-dir` for collisions and reserve space for logs and
+temporary data.
+
 Every command needs a read-input mode, `--ref`,
 `--genome-lib-dir`, **`--output-dir`**, and **`--out-bam`**. The output directory
 and final BAM are separate required arguments; a BAM path or Docker mount does

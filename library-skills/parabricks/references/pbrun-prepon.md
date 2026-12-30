@@ -14,6 +14,9 @@ running prepon. Do not reuse the original index for changed compressed content.
 
 ## Command and handoff
 
+Check space and permissions before preparing a new VCF, index and companion
+resources. Keep existing files outside the writable output area.
+
 ```bash
 pbrun prepon --in-pon-file /workdir/<prepared-pon.vcf.gz>
 ```

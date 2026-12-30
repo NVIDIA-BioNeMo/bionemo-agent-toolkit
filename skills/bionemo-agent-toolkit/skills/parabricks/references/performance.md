@@ -33,3 +33,5 @@ should not be part of conservative default command templates.
 
 Official performance guidance (4.8.0):
 <https://docs.nvidia.com/clara/parabricks/v4.8.0/get-started/getting-the-best-performance>
+
+[General NVIDIA performance guide](https://docs.nvidia.com/clara/parabricks/get-started/getting-the-best-performance)

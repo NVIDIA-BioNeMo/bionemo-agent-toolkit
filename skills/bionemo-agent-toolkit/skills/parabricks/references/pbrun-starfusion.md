@@ -14,6 +14,9 @@
 
 ## Command Shape
 
+Results and logs are written into the selected directory. Verify free space and
+provide an empty destination to preserve earlier runs.
+
 Fusion detection from chimeric junction input:
 
 ```bash

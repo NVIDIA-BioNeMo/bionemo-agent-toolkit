@@ -2,17 +2,16 @@
 
 ## First Steps
 
-1. Confirm tumor-normal or tumor-only workflow support for the selected version.
-2. Collect required inputs:
-   - Reference FASTA.
-   - Tumor BAM/CRAM or FASTQ inputs as supported.
-   - Normal BAM/CRAM or FASTQ inputs when applicable.
-   - Output VCF or output directory.
-   - Somatic resources such as germline resource, panel of normals, known-sites,
-     or intervals when required by the workflow.
-3. Ask for tumor and normal sample names explicitly.
+Follow the [somatic input checklist](command-conventions.md#somatic-input-checklist).
+Check whether this workflow accepts FASTQ as well as BAM/CRAM inputs.
+Ask for tumor and normal sample names explicitly. Identify the VCF or output
+directory and any required known-sites files, germline resource, panel of
+normals or intervals.
 
 ## Command Shape
+
+Execution may write substantial sensitive data. Use an empty private output
+directory and confirm the VCF cannot overwrite an earlier result.
 
 ```bash
 pbrun somatic \

@@ -2,17 +2,15 @@
 
 ## First Steps
 
-1. Confirm tumor-normal or tumor-only mode for the selected version.
-2. Collect required inputs:
-   - Reference FASTA.
-   - Tumor BAM/CRAM.
-   - Normal BAM/CRAM when applicable.
-   - Output VCF.
-   - Somatic resources such as germline resource, panel of normals, or intervals
-     when required by the user’s workflow/version.
-3. Ask for explicit tumor/normal sample names and labels.
+Follow the [somatic input checklist](command-conventions.md#somatic-input-checklist).
+Confirm the BAM/CRAM inputs, explicit sample names and tumor/normal labels.
+Record the output VCF and any required germline resource, panel of normals or
+intervals for the selected version.
 
 ## Command Shape
+
+This operation reads sensitive tumor and normal inputs and writes a VCF. Keep
+output and logs private and confirm the VCF path is unused.
 
 ```bash
 pbrun mutectcaller \

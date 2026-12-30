@@ -19,6 +19,9 @@
 
 ## Command Shape
 
+The pipeline writes alignment and variant files. Use a new output tree and
+verify space for both files to avoid overwriting earlier results.
+
 ```bash
 pbrun germline \
   --ref /workdir/<reference.fa> \

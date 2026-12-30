@@ -35,6 +35,9 @@ removed before the source alignment was produced.
 
 ## Command Shape
 
+The conversion writes FASTQ files under the chosen prefix. Use a new private
+directory with sufficient space and check all derived names for collisions.
+
 ```bash
 pbrun bam2fq \
   --ref /workdir/<reference.fa> \

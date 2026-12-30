@@ -12,6 +12,9 @@
 
 ## Command Shape
 
+This command writes multiple QC files. Use a fresh, access-controlled metrics
+directory to avoid overwriting prior reports.
+
 ```bash
 pbrun collectmultiplemetrics \
   --ref /workdir/<reference.fa> \

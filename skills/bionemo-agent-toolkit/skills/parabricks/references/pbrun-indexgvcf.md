@@ -13,6 +13,9 @@
 
 ## Command Shape
 
+Copying a GVCF and writing an index consume disk space. Obtain permission for
+both writes and use a private, empty staging directory.
+
 ```bash
 pbrun indexgvcf \
   --input /results/<sample.g.vcf.gz>

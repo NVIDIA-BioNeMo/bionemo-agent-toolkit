@@ -11,6 +11,9 @@
 
 ## Command Shape
 
+The metrics file and logs can contain private sample identifiers. Check
+permissions and choose an unused output path before writing.
+
 ```bash
 pbrun bammetrics \
   --ref /workdir/<reference.fa> \

@@ -14,6 +14,9 @@
 
 ## Command Shape
 
+Applying this command writes a potentially large BAM or CRAM. Confirm free space
+and a new filename on the intended output mount to avoid overwriting the input.
+
 ```bash
 pbrun applybqsr \
   --ref /workdir/<reference.fa> \

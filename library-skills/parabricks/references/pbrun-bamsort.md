@@ -12,6 +12,9 @@
 
 ## Command Shape
 
+Sorting writes a new alignment and can consume substantial temporary space.
+Reserve scratch space and keep the output path separate from existing files.
+
 ```bash
 pbrun bamsort \
   --ref /workdir/<reference.fa> \

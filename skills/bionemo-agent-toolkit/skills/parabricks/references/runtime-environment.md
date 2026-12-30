@@ -11,10 +11,17 @@ user will run on a remote Linux server, cloud instance, scheduler node, or
 container platform, ask for facts from that target environment instead of
 assuming local results apply.
 
-When the current machine is the execution host, prefer the bundled diagnostic
-script and use its report as the basis for recommendations. Run these examples
-from the skill directory containing `SKILL.md`; the helper is at
-`scripts/check_parabricks_runtime.sh` relative to that directory:
+For advice or supplied reports, skip local commands. Before inspecting a
+target, explain that the helper reads system information, runs GPU and Docker
+commands, creates temporary files and checks any specified storage paths.
+Obtain permission for those checks. Normal output omits the host name unless
+`--include-hostname` is requested. Redact sensitive paths, identifiers and
+diagnostics before sharing the report.
+
+From the installed skill directory, preview the intended checks with
+`bash scripts/check_parabricks_runtime.sh --dry-run`. The preview performs
+no probes and returns no readiness assessment. After approval, run the
+bundled helper only on the intended execution host.
 
 ```bash
 bash scripts/check_parabricks_runtime.sh
@@ -26,14 +33,15 @@ timeout utility is available, it exits with status 2 before running probes.
 after a one-second grace period. The legacy `check_parabricks_runtime.py` entry
 point forwards to this Bash helper with the same arguments and exit status.
 
-When input, output, or temporary directories are known, include them in the
-storage check:
+Only include paths approved for inspection. The report can show both a
+requested directory and its nearest existing parent. Set the following
+variables to the authorized paths before use.
 
 ```bash
 bash scripts/check_parabricks_runtime.sh \
-  --path <input-dir> \
-  --path <output-dir> \
-  --path <tmp-dir>
+  --path "${INPUT_DIR:?}" \
+  --path "${OUTPUT_DIR:?}" \
+  --path "${TMP_DIR:?}"
 ```
 
 Wait for the helper's report before choosing additional commands. It already
@@ -55,18 +63,23 @@ The default check does not launch containers. `--run-container-check` enables
 the CUDA probe; `--run-parabricks-check` enables the Parabricks probe and requires
 `--parabricks-version` or a full `--parabricks-image` reference. Supplying an
 image selection alone does not launch anything.
-Only enable probes when the user has authorized the
-network/image-access side effects. These checks may pull images or require NGC
-authentication. Select a CUDA probe image compatible with the target release
-and driver using `--cuda-test-image`; `--parabricks-version` selects only the
-Parabricks image and does not change the CUDA probe image:
+Each enabled probe can pull and execute code with GPU access. Confirm the
+image, target, network transfer and GPU allocation before proceeding. Obtain
+the correct manifest digests from a trusted registry and verify provenance.
+The CUDA probe image must match the release and driver. Selecting a Parabricks
+version alone does not change the CUDA image.
+
+Use `--require-digests` to reject a missing or tag-only image for each
+enabled probe before host inspection. For this example, supply the approved
+64-character SHA-256 values as `CUDA_DIGEST` and `PARABRICKS_DIGEST`. Remove
+any probe and its image argument if that probe was not approved.
 
 ```bash
-bash scripts/check_parabricks_runtime.sh \
+bash scripts/check_parabricks_runtime.sh --require-digests \
   --run-container-check \
-  --cuda-test-image nvidia/cuda@sha256:<verified-compatible-digest> \
+  --cuda-test-image "nvidia/cuda@sha256:${CUDA_DIGEST:?verify the CUDA manifest}" \
   --run-parabricks-check \
-  --parabricks-image nvcr.io/nvidia/clara/clara-parabricks@sha256:<verified-digest>
+  --parabricks-image "nvcr.io/nvidia/clara/clara-parabricks@sha256:${PARABRICKS_DIGEST:?verify the Parabricks manifest}"
 ```
 
 For machine-readable output, use:
@@ -82,14 +95,14 @@ policy, and Parabricks version.
 
 ## Discovery Commands
 
-Use the diagnostic script first when possible. If the script cannot run, if the
-target host is remote, or if extra detail is needed, use commands that fit the
-target operating system and available tools.
+The following commands inspect the execution host and may reveal private
+system details. Run only authorized checks for facts the helper could not
+resolve. For a remote host, request a redacted report from its operator.
 
 For operating system and kernel:
 
 ```bash
-uname -a
+uname -srm
 cat /etc/os-release
 ```
 
@@ -117,16 +130,14 @@ cat /proc/cpuinfo | grep processor | wc -l
 For storage:
 
 ```bash
-df -h
-df -h <input-dir> <output-dir> <tmp-dir>
+df -h -- "${INPUT_DIR:?}" "${OUTPUT_DIR:?}" "${TMP_DIR:?}"
 ```
 
 For Docker, use the CLI checks below. Run `docker info` only if `docker --version`
 succeeds; a missing CLI or failed daemon-access check is a readiness blocker.
 
 ```bash
-docker --version
-docker info
+docker --version && docker info --format '{{.ServerVersion}}'
 ```
 
 When Docker is available and daemon access succeeds, use the opt-in helper
@@ -138,6 +149,9 @@ a verified digest when immutability matters. The script does not log
 in to a registry, install a runtime, or inspect credentials.
 
 ## Requirements For The Selected Release
+
+The tag examples below identify release pairings. For execution resolve both
+images to trusted digests and use the digest checks above. Tags can move.
 
 Start with the exact image tag and its archived manual. The helper reports host
 facts and general resource warnings; it does not certify compatibility with

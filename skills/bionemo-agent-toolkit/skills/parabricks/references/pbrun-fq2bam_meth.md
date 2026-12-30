@@ -15,6 +15,9 @@
 
 ## Command Shape
 
+Writing a methylation alignment can fill the output volume. Check storage quotas
+and choose an unused BAM or CRAM path before launch.
+
 ```bash
 pbrun fq2bam_meth \
   --ref /workdir/<reference.fa> \
@@ -69,6 +72,4 @@ Shared Parabricks pipeline and performance flags for `fq2bam_meth` are in
 - Do not invent bisulfite/methylation reference preparation steps; verify them
   against docs or user-provided pipeline standards.
 
-## Key References
-
-- <https://docs.nvidia.com/clara/parabricks/get-started/getting-the-best-performance>
+See the [shared performance references](performance.md) for the NVIDIA guide.

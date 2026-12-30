@@ -12,6 +12,9 @@
 
 ## Command Shape
 
+The caller writes variant files and may create an index. Verify the VCF or gVCF
+and index destinations are available and unused.
+
 ```bash
 pbrun haplotypecaller \
   --ref /workdir/<reference.fa> \
