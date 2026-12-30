@@ -417,7 +417,7 @@ check_storage_path() {
   local path=$1 target parent total_kib used_kib free_kib
   case $path in
     "~") path=$HOME ;;
-    "~/"*) path="$HOME/${path#"~/"}" ;;
+    \~/*) path="$HOME/${path:2}" ;;
   esac
 
   target=$path
@@ -634,44 +634,34 @@ json_num() {
 # json_obj INDENT key rendered_value [key rendered_value ...]
 # Pairs whose rendered value is empty are omitted.
 json_obj() {
-  local indent=$1 pad inner key sep="" out="{"
+  local indent=$1 pad key sep=""
   shift
   printf -v pad '%*s' "$indent" ''
-  inner="$pad  "
+  printf '{'
   while [ $# -ge 2 ]; do
     if [ -n "$2" ]; then
       key=$(json_str "$1")
-      out+="$sep"
-      out+=$'\n'
-      out+="$inner$key: $2"
+      printf '%s\n%s  %s: %s' "$sep" "$pad" "$key" "$2"
       sep=","
     fi
     shift 2
   done
-  if [ -n "$sep" ]; then
-    out+=$'\n'
-    out+="$pad"
-  fi
-  printf '%s}' "$out"
+  if [ -n "$sep" ]; then printf '\n%s' "$pad"; fi
+  printf '}'
 }
 
 # json_arr INDENT rendered_item [rendered_item ...]
 json_arr() {
-  local indent=$1 pad inner item sep="" out="["
+  local indent=$1 pad item sep=""
   shift
   printf -v pad '%*s' "$indent" ''
-  inner="$pad  "
+  printf '['
   for item in "$@"; do
-    out+="$sep"
-    out+=$'\n'
-    out+="$inner$item"
+    printf '%s\n%s  %s' "$sep" "$pad" "$item"
     sep=","
   done
-  if [ -n "$sep" ]; then
-    out+=$'\n'
-    out+="$pad"
-  fi
-  printf '%s]' "$out"
+  if [ -n "$sep" ]; then printf '\n%s' "$pad"; fi
+  printf ']'
 }
 
 lines_to_json_arr() {

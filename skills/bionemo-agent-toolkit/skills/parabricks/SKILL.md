@@ -1,16 +1,15 @@
 ---
 name: parabricks
 description: >-
-  Plan NVIDIA Parabricks pbrun commands, translate CPU options and check runtime
-  readiness. Use for individual tools, including planning-only questions.
+  Prepare Parabricks pbrun DNA/RNA commands, including offline RNA-seq Docker
+  templates, STAR option translation and runtime checks. Use for individual
+  tools and planning-only requests; whole-workflow audits use
+  genomics-workflow-acceleration.
 license: CC-BY-4.0 AND Apache-2.0
 metadata:
   author: "Angel Pizarro <apizarro@nvidia.com>"
   version: "1.4.0"
-  tags:
-    - parabricks
-    - genomics
-    - nvidia
+  tags: "parabricks, genomics, nvidia"
 ---
 
 # Parabricks
@@ -106,6 +105,10 @@ clinical interpretation, or promise exact runtime without benchmark data.
    planning-only work, check command text against the references and supplied
    facts. Filesystem, container and output checks apply only to an authorized
    execution. Do not turn command preparation into a readiness inspection.
+   For `rna_fq2bam`, keep both required output arguments (`--output-dir` and
+   `--out-bam`) from its reference. Distinguish documented expected outputs
+   from observed files, and leave workload speedups and unresolved licensing
+   conditions unverified rather than inferring them from a command template.
 
 ## Available Scripts
 
