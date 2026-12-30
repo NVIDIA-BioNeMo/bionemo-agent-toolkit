@@ -1,6 +1,6 @@
 ---
 name: kermt-infer
-description: Assess KERMT checkpoint compatibility or run blocking property predictions on a SMILES CSV. Do not use for embeddings.
+description: Run a KERMT inference step. Check the system or Docker-mounted checkpoint, validate or prepare a SMILES CSV, or run predictions from a manifest.
 license: Apache-2.0
 compatibility: Report review needs no GPU. Execution requires a trusted KERMT checkout, Docker, NVIDIA Container Toolkit and one CUDA-capable GPU.
 metadata:
@@ -15,7 +15,9 @@ metadata:
 
 ## Purpose
 
-Choose the requested outcome before using tools.
+Choose the requested inference step before using tools. For standalone
+system checks, checkpoint inspection or CSV validation, report that step's
+result and stop. A full prediction run requires all applicable checks.
 
 - **Property predictions** require a finetuned checkpoint with compatible
   trained task FFN heads. For a run request, complete the checks below,
@@ -35,6 +37,16 @@ Choose the requested outcome before using tools.
 For execution, use a trusted `$KERMT_REPO` checkout with `agent/scripts/`
 and the approved local `kermt:latest` image from `kermt-setup`. Use one
 CUDA 12.6-compatible GPU with at least 4 GB VRAM at the default batch size.
+
+### Permissions
+
+Use Bash for the documented KERMT helper calls, path and argument handling
+and local output verification. The system check queries Docker, GPU and
+disk availability. Docker mounts the approved checkout at `/workspace`,
+the checkpoint at `/ckpt` and the CSV directory at `/data`. The checkpoint
+and CSV mounts are read-only. Limit writes to the new run at `/runs`.
+No model download or external service is needed. Use an environment with
+`HF_TOKEN` unset because the helper forwards it when present.
 
 **Storage and privacy warning.** Before execution, tell the user that a new
 host directory under `$KERMT_REPO/runs/` will retain cleaned input, features,
@@ -70,8 +82,8 @@ a missing result or a failed validation.
    GPU and free space in the probe result. A zero exit alone is insufficient.
    Require `ok: true` and a local image. Report any `gaps`.
    ```bash
-   helper="$KERMT_REPO/agent/scripts/kermt_container.sh"
-   "$helper" check_system
+   # Probe local Docker, GPU and disk readiness before container work.
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" check_system
    ```
 
 2. **Select a fresh output directory.** Reject collisions and symlinks.
@@ -86,7 +98,8 @@ a missing result or a failed validation.
    Confirm task identity from the model's trusted training records if the
    user requests a particular property. Head dimensions alone cannot do that.
    ```bash
-   "$helper" run --ckpt "$CKPT" -- \
+   # The helper mounts the user's CKPT file read-only at /ckpt for validation.
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run --ckpt "$CKPT" -- \
      "python agent/scripts/check_checkpoint.py --mode inference --ckpt /ckpt"
    ```
 
@@ -95,13 +108,13 @@ a missing result or a failed validation.
    a sampled check from full validation and surface relevant warnings.
    ```bash
    printf -v input_path '%q' "/data/${CSV##*/}"
-   "$helper" run --data "$CSV" -- \
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run --data "$CSV" -- \
      "python agent/scripts/check_data.py --mode inference --csv $input_path"
    ```
 
 5. **Prepare inputs once.** Use the default `rdkit_2d_normalized` features.
    ```bash
-   "$helper" run --data "$CSV" --run-dir "$RUN_DIR" -- \
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run --data "$CSV" --run-dir "$RUN_DIR" -- \
      "python agent/scripts/prepare_data.py --mode inference --csv $input_path --out /runs/data"
    ```
    For `--from-prepare` skip that command. In either case verify a successful
@@ -117,10 +130,13 @@ a missing result or a failed validation.
    containing only the validated options from Inputs for batch size, device
    and seed. Use `overrides=()` for defaults. Check the runner exit code.
    ```bash
+   # Run KERMT prediction in the foreground. The manifest references the prepared SMILES CSV.
+   # The helper mounts CKPT read-only at /ckpt and RUN_DIR at /runs.
    printf -v command '%q ' python agent/scripts/run_inference.py \
      --ckpt /ckpt --prepare-manifest /runs/data/prepare_data.json \
      --out /runs "${overrides[@]}"
-   "$helper" run --ckpt "$CKPT" --run-dir "$RUN_DIR" -- "$command"
+   "$KERMT_REPO/agent/scripts/kermt_container.sh" run \
+     --ckpt "$CKPT" --run-dir "$RUN_DIR" -- "$command"
    ```
 
 7. **Verify the output.** Require a completed `inference` run in
