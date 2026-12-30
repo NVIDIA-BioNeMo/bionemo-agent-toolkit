@@ -1,7 +1,16 @@
+#!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Prepare public human RiboNN TE data for CodonBertDataset, without ML deps."""
+"""Prepare a local RiboNN file for a CodonFM input review.
+
+Usage: prepare_ribonn.py --input FILE --output NEW.csv
+Arguments: choose one local file or an explicit --download request. Download
+contacts raw.githubusercontent.com over HTTPS and discloses network metadata.
+Obtain approval for that host and revision before choosing the remote source.
+Output: create a new private CSV and metadata file. Report counts on stdout.
+Exit codes: 0 success, 1 input or I/O failure, 2 invalid command line.
+"""
 
 import argparse
 import csv
@@ -9,12 +18,19 @@ import http.client
 import io
 import json
 import math
+import os
+import sys
 import time
 from collections import Counter
-from contextlib import closing
+from contextlib import ExitStack, closing
 from pathlib import Path
 
 
+DEFAULT_ROW_LIMIT = 8
+DEFAULT_MAX_CODONS = 2046
+READ_TIMEOUT_SECONDS = 10
+DOWNLOAD_BUDGET_SECONDS = 60
+HTTP_OK = 200
 DATA_REVISION = "512fca642b6b7b61ae494ad83cfc2b72831636d2"
 DATA_HOST = "raw.githubusercontent.com"
 DATA_PATH = (
@@ -24,7 +40,7 @@ DATA_PATH = (
 DATA_URL = f"https://{DATA_HOST}{DATA_PATH}"
 
 
-def prepare(handle, max_rows_per_split=8, max_codons=2046, deadline=None):
+def prepare(handle, max_rows_per_split=DEFAULT_ROW_LIMIT, max_codons=DEFAULT_MAX_CODONS, deadline=None):
     """Slice CDSs and keep source folds: 0-7 train, 8 val, 9 test.
 
     The upstream file is TSV despite its .csv suffix. A capped subset is a
@@ -86,39 +102,74 @@ def prepare(handle, max_rows_per_split=8, max_codons=2046, deadline=None):
     }
 
 
+def _private_create(path):
+    # O_EXCL rejects existing files and dangling symlinks, including races.
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    return os.fdopen(fd, "w", newline="", encoding="utf-8")
+
+
+def _write_outputs(output, metadata, rows, summary):
+    # Register cleanup only after exclusive creation of each new file.
+    with ExitStack() as rollback:
+        with _private_create(output) as handle:
+            rollback.callback(output.unlink, missing_ok=True)
+            with _private_create(metadata) as sidecar:
+                rollback.callback(metadata.unlink, missing_ok=True)
+                writer = csv.DictWriter(handle, fieldnames=["id", "ref_seq", "value", "split"])
+                writer.writeheader()
+                writer.writerows(rows)
+                sidecar.write(summary + "\n")
+        rollback.pop_all()
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, help="Existing upstream-format TSV; omit to stream the pinned public data")
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--input", type=Path, help="Use a local TSV without network access")
+    source.add_argument("--download", action="store_true",
+                        help=f"Allow one HTTPS GET from {DATA_HOST} for revision {DATA_REVISION}")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--max-rows-per-split", type=int, default=8, help="Default 8 for a small example; 0 processes all rows")
-    parser.add_argument("--max-codons", type=int, default=2046)
+    parser.add_argument("--max-rows-per-split", type=int, default=DEFAULT_ROW_LIMIT, help="Default 8 for a small example; 0 processes all rows")
+    parser.add_argument("--max-codons", type=int, default=DEFAULT_MAX_CODONS)
     args = parser.parse_args()
-    if args.input and args.input.resolve() == args.output.resolve():
-        parser.error("Input and output must be different files")
+    output = args.output.absolute()
+    metadata = output.with_suffix(".metadata.json")
+    if output.suffix != ".csv":
+        parser.error("Choose a new .csv output file")
+    if (output.parent == output.parent.parent or output.parent.resolve() != output.parent
+            or not output.parent.is_dir()):
+        parser.error("Choose an existing output directory without symlinks")
+    parent = output.parent.stat()
+    if parent.st_uid != os.geteuid() or parent.st_mode & 0o022:
+        parser.error("Choose an output directory you own that other users cannot write to")
+    if any(os.path.lexists(path) for path in (output, metadata)):
+        parser.error("Output and metadata must both be new files")
+    if args.max_rows_per_split < 0 or args.max_codons < 1:
+        parser.error("Invalid row or length limit")
     try:
         if args.input:
             with args.input.open(encoding="utf-8-sig", newline="") as handle:
                 rows, report = prepare(handle, args.max_rows_per_split, args.max_codons)
-        else:
+        elif args.download:
+            print(f"Requesting public data from {DATA_HOST} at {DATA_REVISION}", file=sys.stderr)
             # Fixed HTTPS endpoint with default certificate verification; no redirects or retries.
-            deadline = time.monotonic() + 60
-            with closing(http.client.HTTPSConnection(DATA_HOST, timeout=10)) as connection:
+            deadline = time.monotonic() + DOWNLOAD_BUDGET_SECONDS
+            with closing(http.client.HTTPSConnection(DATA_HOST, timeout=READ_TIMEOUT_SECONDS)) as connection:
                 connection.request("GET", DATA_PATH)
                 with connection.getresponse() as response:
-                    if response.status != 200:
+                    if response.status != HTTP_OK:
                         raise ValueError(f"Dataset download returned HTTP {response.status}; expected 200 without redirects")
                     with io.TextIOWrapper(response, encoding="utf-8-sig", newline="") as handle:
                         rows, report = prepare(handle, args.max_rows_per_split, args.max_codons, deadline)
-        report.update({"source": str(args.input) if args.input else DATA_URL, "upstream_url": DATA_URL})
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        with args.output.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=["id", "ref_seq", "value", "split"])
-            writer.writeheader()
-            writer.writerows(rows)
-        args.output.with_suffix(".metadata.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    except (ValueError, OSError, http.client.HTTPException) as exc:
-        parser.exit(1, f"Preparation failed: {exc}\n")
-    print(json.dumps(report, indent=2))
+        report["source"] = "local" if args.input else DATA_URL
+        if args.download:
+            report["revision"] = DATA_REVISION
+        summary = json.dumps(report, indent=2)
+        _write_outputs(output, metadata, rows, summary)
+    except (ValueError, OSError, csv.Error, http.client.HTTPException) as exc:
+        # I/O and decoding exceptions may contain private paths or input bytes.
+        parser.exit(1, f"Preparation failed ({type(exc).__name__}). Check the source and destination.\n")
+    print(summary)
 
 
 if __name__ == "__main__":
