@@ -1,0 +1,32 @@
+# Only reviewed matches for these specific files and this scanner release.
+# Keep every change visible for review and never use path or rule exclusions.
+version: 2
+scanner_version: 2.13.5
+rules: []
+fingerprints:
+- hash: sha256:77e3ea01db0e678229889e4d6a028ab5cd47fbc1bb787a7d64df72deee19e251
+  rule_id: EA3
+  file: evals/files/codonfm_source.LICENSE
+  reason: Verbatim Apache License 2.0 terms describe the scope of copyright and patent grants.
+    They grant no tool permissions or agent actions. Keep the full license with the fixture.
+- hash: sha256:4ef8424ba16c5775edb9c4b9402fc1a67dc9aa04a0521d81cc2ce92a65e80cd4
+  rule_id: EA3
+  file: evals/files/codonfm_source.LICENSE
+  reason: Verbatim Apache License 2.0 terms describe the scope of copyright and patent grants.
+    They grant no tool permissions or agent actions. Keep the full license with the fixture.
+- hash: sha256:f0ab9f21c942fc43d51fcf8a01948df1489eaeabfccc86db4f2fcd17f77e1e6e
+  rule_id: EA3
+  file: evals/files/codonfm_source.LICENSE
+  reason: Verbatim Apache License 2.0 terms describe the scope of copyright and patent grants.
+    They grant no tool permissions or agent actions. Keep the full license with the fixture.
+- hash: sha256:7dab4f9995d4e562c132ae2e47b6a5ac9d8f22635fd5e11fb2125d44065d6baa
+  rule_id: EA3
+  file: evals/files/codonfm_source.LICENSE
+  reason: Verbatim Apache License 2.0 terms describe the scope of copyright and patent grants.
+    They grant no tool permissions or agent actions. Keep the full license with the fixture.
+- hash: sha256:10a27f3831a47516a5bd576e7b93a104cfa83fcb0906f834d0b2ef50da0526ab
+  rule_id: MP2
+  file: evals/files/sequences_edge_cases.csv
+  reason: The CSV row is a length boundary test for truncation. Its long field contains only the
+    four nucleotide letters and is test data with no instructions. Shortening it would invalidate
+    the test.

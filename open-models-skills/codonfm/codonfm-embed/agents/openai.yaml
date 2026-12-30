@@ -1,4 +1,4 @@
 interface:
   display_name: "CodonFM Embeddings"
-  short_description: "Extract public Encodon sequence embeddings"
-  default_prompt: "Use $codonfm-embed to extract Encodon embeddings from my coding-sequence CSV."
+  short_description: "Review CodonFM embedding inputs and local CSV diagnostics"
+  default_prompt: "Use $codonfm-embed only for an explicit CodonFM embedding request. Review my supplied CSV locally and ask before any execution or transfer."
