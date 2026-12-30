@@ -17,10 +17,11 @@ controlled.
 ## Request Parameters
 
 Field types, defaults, and ranges live in the canonical schema table in
-[`api.md`](api.md) under **Request body schema**. Usage tips: request more than
-the desired display count since invalid molecules are filtered out after
-generation; keep `step_size` at `1` unless tuning speed; set `unique` to `true`
-for non-duplicate analogs.
+[`api.md`](api.md) under **Request body schema**. Keep an explicitly requested
+count in `num_molecules`; post-generation filtering can reduce the returned
+count. Oversampling is an option only for a minimum-usable-count objective
+within the user's allowed generation budget. Keep `step_size` at `1` unless
+tuning speed; set `unique` to `true` for non-duplicate analogs.
 
 ## SAFE Conversion
 

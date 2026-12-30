@@ -4,7 +4,7 @@ description: >
   Generate novel drug-like molecules using the GenMol NIM microservice. Use for de novo generation, scaffold decoration, motif extension, lead optimization, SAFE notation, QED or LogP ranking, hosted NVIDIA API calls, or local Docker deployment. GenMol takes SAFE notation in the smiles field, not ordinary SMILES.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "safe-mol>=0.1.14; requests>=2.28"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 ---
 
 # GenMol NIM
@@ -112,11 +112,24 @@ Gotchas:
 
 - `temperature` and `noise` are strings.
 - `num_molecules` is 1-1000; invalid/duplicate molecules may be filtered, so
-  request extra when the user needs a minimum count.
+  fewer molecules may be returned. Preserve an explicit requested count or
+  request budget. Request extra only when the user wants a minimum usable count
+  and has allowed the additional generation; do not silently multiply a count.
 - `scoring` is `"QED"` for drug-likeness or `"LogP"` for lipophilicity.
 - Set `unique=True` for deduplicated analog lists.
 
 ## Save And Report Output
+
+For a request-only or offline task, save the payload without making an API call
+or reading credentials. Include the selected endpoint and the future bearer
+credential environment-variable name in the final response and saved notes,
+outside the payload. For hosted requests, name
+`https://health.api.nvidia.com/v1/biology/nvidia/genmol/generate` and explain that
+a future authorized call would use a bearer token from `NGC_API_KEY`; do not read
+it during request preparation. State the requested count, possible filtering
+shortfall, and that generated candidates have no established chemical validity
+or biological efficacy. A script docstring alone does not communicate these
+limits to the user receiving the request preview.
 
 Sort molecules by score, print the top ranks, and write a `.smi` file as shown
 in [`references/examples.md`](references/examples.md) under **Save Ranked
