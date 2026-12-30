@@ -130,13 +130,7 @@ Each entry under `motif_target_dict_cfg.<name>` has:
 | `use_bonds_from_file` | bool | `true` | Use bond info from the PDB. |
 | `pdb_id` | str | `"1nzy"` | Reference PDB ID, metadata only. |
 
-To run an AME task:
-
-```bash
-complexa design configs/search_ame_local_pipeline.yaml \
-  ++run_name=ame_1nzy \
-  ++generation.task_name=M0024_1nzy
-```
+This reference covers configuration only. Running the design is a separate task.
 
 **Do not use `complexa target add` for AME tasks** — they live in a different dict and add the `contig_atoms` field (and use `motif_target_dict_cfg` instead of `target_dict_cfg`) that the CLI does not know how to construct.
 
@@ -220,9 +214,5 @@ Resulting entry mirrors `Cambridge_bloodsugar_A_4D71_pdb` from `configs/targets/
 
 ## Cross-references
 
-- CLI: `src/proteinfoundation/cli/target_cli.py`
-- Manager + schema: `src/proteinfoundation/cli/target_manager.py` (see `TARGET_FIELDS`)
-- Validator: `src/proteinfoundation/cli/validate.py::validate_target`
-- Protein dict: `configs/targets/targets_dict.yaml`
-- Ligand dict: `configs/targets/ligand_targets_dict.yaml`
-- AME dict: `configs/design_tasks/ame_dict_v2.yaml`
+See the [target dictionaries and CLI sources](../SKILL.md#reference) for
+`TARGET_FIELDS`, `validate_target` and the file associated with each entry.

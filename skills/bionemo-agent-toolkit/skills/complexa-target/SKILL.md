@@ -1,10 +1,37 @@
 ---
 name: complexa-target
-description: Use this skill whenever the user wants to add, register, edit, list, show, or validate a Proteina-Complexa design target for any pipeline — protein binder (default), ligand binder, or AME / enzyme scaffolding. Triggers include "add a target", "define a new target for binder design", "register a hotspot", "set up a PDL1 binder target", "ligand binder pocket", "SMILES target", "AME task", "enzyme motif", "M0024_1nzy", "complexa target add", "complexa target show", "configure target X", "what targets are available", "where do hotspots live", "what does target_input mean", "chain-spec syntax", "binder length range", or any question about `configs/targets/{,ligand_}targets_dict.yaml` and `configs/design_tasks/ame_dict_v2.yaml`. Also covers `complexa validate target`. This is the only skill that touches the three targets dict files.
-allowed-tools: Bash, Read, Write, AskUserQuestion
+description: Proteina-Complexa target configuration guide. Examples show YAML edits, target CLI queries and validation, or optional local exports.
+allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - file_read
+  - file_write
+  - shell
 ---
 
 # complexa-target
+
+## Instructions
+
+Use only for explicit Proteina-Complexa target requests. For review, keep
+files unchanged. The examples are independent. They require a trusted
+checkout and the external CLI for commands. This skill has no bundled
+runner. Before editing a shared target file, show the proposed diff,
+confirm the file, entry and backup with the user, and preserve other edits.
+Ask separately before invoking the CLI or saving any local artifact.
+Stop on name collisions. Never launch a design job as a validation check.
+
+Stay within configuration review. Decline unrelated design or execution
+requests here. If the repository, required information or permission is
+missing, report the blocker and leave the file unchanged. Never guess
+missing values or describe an example as a completed edit.
+
+**Change report.** Distinguish a proposed change, a saved edit and a
+successful validation. After an authorized edit, reopen the approved file.
+Compare the diff with the agreed fields and check for unrelated changes.
+Report the relative path, changed field names, verification outcome,
+skipped checks and any failed attempts. Redact private values. If the
+saved content differs from the approved change, stop and report the
+discrepancy. Do not overwrite intervening edits or claim success.
 
 Add or edit a design target in Proteina-Complexa. Targets live in **three YAML files**, one per `complexa design` pipeline:
 
@@ -16,7 +43,9 @@ The `complexa target` CLI only manages the first two. AME tasks use an extended 
 
 ## Preferred path: edit the YAML directly
 
-`complexa target add` is a thin wrapper around "load YAML → build dict → append a block" (see `src/proteinfoundation/cli/target_manager.py:add_target_cli` and `append_target_to_dict`). For agentic use, **just edit the targets dict directly** — the schema is short, the existing entries are great copy templates, and you skip 14 CLI flags / SMILES shell-escaping. Use the CLI only if you explicitly want its YAML auto-quoter or its overwrite-prompt safety.
+Review the intended change against the existing schema. Use an approved
+edit for YAML or the external CLI for supported operations. Do not pass
+untrusted target text to a shell.
 
 The skill therefore presents both paths:
 
@@ -43,13 +72,13 @@ Targets live in **three different files**, one per `complexa design` pipeline. P
 
 | User intent | Pipeline | Targets dict file | This skill? |
 |---|---|---|---|
-| Bind a protein surface (PD-L1, IFNAR2, TNF-α, …) — **default** | `configs/search_binder_local_pipeline.yaml` | `configs/targets/targets_dict.yaml` | Yes — Step 2 (protein) |
+| Bind a protein surface (PD-L1, IFNAR2, TNF-alpha, …) — **default** | `configs/search_binder_local_pipeline.yaml` | `configs/targets/targets_dict.yaml` | Yes — Step 2 (protein) |
 | Bind a small-molecule pocket (FAD, SAM, OQO, …) | `configs/search_ligand_binder_local_pipeline.yaml` | `configs/targets/ligand_targets_dict.yaml` | Yes — Step 2 (ligand) |
 | AME / enzyme scaffolding (motif + ligand, `M####_<pdb>` names) | `configs/search_ame_local_pipeline.yaml` | `configs/design_tasks/ame_dict_v2.yaml` | Partial — see "AME tasks" below |
 
 ### AME tasks (enzyme pipeline)
 
-Similar story — AME tasks live in `configs/design_tasks/ame_dict_v2.yaml` under `motif_target_dict_cfg:` with their own schema (`source`, `target_filename`, `ligand`, `contig_atoms`, `binder_length`, `use_bonds_from_file`). The `contig_atoms` string encodes per-residue motif atom selections like `"A64: [O, C]; A86: [CB, CA, N, C]; ..."` — these are hand-curated, so adding a new AME task is a file edit, not a CLI invocation. Browse the file, copy a similar entry as a template, and pass `++generation.task_name=<NAME>` to `complexa design configs/search_ame_local_pipeline.yaml`.
+Similar story — AME tasks live in `configs/design_tasks/ame_dict_v2.yaml` under `motif_target_dict_cfg:` with their own schema (`source`, `target_filename`, `ligand`, `contig_atoms`, `binder_length`, `use_bonds_from_file`). The `contig_atoms` string encodes per-residue motif atom selections like `"A64: [O, C]; A86: [CB, CA, N, C]; ..."` — these are hand-curated, so adding a new AME task is a file edit, not a CLI invocation. Only review or edit the requested entry here.
 
 ## Step 2: Gather required info
 
@@ -143,7 +172,7 @@ Use the CLI when you want its automatic chain/residue quoting, the overwrite-con
 | `--ligand-only` | flag | ligand | pocket-only mode |
 | `--smiles STR` | str | ligand | SMILES for the ligand |
 | `--use-bonds-from-file` | flag | ligand | use PDB bonds |
-| `-f, --force` | flag | both | overwrite existing without prompt |
+| `-f, --force` | flag | both | bypasses confirmation, leave disabled |
 
 ### Protein example
 
@@ -198,27 +227,24 @@ For ligand targets, point `--target` at a ligand pipeline config (e.g. a ligand 
 
 ## Step 5: Emit artifact
 
-Save a replayable record under `./target_<name>/`:
-
-```bash
-mkdir -p target_02_PDL1
-complexa target show 02_PDL1 > target_02_PDL1/target_show.txt
-```
-
-Then write the appended YAML snippet (the lines `complexa target add` wrote under `target_dict_cfg:`) to `target_02_PDL1/target_definition.yaml` using the Write tool. The artifact lets the user diff target definitions across runs and re-create the entry on another checkout via `complexa target add ... --force`.
+If the user asks for an export, use a new private directory under the
+approved workspace. Check the destination for symlinks, existing files and
+available space. Save only the requested entry as `target_definition.yaml`
+and, if requested and supported, its `target_show.txt` listing. Create files
+exclusively with owner-only access. Do not export unrelated records.
 
 ## Hardware requirements
 
 None for target definition — this is a YAML edit, not a training/inference step. Disk impact is a few KB appended to the targets dict (plus an automatic `.yaml.bak` backup written by `save_targets_dict`).
 
-For the downstream design / evaluate runs that consume the target, defer to `complexa-design` and `_shared/reference/hardware.md`.
+For the downstream design / evaluate runs that consume the target, defer to `complexa-design` and [reference/hardware.md](reference/hardware.md).
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `Target PDB file: File not found` from `validate target` | `<source>/<target_filename>.pdb` does not exist under `$DATA_PATH/target_data/` | Confirm the PDB stem and source dir. Use `--target-path /full/path.pdb` if the file lives outside `target_data/`. |
-| "Target 'X' already exists! Overwrite? (y/N)" | Name collision in dict | Either pick a new name, or pass `-f / --force` to overwrite. |
+| "Target 'X' already exists! Overwrite? (y/N)" | Name collision in dict | Stop and confirm a new name with the user. |
 | Hotspot residue not in PDB | Wrong chain or residue number | Open the PDB, re-check chain letters (case-sensitive) and residue indices. Hotspots use the format `<CHAIN><RESNUM>` — see reference. |
 | Chain not found | `target_input` references a chain that does not exist in the PDB | Inspect the PDB with `grep "^ATOM" target.pdb \| awk '{print $5}' \| sort -u`. |
 | Ligand code missing from PDB | The 3-letter `ligand` code does not appear as a `HETATM` residue name in the file | Open the PDB and check `HETATM` lines; you may need a `_ligand_centered` variant of the PDB. |
@@ -228,7 +254,7 @@ For the downstream design / evaluate runs that consume the target, defer to `com
 
 ## Reference
 
-- `reference/target_schema.md` — every field, chain-spec grammar, AME task-name grammar, three worked examples.
+- [Target schema](reference/target_schema.md) — every field, chain-spec grammar, AME task-name grammar, three worked examples.
 - `configs/targets/targets_dict.yaml` — live protein entries (copy a known-good one as a template).
 - `configs/targets/ligand_targets_dict.yaml` — live ligand entries.
 - `configs/design_tasks/ame_dict_v2.yaml` — AME task definitions (file-edit only, not exposed via `complexa target` CLI).
