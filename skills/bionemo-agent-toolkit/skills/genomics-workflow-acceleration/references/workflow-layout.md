@@ -2,7 +2,7 @@
 
 ## Rules
 
-1. **Edit the existing workflow tree** — add optional GPU steps alongside CPU steps.
+1. Only edit an approved tree and paths. For review alone, describe the layout without creating or overwriting files.
 2. Expose a **runtime toggle** (parameter, config key, WDL input, or CLI flag) that
    selects original vs accelerated execution.
 3. **Default the toggle off** so current CPU behavior is unchanged.
@@ -52,7 +52,7 @@ my-pipeline/
 ```
 my-pipeline/
 ├── ACCELERATION.md
-├── pipeline.wdl                # if (use_parabricks) { ... } else { ... }
+├── pipeline.wdl                # complementary CPU and GPU conditions
 └── inputs/
     ├── cpu.json                # use_parabricks: false
     └── gpu.json                # use_parabricks: true

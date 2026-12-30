@@ -23,8 +23,13 @@ Confirm I/O against [nf-co.re/modules](https://nf-co.re/modules/) before impleme
 
 ## In-place integration
 
-- Install modules in the **same pipeline repo**: `nf-core modules install parabricks/fq2bam`
-- Add optional processes with `when: params.use_parabricks`; keep CPU processes for default path.
+- Module installation can download code and modify the checkout. Confirm the
+  target repository and source revision before an approved install such as
+  `nf-core modules install parabricks/fq2bam`.
+- Default `params.use_parabricks = false`. Keep CPU processes under
+  `when: !params.use_parabricks` and GPU processes under `when: params.use_parabricks`.
+- An optional `accelerated.config` or profile can set `params.use_parabricks = true`
+  for an explicitly selected run.
 - Assign `label 'gpu'` / `accelerator 1` on Parabricks processes only.
 - Use `stageInMode 'copy'` on fq2bam processes when symlink staging would break inputs.
 
