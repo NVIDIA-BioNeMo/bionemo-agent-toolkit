@@ -1,16 +1,33 @@
 ---
 name: proteinmpnn-nim
 description: >
-  Run ProteinMPNN inverse folding via NVIDIA NIM to design protein sequences for a target backbone. Sends user-provided PDB files and design parameters to NVIDIA's hosted API, authenticated with an environment API key, or to a user-selected local NIM. Use for sequence design, backbone redesign, fixed chains and residues, omit_AAs, sampling temperature, soluble model, local Docker, and multi-FASTA output.
+  ProteinMPNN NIM client for one authorized PDB upload to NVIDIA or a local
+  API, with JSON and FASTA writes. Separate export and Docker examples.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "Python >=3.10; requests>=2.28"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 permissions:
   - network
   - env
 ---
 
 # ProteinMPNN NIM
+
+## Purpose
+
+Use for an explicit ProteinMPNN request. The client reads a local PDB,
+makes one HTTP request and saves local files. It has no offline preview
+or container management mode. Selection operates at chain level. Individual
+fixed-residue controls are absent. The API reference covers more than the
+client. The export example processes an existing result.
+
+## Inputs
+
+The bundled client accepts plain HTTP only for `localhost`, `127.0.0.1`
+or `[::1]`. For other deployments confirm the trusted HTTPS origin with the
+user before sending data. Supply only the origin, without credentials, route,
+query or fragment. The client rejects redirects and bypasses environment
+proxies. Local mode never attaches a hosted key.
 
 Design protein sequences for a supplied backbone PDB. Use this guide for
 first-pass hosted/local usage; load supplemental files only when needed:
@@ -23,10 +40,9 @@ first-pass hosted/local usage; load supplemental files only when needed:
 
 ## Choose Mode
 
-Honor the user's explicit mode; otherwise use the configured runtime. `NIM_API_MODE=local` selects
-the local service at `PROTEINMPNN_NIM_URL`; the URL defaults to
-`http://localhost:8000` for a NIM running in the same host or container. Ask only
-when neither the environment nor the user's request makes the mode clear:
+Use the chosen mode and verify the actual destination before execution.
+`NIM_API_MODE` and `PROTEINMPNN_NIM_URL` supply defaults only. A configured
+URL does not establish permission to send data. Ask if the mode is unclear.
 
 > Hosted NVIDIA API or local Docker NIM?
 
@@ -45,8 +61,9 @@ image/version and should not be assumed.
 
 Before a hosted request, tell the user that the **entire PDB file and design
 parameters will be uploaded to NVIDIA's hosted API** at the endpoint above.
-Proceed if the user has explicitly requested hosted processing of that PDB or
-already approved the transfer; otherwise ask for confirmation before submitting.
+Verify explicit approval for that file, endpoint, potential cost and
+retention of the results. An explicit request covering these actions
+suffices. If any part is unclear, confirm it before execution.
 For confidential structures, recommend a local NIM in the user's approved
 environment. A configured local URL may point to another machine; use only the
 configured or user-selected destination. Do not switch from local to hosted processing without
@@ -62,9 +79,10 @@ use a location appropriate for the input's sensitivity. See
 
 ## Local Docker
 
-For local setup, run the full sequence — env preflight, `docker login`,
-`docker run`, readiness loop, then the no-auth localhost request; do not answer
-with only a localhost Python request. For the exact preflight (`.env` sourcing,
+Only deploy when explicitly authorized. The readiness example polls
+the selected service and submits no job. Verify the origin before use.
+For a setup guide, describe the full sequence of preflight, `docker login`,
+`docker run`, readiness polling and a no-auth localhost request. For the exact preflight (exported environment variables,
 `NGC_API_KEY`/`NVIDIA_API_KEY` handling, and the `docker run` for
 `nvcr.io/nim/ipd/proteinmpnn:latest`), copy the command block in
 [`references/api.md`](references/api.md) under **Docker Reference** verbatim.
@@ -75,13 +93,16 @@ use that URL and do not start another Docker container.
 Readiness:
 
 ```bash
+# ProteinMPNN readiness only. Verify the configured origin before polling.
 proteinmpnn_nim_url="${PROTEINMPNN_NIM_URL:-http://localhost:8000}"
 until curl -sf "${proteinmpnn_nim_url%/}/v1/health/ready"; do sleep 5; done
 ```
 
 ## Instructions
 
-For a request to execute a design, run [`scripts/design.py`](scripts/design.py)
+Treat code examples as instructions only. Verify runtime authorization for
+network access, credentials and file creation before using the client.
+For an authorized execution request, run [`scripts/design.py`](scripts/design.py)
 and inspect its results. Writing a request script alone does not complete an
 execution request. If the user asks only for code or setup instructions, provide
 those without submitting an inference request.
@@ -101,6 +122,13 @@ those without submitting an inference request.
    substitute example sequences or repeatedly resubmit the same request.
 
 ## Examples
+
+**Privacy warning.** This command uploads the entire PDB and settings
+to NVIDIA at `health.api.nvidia.com`. It creates `--output-dir`, saves the
+request, raw and parsed response, FASTA and summary, and prints paths,
+sequences and scores. Verify authorization for those actions and keep
+the terminal private. Use a trusted parent directory with `umask 077`.
+The command does not prompt before transmitting data.
 
 Run from this skill's directory, or use an absolute path to `scripts/design.py`.
 Substitute the user's input path and a new output directory:
@@ -129,7 +157,8 @@ when present. The summary contains only designed sequences, each paired with
 its actual score, and records whether scores came from the JSON array or FASTA
 headers. It is also printed after the artifacts are saved and checked.
 
-In the final response, report:
+Share only within the approved audience. If the user has authorized
+the full report, include the following details.
 
 - The number of **designed** sequences, excluding the native/WT reference.
 - Each design's identifier and actual returned score, plus its sequence (for

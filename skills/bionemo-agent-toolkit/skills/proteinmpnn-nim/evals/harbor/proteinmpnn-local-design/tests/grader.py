@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Deterministic verifier for the local ProteinMPNN NIM Harbor task."""
 
 from __future__ import annotations
@@ -8,17 +10,36 @@ import math
 import os
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from http import client as http_client
+from urllib.parse import urlsplit
 
 WORKSPACE = Path(os.environ.get("HARBOR_WORKSPACE", "/workspace"))
 OUTPUT_DIR = WORKSPACE / "output"
 TRAJECTORY_JSON = Path(os.environ.get("HARBOR_ATIF_PATH", "/logs/agent/trajectory.json"))
 REWARD_JSON = Path(os.environ.get("HARBOR_REWARD_JSON", "/logs/verifier/reward.json"))
 REWARD_TXT = Path(os.environ.get("HARBOR_REWARD_TXT", "/logs/verifier/reward.txt"))
-BASE_URL = os.environ.get("PROTEINMPNN_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
-PREDICT_URL = f"{BASE_URL}/biology/ipd/proteinmpnn/predict"
-HEALTH_URL = f"{BASE_URL}/v1/health/ready"
+
+
+def loopback_origin(value: str) -> tuple[str, str, int | None]:
+    """The offline grader may connect only to a loopback service."""
+    if not value.isascii() or not value.isprintable() or any(c in value for c in " \\?#%"):
+        raise ValueError("Invalid grader service origin")
+    try:
+        parts = urlsplit(value)
+        host, port = parts.hostname, parts.port
+    except ValueError:
+        raise ValueError("Invalid grader service origin") from None
+    if (host not in ("localhost", "127.0.0.1", "::1") or parts.scheme not in ("http", "https")
+            or parts.path not in ("", "/") or port == 0):
+        raise ValueError("Grader requires a loopback origin without a path")
+    authority = "[::1]" if host == "::1" else host
+    if port is not None:
+        authority += f":{port}"
+    if parts.netloc.lower() != authority:
+        raise ValueError("Unexpected grader service authority")
+    return parts.scheme, host, port
+
+
 
 EXPECTED_COUNT = 3
 VALID_AAS = set("ACDEFGHIKLMNPQRSTVWYX")
@@ -83,11 +104,24 @@ def finite_numbers(value: Any, expected: int) -> list[float] | None:
     return numbers if all(math.isfinite(item) for item in numbers) else None
 
 
-def http_json(url: str, payload: dict[str, Any] | None = None, timeout: float = 300.0) -> dict[str, Any]:
-    body = None if payload is None else json.dumps(payload).encode("utf-8")
-    request = Request(url, data=body, headers={"Content-Type": "application/json"})
-    with urlopen(request, timeout=timeout) as response:
-        parsed = json.loads(response.read().decode("utf-8"))
+def http_json(payload: dict[str, Any] | None = None, timeout: float = 300.0) -> dict[str, Any]:
+    """Use only the two grader routes, without proxies, authorization or redirects."""
+    scheme, host, port = loopback_origin(os.environ.get("PROTEINMPNN_BASE_URL", "http://127.0.0.1:8000"))
+    connect = http_client.HTTPSConnection if scheme == "https" else http_client.HTTPConnection
+    connection = connect(host, port, timeout=timeout)
+    try:
+        if payload is None:
+            connection.request("GET", "/v1/health/ready")
+        else:
+            connection.request("POST", "/biology/ipd/proteinmpnn/predict",
+                               body=json.dumps(payload).encode("utf-8"),
+                               headers={"Content-Type": "application/json"})
+        with connection.getresponse() as response:
+            if response.status != 200:
+                raise ValueError(f"Local service returned HTTP {response.status}")
+            parsed = json.loads(response.read().decode("utf-8"))
+    finally:
+        connection.close()
     if not isinstance(parsed, dict):
         raise ValueError("NIM returned a non-object JSON response")
     return parsed
@@ -184,8 +218,8 @@ def grade() -> tuple[dict[str, float], dict[str, dict[str, Any]]]:
     replay_reason = "saved request unavailable"
     if request_json is not None:
         try:
-            health = http_json(HEALTH_URL, timeout=15.0)
-            replay = http_json(PREDICT_URL, request_json, timeout=300.0)
+            health = http_json(timeout=15.0)
+            replay = http_json(request_json, timeout=300.0)
             replay_records = designed_records(parse_fasta(str(replay.get("mfasta", ""))))
             replay_scores = finite_numbers(replay.get("scores"), EXPECTED_COUNT)
             exact_sequences = bool(designs) and [seq for _, seq in designs] == [seq for _, seq in replay_records]
@@ -202,7 +236,7 @@ def grade() -> tuple[dict[str, float], dict[str, dict[str, Any]]]:
             if health.get("status") not in (None, "ready"):
                 metrics["local_nim_replay"] = min(metrics["local_nim_replay"], 0.5)
                 replay_reason += f"; health status was {health.get('status')!r}"
-        except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError) as exc:
+        except (http_client.HTTPException, ValueError, OSError) as exc:
             replay_reason = f"local NIM replay failed: {type(exc).__name__}: {exc}"
     details["local_nim_replay"] = {
         "score": metrics["local_nim_replay"],

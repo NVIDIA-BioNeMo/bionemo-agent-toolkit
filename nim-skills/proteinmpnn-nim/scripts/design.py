@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Execute one ProteinMPNN request and save sequences with response-derived scores."""
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+"""Send one ProteinMPNN request and save results. This uploads the entire PDB
+and settings to NVIDIA (hosted) or the selected local service. It retains
+sensitive request and response files in a new directory and prints sequences,
+scores and paths. Confirm approval for the transfer and storage before use.
+"""
 
 from __future__ import annotations
 
@@ -98,6 +104,29 @@ def design_results(result: object, expected_count: int) -> dict:
     }
 
 
+def local_origin(value: str) -> str:
+    """Accept only a bare service origin. Plain HTTP is restricted to loopback."""
+    if (not value.isascii() or not value.isprintable() or any(c in value for c in " \\?#%")):
+        raise ValueError("Invalid local service URL")
+    try:
+        parts = urlsplit(value)
+        host, port = parts.hostname, parts.port
+    except ValueError:
+        raise ValueError("Invalid local service host or port") from None
+    if (not host or parts.username is not None or parts.password is not None
+            or parts.path not in ("", "/") or parts.scheme not in ("http", "https")
+            or parts.netloc.endswith(":") or port == 0):
+        raise ValueError("Expected a bare HTTP(S) service origin with no credentials or path")
+    if parts.scheme == "http" and host not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError("Use HTTPS for approved non-loopback service origins")
+    authority = f"[{host}]" if ":" in host else host
+    if port is not None:
+        authority += f":{port}"
+    if authority != parts.netloc.lower():
+        raise ValueError("Expected a canonical host and optional port")
+    return f"{parts.scheme}://{authority}"
+
+
 def design(args: argparse.Namespace) -> dict:
     if not 1 <= args.num_sequences <= 100:
         raise ValueError("--num-sequences must be between 1 and 100")
@@ -118,14 +147,12 @@ def design(args: argparse.Namespace) -> dict:
         key = os.getenv("NGC_API_KEY")
         if not key:
             raise ValueError("Set NGC_API_KEY in the environment for hosted ProteinMPNN")
+        if not all(33 <= ord(c) <= 126 for c in key):
+            raise ValueError("Invalid hosted credential")
         headers["Authorization"] = f"Bearer {key}"
         url = HOSTED_URL
     elif mode == "local":
-        base = os.getenv("PROTEINMPNN_NIM_URL", "http://localhost:8000").rstrip("/")
-        parsed = urlsplit(base)
-        if (parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username
-                or parsed.password or parsed.query or parsed.fragment):
-            raise ValueError("PROTEINMPNN_NIM_URL must be an HTTP(S) base URL without credentials, query, or fragment")
+        base = local_origin(os.getenv("PROTEINMPNN_NIM_URL", "http://localhost:8000"))
         url = f"{base}/biology/ipd/proteinmpnn/predict"
     else:
         raise ValueError("Choose --mode hosted or local, or set NIM_API_MODE")
@@ -142,7 +169,7 @@ def design(args: argparse.Namespace) -> dict:
     output = args.output_dir.resolve()
     # One atomic reservation prevents concurrent runs from sharing artifacts.
     try:
-        output.mkdir(parents=True, exist_ok=False)
+        output.mkdir(mode=0o700, parents=True, exist_ok=False)
     except FileExistsError as exc:
         raise FileExistsError("Choose a new --output-dir; this directory already exists") from exc
     paths = {name: output / filename for name, filename in {
@@ -154,7 +181,11 @@ def design(args: argparse.Namespace) -> dict:
     print(json.dumps({"event": "request", "method": "POST", "endpoint": url, "mode": mode,
                       "input_pdb_path": str(pdb), "num_seq_per_target": args.num_sequences,
                       "sampling_temp": [args.temperature], "request_path": str(paths["request"])}), flush=True)
-    response = requests.post(url, headers=headers, json=payload, timeout=(10, args.timeout), allow_redirects=False)
+    # Avoid implicit netrc credentials and proxy settings, including in local mode.
+    with requests.Session() as session:
+        session.trust_env = False
+        response = session.post(url, headers=headers, json=payload,
+                                timeout=(10, args.timeout), allow_redirects=False)
     paths["raw_response"].write_bytes(response.content)
     if response.status_code != 200:
         raise RuntimeError(f"ProteinMPNN returned HTTP {response.status_code}; inspect response.raw; design is not complete")

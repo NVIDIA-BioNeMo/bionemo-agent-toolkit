@@ -17,6 +17,11 @@ designed sequences as useful.
 
 ## Artifact Checks
 
+Raw bodies, inputs, metadata and results may disclose sensitive data.
+Verify authorization to retain each file before execution. Keep the run
+directory private. Never publish the raw directory or credentials in
+logs or reports. Apply the agreed retention period to partial runs too.
+
 - Save `mfasta` as `.fa` or `.fasta`.
 - Preserve the raw HTTP body and parsed response; keep a summary of the actual
   design count, identifiers, sequences, matched scores, and artifact paths.
