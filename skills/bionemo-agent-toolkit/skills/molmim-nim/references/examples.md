@@ -8,10 +8,11 @@ from pathlib import Path
 import requests
 
 url = "https://health.api.nvidia.com/v1/biology/nvidia/molmim/generate"
-headers = {
-    "Authorization": f"Bearer {os.getenv('NGC_API_KEY')}",
-    "Content-Type": "application/json",
-}
+token = os.environ.get("NGC_API_KEY")
+if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+    raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
+headers = {"Content-Type": "application/json"}
+headers["Authorization"] = f"Bearer {token}"
 payload = {
     "smi": "CN1C=NC2=C1C(=O)N(C(=O)N2C)C",
     "algorithm": "CMA-ES",
@@ -22,7 +23,7 @@ payload = {
     "particles": 8,
     "iterations": 3,
 }
-r = requests.post(url, headers=headers, json=payload, timeout=180)
+r = requests.post(url, headers=headers, allow_redirects=False, json=payload, timeout=180)
 r.raise_for_status()
 result = r.json()
 molecules = result.get("molecules")
