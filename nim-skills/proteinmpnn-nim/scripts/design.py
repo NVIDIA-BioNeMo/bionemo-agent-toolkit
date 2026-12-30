@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Execute one ProteinMPNN request and save sequences with response-derived scores."""
+"""Send one ProteinMPNN request and save results. This uploads the entire PDB
+and settings to NVIDIA (hosted) or the selected local service. It retains
+sensitive request and response files in a new directory and prints sequences,
+scores and paths. Confirm approval for the transfer and storage before use.
+"""
 
 from __future__ import annotations
 
@@ -165,7 +169,7 @@ def design(args: argparse.Namespace) -> dict:
     output = args.output_dir.resolve()
     # One atomic reservation prevents concurrent runs from sharing artifacts.
     try:
-        output.mkdir(parents=True, exist_ok=False)
+        output.mkdir(mode=0o700, parents=True, exist_ok=False)
     except FileExistsError as exc:
         raise FileExistsError("Choose a new --output-dir; this directory already exists") from exc
     paths = {name: output / filename for name, filename in {

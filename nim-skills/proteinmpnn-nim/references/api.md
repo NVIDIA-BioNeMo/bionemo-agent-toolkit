@@ -32,10 +32,9 @@ inference requests do not use an authorization header.
   NIM deployment for confidential structures; setting a remote URL still sends
   the structure to that machine. Registry authentication and model downloads
   during Docker setup are separate from inference.
-- **Authorization:** disclose the hosted upload before execution. An explicit
-  request to process the PDB with the hosted API or prior approval authorizes
-  that transfer; otherwise obtain confirmation first. Never silently fall back
-  from local to hosted processing.
+- Before submitting, identify the PDB, destination, cost and artifacts
+  to the user. Proceed only with explicit permission covering that scope.
+  Never silently switch services or infer permission from configured keys.
 - **Artifacts:** `request.json` retains the full input PDB; response, FASTA,
   and summary files retain the returned sequences and scores. Choose an output
   location suitable for this data, and never save or print API credentials.
@@ -101,6 +100,12 @@ MKTVRQERLKSIVQGPKRAKELMSIQRQAPQTTQNLDIWLQAAEDL
 
 ## Docker Reference
 
+Confirm permission for registry access, credential use, GPU access,
+cache writes and downloads. Login sends the key to `nvcr.io` and may
+persist it. Use a secret manager and a private Docker context. Review
+the image digest against a trusted release record because `:latest`
+can change. Use a dedicated cache and never relax existing permissions.
+
 The default setup binds port 8000 to the host's loopback address because local
 inference is unauthenticated. See [Docker's port publishing guidance](https://docs.docker.com/engine/network/port-publishing/).
 Registry login uses `--password-stdin`; the `&&` starts the container only after
@@ -116,8 +121,8 @@ fi
 
 : "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE in the environment}"
 export NIM_TEST_GPU="${NIM_TEST_GPU:-0}"
-mkdir -p "${LOCAL_NIM_CACHE}"
-chmod 755 "${LOCAL_NIM_CACHE}"
+[[ "$LOCAL_NIM_CACHE" = /* && "$LOCAL_NIM_CACHE" != / && ! -L "$LOCAL_NIM_CACHE" ]] || exit 1
+mkdir -p -m 700 -- "$LOCAL_NIM_CACHE" || exit 1
 
 printf '%s\n' "${NGC_API_KEY}" | docker login nvcr.io --username '$oauthtoken' --password-stdin && \
 docker run -it \

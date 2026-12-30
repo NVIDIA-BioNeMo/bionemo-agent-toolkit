@@ -1,5 +1,9 @@
 # ProteinMPNN Examples
 
+The first three examples only prepare data locally. Verify access to any
+input file before reading it. Submitting the full PDB and settings to
+NVIDIA requires separate approval.
+
 ## Hosted Basic Design
 
 ```python
@@ -38,6 +42,11 @@ payload = {
 
 ## Save Multi-FASTA and Report Scores
 
+This export reads an existing `result` and writes sensitive JSON and
+FASTA files. It prints sequences and scores. Confirm the destination and
+audience first. Use a private terminal and `umask 077`. Replace the
+example directory with a new path under the approved output root.
+
 For common requests, use `scripts/design.py`; it performs the request, saves the
 raw response and FASTA, and prints every designed sequence with its score and
 artifact paths. For custom request code, apply the same result parser after a
@@ -45,18 +54,22 @@ successful response. Run this example from the skill directory and set
 `expected_count` to the requested number of designs for that request:
 
 ```python
+# ProteinMPNN export only. Requires an existing response and approved directory.
 import json
 from pathlib import Path
 from scripts.design import design_results
 
 summary = design_results(result, expected_count)
 output = Path("design-run")  # choose a new directory for each run
-output.mkdir(parents=True, exist_ok=False)
-(output / "response.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+output.mkdir(mode=0o700, parents=True, exist_ok=False)
+with (output / "response.json").open("x", encoding="utf-8") as handle:
+    handle.write(json.dumps(result, indent=2, allow_nan=False) + "\n")
 fasta_path = output / "designed_sequences.fa"
-fasta_path.write_text(result["mfasta"])
+with fasta_path.open("x", encoding="utf-8") as handle:
+    handle.write(result["mfasta"])
 summary["fasta_path"] = str(fasta_path.resolve())
-(output / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
+with (output / "summary.json").open("x", encoding="utf-8") as handle:
+    handle.write(json.dumps(summary, indent=2, allow_nan=False) + "\n")
 print(json.dumps(summary, indent=2, allow_nan=False))
 ```
 
