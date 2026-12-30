@@ -58,15 +58,17 @@ receipts prevent duplicate inference after retries or interruption. Closing chat
 does not stop remote work or billing; resume in chat to collect and complete any
 authorized shutdown. Verified collected results remain available after stopping.
 
-Public model source is pinned to `RosettaCommons/RFD4-Proteina` at
-`c7c6cacbc617ab074b4e234448bed6581840949f`; the Hugging Face bundle is pinned at
-`a06e2509c7033b010fc43614e9fd840303588502`. `scripts/runtime_recipe.json` and
-`runtime_dependencies.lock` define the verified Python 3.12.10/Linux x86_64/CUDA
-13.2 runtime, AtomWorks 3.0.4 and TMol 0.1.64. Setup checks source, dependency and
-bundle hashes. Generation uses the local bundle in Hub offline mode. The public
-setup path requires no APT/compiler installation. Use a separate runtime root for
-this release; setup refuses to replace a different checkout revision. Model weights,
-private source, credentials, local state and evaluation bundles are not packaged.
+Internal model source is pinned to `baker-laboratory/RFD4-Proteina-dev` at
+`a702eb6b6e4e35b3b5934b28f52b48f5b25112e6`; the existing Hugging Face bundle
+remains pinned at `a06e2509c7033b010fc43614e9fd840303588502`.
+`scripts/runtime_recipe.json` and `runtime_dependencies.lock` define a candidate
+Python 3.12.10/Linux x86_64/CUDA 13.2 runtime with AtomWorks 3.1.2 and TMol 1.1.0.
+Open Babel is excluded from the lock and rejected during setup/readiness.
+Setup verifies source, dependency and bundle hashes. Generation uses the local
+bundle in Hub offline mode. Private repository access and glibc 2.34 or newer
+are required. Use a separate runtime root: setup preserves a different existing
+checkout revision. Model weights, private source, credentials and local state
+are not bundled. Linux installation and GPU sampling remain to be qualified.
 
 To prepare a selected host, copy this integration's `scripts` directory (including
 the JSON profiles and lock) there, outside the model checkout. Set
