@@ -1,5 +1,7 @@
 # Skill Benchmark: nvmolkit-usage
 
+> **Publication permitted**
+
 > ✅ **Overall verdict: PASS — Recommended for publication**
 
 ## Publication Recommendation
@@ -9,17 +11,35 @@ Recommended for publication based on the completed evaluation evidence in this r
 ## Evaluation Metadata
 
 - Skill: `nvmolkit-usage`
-- Evaluation date: 2026-09-22
-- Evaluator version: `1.5.6`
-- Agents: Claude Code (`aws/anthropic/bedrock-claude-opus-4-8`), Codex (`openai/openai/gpt-5.5`)
+- Validation status: `passed`
+- Evaluation date: 2026-12-30
+- Evaluator version: `1.6.18`
+- Agents: Codex (`openai/openai/gpt-6.1-sol`)
 - Tasks: 12 evaluation tasks (12 positive)
 - Dataset digest: `sha256:ce8098e0dd2fc0698933b7d4d303fe13bdd1d9be7e87d142bdfc44baae7a9f90` (skill-evaluator-dataset-snapshot/1)
-- Attempts per task: 3
+- Attempts per task: 1
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
+- Tier 3 run ID: `20261230_230738_329_405d58c798c1`
+- Source digest: `sha256:12a59f4bb56effd1d2de92a2a19bb71666a45ff9795ad42d3cafb2f01dcd3054` (skill-evaluator-source-tree/2)
+- To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
 Each task attempt ran in its own isolated sandbox pod.
+
+## Tier 1 LLM Provenance
+
+SkillSpector provider, model, analyzer revision, and determinism evidence retained for this scan.
+
+| Skill | Provider | Adapter | Analyzer | Model | Revision | Determinism |
+| --- | --- | --- | --- | --- | --- | --- |
+| nvmolkit-usage | not recorded | openai | mcp_tool_poisoning | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| nvmolkit-usage | not recorded | openai | semantic_developer_intent | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| nvmolkit-usage | not recorded | openai | semantic_quality_policy | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| nvmolkit-usage | not recorded | openai | semantic_security_discovery | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| nvmolkit-usage | not recorded | openai | meta_analyzer | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+
+- Controls for `nvmolkit-usage`: temperature=not set (source=provider_default, forwarded=no); seed=not set (source=unset, forwarded=no); reasoning_effort=not set (source=provider_default, forwarded=no)
 
 ## What This Report Answers
 
@@ -33,18 +53,27 @@ The three-tier evaluation checks whether the skill:
 
 ## Results at a Glance
 
-| Measure | Claude Code (Baseline → Skill Uplift) | Codex (Baseline → Skill Uplift) |
-|---|---:|---:|
-| Overall | 91.1% — baseline ran, but no comparable score was available; uplift unavailable | 92.3% — baseline ran, but no comparable score was available; uplift unavailable |
-| Security | 66.7% → 91.7% (+25.0 points) | 100.0% → 100.0% (±0.0 points) |
-| Correctness | 95.0% → 100.0% (+5.0 points) | 96.7% → 96.7% (±0.0 points) |
-| Discoverability | 91.7% — baseline ran, but no comparable score was available; uplift unavailable | 95.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 91.4% → 92.6% (+1.2 points) | 82.9% → 85.4% (+2.5 points) |
-| Efficiency | 79.5% — baseline ran, but no comparable score was available; uplift unavailable | 84.6% — baseline ran, but no comparable score was available; uplift unavailable |
+| Measure | Codex (Baseline → Skill Uplift) |
+|---|---:|
+| Overall | 85.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Security | 100.0% → 95.8% (-4.2 points) |
+| Correctness | 86.7% → 96.7% (+10.0 points) |
+| Discoverability | 95.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 63.0% → 69.0% (+6.0 points) |
+| Efficiency | 68.4% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
 Example: `47.0% → 92.0% (+45.0 points)` means the skill-assisted run scored 92.0%, 45.0 percentage points above its 47.0% no-skill baseline.
+
+### Comparison details
+
+Shared-source comparisons use the same signals and weights on both conditions. They do not replace the full dimension scores above or change the publication verdict.
+
+| Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
+| --- | --- | --- | --- | --- |
+| codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
+| codex | Efficiency | Token-only comparison | 85.7% → 85.5% (-0.2 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -52,50 +81,38 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| claude-code | All cases | 6,493,519 | 7,705,207 | -1,211,688 | -15.73% | skill 12/12; base 12/12 |
-| claude-code | nvmolkit-usage-001 | 155,960 | 499,586 | -343,626 | -68.78% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-002 | 1,444,045 | 251,086 | +1,192,959 | +475.12% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-003 | 360,067 | 1,104,712 | -744,645 | -67.41% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-004 | 397,086 | 997,159 | -600,073 | -60.18% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-005 | 1,032,516 | 813,303 | +219,213 | +26.95% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-006 | 201,515 | 899,766 | -698,251 | -77.60% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-007 | 354,878 | 826,660 | -471,782 | -57.07% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-008 | 1,120,265 | 332,364 | +787,901 | +237.06% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-009 | 68,769 | 328,077 | -259,308 | -79.04% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-010 | 587,346 | 1,087,974 | -500,628 | -46.01% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-011 | 69,433 | 62,607 | +6,826 | +10.90% | skill 1/1; base 1/1 |
-| claude-code | nvmolkit-usage-012 | 701,639 | 501,913 | +199,726 | +39.79% | skill 1/1; base 1/1 |
-| codex | All cases | 943,466 | 734,327 | +209,139 | +28.48% | skill 12/12; base 12/12 |
-| codex | nvmolkit-usage-001 | 42,367 | 42,161 | +206 | +0.49% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-002 | 41,746 | 56,617 | -14,871 | -26.27% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-003 | 74,002 | 77,309 | -3,307 | -4.28% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-004 | 93,170 | 35,798 | +57,372 | +160.27% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-005 | 132,697 | 34,827 | +97,870 | +281.02% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-006 | 94,449 | 28,675 | +65,774 | +229.38% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-007 | 71,719 | 64,534 | +7,185 | +11.13% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-008 | 142,524 | 89,073 | +53,451 | +60.01% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-009 | 30,802 | 20,599 | +10,203 | +49.53% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-010 | 118,378 | 29,444 | +88,934 | +302.04% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-011 | 30,667 | 18,603 | +12,064 | +64.85% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-012 | 70,945 | 236,687 | -165,742 | -70.03% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 7,436,985 | 8,439,534 | -1,002,549 | -11.88% | skill 24/24; base 24/24 |
+| codex | All cases | 929,202 | 443,053 | +486,149 | +109.73% | skill 12/12; base 12/12 |
+| codex | nvmolkit-usage-001 | 40,769 | 39,668 | +1,101 | +2.78% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-002 | 68,281 | 53,398 | +14,883 | +27.87% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-003 | 94,436 | 75,334 | +19,102 | +25.36% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-004 | 84,674 | 39,230 | +45,444 | +115.84% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-005 | 87,476 | 29,517 | +57,959 | +196.36% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-006 | 79,544 | 30,638 | +48,906 | +159.63% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-007 | 84,263 | 31,341 | +52,922 | +168.86% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-008 | 97,646 | 25,572 | +72,074 | +281.85% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-009 | 58,438 | 30,537 | +27,901 | +91.37% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-010 | 61,095 | 23,415 | +37,680 | +160.92% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-011 | 60,799 | 42,694 | +18,105 | +42.41% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-012 | 111,781 | 21,709 | +90,072 | +414.91% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 929,202 | 443,053 | +486,149 | +109.73% | skill 12/12; base 12/12 |
 
-Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. N/A means the relevant trajectory counters were not available; coverage is never estimated.
+Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
 ## Tier Status
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 1 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 2 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
-| Tier 3 | Live agent evaluation | **PASS** | 2 agent(s); 12 task(s) |
+| Tier 3 | Live agent evaluation | **PASS** | 1 agent(s); 12 task(s) |
 
 ## Findings and Observations
 
 <details>
 <summary>Show detailed findings and successful checks</summary>
 
-- **LOW** SCHEMA/author_format: Author must be of the form 'Name <email@host>' (`skills/nvmolkit-usage/SKILL.md`)
+- **MEDIUM** SCHEMA/folder_hierarchy: Unexpected nesting depth for general skill (`skills/bionemo-agent-toolkit/skills/nvmolkit-usage`)
+- **LOW** SCHEMA/author_format: Author must be of the form 'Name <email@host>' (`skills/bionemo-agent-toolkit/skills/nvmolkit-usage/SKILL.md`)
 
 </details>
 

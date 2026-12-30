@@ -8,7 +8,7 @@ metadata:
   author: Kevin Boyd (@scal444)
   owner: Kevin Boyd (@scal444)
   risk-tier: skill
-  tags: [cheminformatics, rdkit, cuda]
+  tags: "cheminformatics, rdkit, cuda"
 ---
 
 # nvMolKit usage
