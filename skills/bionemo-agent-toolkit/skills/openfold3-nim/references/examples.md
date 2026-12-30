@@ -5,45 +5,9 @@ the selected action. Check file access separately from network access.
 
 ## Hosted Protein Smoke Test
 
-This request sends a sequence and its alignment to NVIDIA at
-`health.api.nvidia.com` with a bearer key. Confirm approval for the
-upload before running it. The response stays in memory as `result`.
-
-```python
-# OpenFold3 hosted request only. Send one approved sequence and read JSON.
-import os
-import requests
-
-seq = "MKTVRQERLKSIVR"
-payload = {
-    "inputs": [{
-        "input_id": "protein_smoke",
-        "output_format": "pdb",
-        "molecules": [{
-            "type": "protein",
-            "id": "A",
-            "sequence": seq,
-            "diffusion_samples": 1,
-            "msa": {"main": {"a3m": {"alignment": f">query\n{seq}", "format": "a3m"}}}
-        }]
-    }]
-}
-
-token = os.environ.get("NGC_API_KEY")
-if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
-    raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
-headers = {"Content-Type": "application/json"}
-headers["Authorization"] = f"Bearer {token}"
-response = requests.post(
-    "https://health.api.nvidia.com/v1/biology/openfold/openfold3/predict",
-    headers=headers,
-    allow_redirects=False,
-    json=payload,
-    timeout=300,
-)
-response.raise_for_status()
-result = response.json()
-```
+Use the [request example](../SKILL.md#request-pattern). Its default mode
+uploads a sequence and alignment to NVIDIA with a bearer key. Confirm
+explicit approval for the destination and payload before running it.
 
 ## Local Protein Smoke Test
 

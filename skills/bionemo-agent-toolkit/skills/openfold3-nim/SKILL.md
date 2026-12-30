@@ -1,8 +1,8 @@
 ---
 name: openfold3-nim
 description: >
-  OpenFold3 NIM reference for individual tasks. Each example illustrates one
-  step and has its own access requirements.
+  OpenFold3 NIM executable examples. Get approval before uploading sequences
+  to NVIDIA’s API or using a shell for Docker login and deployment.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
@@ -20,8 +20,9 @@ permissions:
 
 Use for specific OpenFold3 NIM requests about biomolecular structure
 prediction. Skip this guide for general API or Docker questions.
-The examples have different scopes. Preparing a complex payload in
-memory or exporting an existing result does not submit a request.
+The examples are executable. A hosted call uploads data to NVIDIA and
+may incur charges. Local deployment authenticates to the NVIDIA registry
+and starts a GPU container. Verify approval for the selected action first.
 
 ## Examples
 
@@ -143,6 +144,9 @@ for the container user. Do not relax permissions on an existing directory.
 The documented `:latest` tag can change. Supply the approved OpenFold3
 image digest as 64 lowercase hexadecimal digits in `OPENFOLD3_IMAGE_SHA256`
 from a trusted release record. Stop if it cannot be verified.
+
+**Before running this block**, confirm authorization to send the key to
+`nvcr.io`, download the image and run the container with the selected cache.
 
 ```bash
 # OpenFold3 Docker setup only. Requires separate deployment approval.

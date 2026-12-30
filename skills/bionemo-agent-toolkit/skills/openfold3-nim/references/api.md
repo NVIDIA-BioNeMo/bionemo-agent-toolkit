@@ -1,10 +1,11 @@
 # OpenFold3 NIM — API Reference
 
-Review the [access requirements](../SKILL.md#instructions) before
-selecting an endpoint. A hosted transfer requires explicit approval for
-the data sent to NVIDIA.
-
 ## Endpoints
+
+**Hosted upload.** NVIDIA receives the sequence and any included
+alignments, templates or identifiers. Check the [access requirements](../SKILL.md#instructions)
+and confirm explicit approval for the exact payload and endpoint.
+Keep confidential data local and omit sensitive content from logs.
 
 | Mode | Method | URL |
 |---|---|---|
