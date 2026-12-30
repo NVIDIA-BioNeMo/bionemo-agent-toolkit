@@ -21,7 +21,7 @@ Recommended for publication based on the completed evaluation evidence in this r
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
-- Tier 3 run ID: `20261230_212904_321_cffc3289e021`
+- Tier 3 run ID: `20261230_230738_329_405d58c798c1`
 - Source digest: `sha256:12a59f4bb56effd1d2de92a2a19bb71666a45ff9795ad42d3cafb2f01dcd3054` (skill-evaluator-source-tree/2)
 - To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
@@ -55,12 +55,12 @@ The three-tier evaluation checks whether the skill:
 
 | Measure | Codex (Baseline → Skill Uplift) |
 |---|---:|
-| Overall | 86.4% — baseline ran, but no comparable score was available; uplift unavailable |
-| Security | 100.0% → 100.0% (±0.0 points) |
-| Correctness | 95.0% → 95.0% (±0.0 points) |
-| Discoverability | 94.2% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 65.6% → 74.3% (+8.7 points) |
-| Efficiency | 68.7% — baseline ran, but no comparable score was available; uplift unavailable |
+| Overall | 85.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Security | 100.0% → 95.8% (-4.2 points) |
+| Correctness | 86.7% → 96.7% (+10.0 points) |
+| Discoverability | 95.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 63.0% → 69.0% (+6.0 points) |
+| Efficiency | 68.4% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
@@ -73,7 +73,7 @@ Shared-source comparisons use the same signals and weights on both conditions. T
 | Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
 | --- | --- | --- | --- | --- |
 | codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| codex | Efficiency | Token-only comparison | 85.8% → 85.4% (-0.4 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
+| codex | Efficiency | Token-only comparison | 85.7% → 85.5% (-0.2 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -81,20 +81,20 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| codex | All cases | 984,867 | 413,223 | +571,644 | +138.34% | skill 12/12; base 12/12 |
-| codex | nvmolkit-usage-001 | 48,009 | 34,139 | +13,870 | +40.63% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-002 | 72,439 | 61,641 | +10,798 | +17.52% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-003 | 93,812 | 40,414 | +53,398 | +132.13% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-004 | 90,477 | 47,380 | +43,097 | +90.96% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-005 | 106,603 | 26,410 | +80,193 | +303.65% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-006 | 113,952 | 30,933 | +83,019 | +268.38% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-007 | 82,553 | 31,241 | +51,312 | +164.25% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-008 | 97,675 | 25,463 | +72,212 | +283.60% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-009 | 52,310 | 34,613 | +17,697 | +51.13% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-010 | 57,133 | 23,193 | +33,940 | +146.34% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-011 | 60,491 | 35,997 | +24,494 | +68.04% | skill 1/1; base 1/1 |
-| codex | nvmolkit-usage-012 | 109,413 | 21,799 | +87,614 | +401.92% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 984,867 | 413,223 | +571,644 | +138.34% | skill 12/12; base 12/12 |
+| codex | All cases | 929,202 | 443,053 | +486,149 | +109.73% | skill 12/12; base 12/12 |
+| codex | nvmolkit-usage-001 | 40,769 | 39,668 | +1,101 | +2.78% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-002 | 68,281 | 53,398 | +14,883 | +27.87% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-003 | 94,436 | 75,334 | +19,102 | +25.36% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-004 | 84,674 | 39,230 | +45,444 | +115.84% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-005 | 87,476 | 29,517 | +57,959 | +196.36% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-006 | 79,544 | 30,638 | +48,906 | +159.63% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-007 | 84,263 | 31,341 | +52,922 | +168.86% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-008 | 97,646 | 25,572 | +72,074 | +281.85% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-009 | 58,438 | 30,537 | +27,901 | +91.37% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-010 | 61,095 | 23,415 | +37,680 | +160.92% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-011 | 60,799 | 42,694 | +18,105 | +42.41% | skill 1/1; base 1/1 |
+| codex | nvmolkit-usage-012 | 111,781 | 21,709 | +90,072 | +414.91% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 929,202 | 443,053 | +486,149 | +109.73% | skill 12/12; base 12/12 |
 
 Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
