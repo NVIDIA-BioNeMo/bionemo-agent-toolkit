@@ -1,17 +1,19 @@
 ---
 name: msa-structure-prediction-pipeline
 description: >
-  Plan or run MSA-Search → OpenFold3 structure prediction, including sequence
-  validation and A3M-to-folding handoff checks without service execution.
-  Use for the combined homology-search and folding workflow; use an individual
-  NIM skill for a request involving only that service.
+  MSA-Search and OpenFold3 guide with separate live HTTP and file export
+  examples, offline planning, minimal A3M and paired payload examples.
 license: Apache-2.0 AND CC-BY-4.0
 allowed-tools: Read, Write, AskUserQuestion
 ---
 
 # MSA Structure Prediction Pipeline
 
-Predict protein structures with high accuracy by chaining two BioNeMo NIMs:
+## Purpose
+
+Use for explicit requests involving both MSA-Search and OpenFold3. For a
+single service use its own guide. The diagram describes the handoff. Each
+example illustrates a separate step.
 
 ```
 Step 1: MSA-Search  →  Step 2: OpenFold3
@@ -29,7 +31,27 @@ Why chain these NIMs?
 
 ---
 
-## Before you start
+## Instructions
+
+**Planning and validation.** Use the guidance below and the in-memory
+examples only. A request to review, explain or prepare a payload does not
+authorize running either live example. The declared tools cover questions
+and approved file access. Network and environment access require a separately
+authorized runtime.
+
+**Live examples.** Both step examples make real HTTP requests and create
+files. They do not prompt for consent. Before running either one, verify
+explicit approval for the selected service, data, cost and files. The
+sample `HOSTED` setting is illustrative. Verify the local container or
+use only the named NVIDIA HTTPS destination with TLS verification. Reject
+redirects. Keep keys in a secret store and inject them only at runtime.
+Do not log headers, sequences or responses.
+
+Use a private, approved working directory with `umask 077`. The examples
+create new files only. Stop on a collision or failure and identify any
+partial output. Do not silently retry or switch to another service.
+
+## Inputs
 
 Hosted calls send protein sequences, retrieved alignments and the bearer
 credential to NVIDIA endpoints. Use local NIM containers for confidential data.
@@ -44,7 +66,8 @@ Confirm with the user:
 2. **MSA depth**: how many sequences to retrieve (default 500; more = slower but more context)
 3. **API mode**: hosted or local Docker?
 
-Note: local MSA-Search requires 1.4 TB of database storage — strongly recommend hosted unless the user has that infrastructure.
+Local MSA-Search requires 1.4 TB of database storage. A storage
+constraint does not authorize a hosted transfer.
 
 For local Docker, do not assume MSA-Search and OpenFold3 are both on
 `localhost:8000` concurrently. Run one container at a time and hand off the A3M
@@ -52,9 +75,17 @@ file, or start each NIM on a distinct host port and set the URLs explicitly.
 
 ---
 
-## Step 1: Search for MSA with MSA-Search
+## Examples
+
+### Step 1: Search for MSA with MSA-Search
+
+This example submits only an MSA-Search request and creates
+`query_msa.a3m`. Confirm authorization for both actions. Hosted mode sends
+the query sequence to NVIDIA at `health.api.nvidia.com` with a bearer key.
+Local mode sends it to the selected local service without that key.
 
 ```python
+# Live MSA-Search example. Requires approval for the transfer and A3M file.
 import requests, json, os
 from pathlib import Path
 
@@ -80,7 +111,7 @@ payload = {
     "output_alignment_formats": ["a3m"],
 }
 
-r = requests.post(msa_url, headers=headers, allow_redirects=False, json=payload)
+r = requests.post(msa_url, headers=headers, allow_redirects=False, json=payload, timeout=300)
 r.raise_for_status()
 msa_result = r.json()
 
@@ -88,7 +119,7 @@ msa_result = r.json()
 a3m_alignment = msa_result["alignments"]["Uniref30_2302"]["a3m"]["alignment"]
 
 # Save for reference
-with open("query_msa.a3m", "w") as f:
+with open("query_msa.a3m", "x", encoding="utf-8") as f:
     f.write(a3m_alignment)
 
 # Count sequences in alignment
@@ -99,11 +130,17 @@ print(f"MSA saved to query_msa.a3m")
 
 ---
 
-## Step 2: Predict structure with OpenFold3
+### Step 2: Predict structure with OpenFold3
 
-Pass the MSA directly into OpenFold3's `msa` field:
+This example assumes an existing alignment. It makes a separate OpenFold3
+request, prints scores and writes `predicted_structure_<index>.pdb` or
+`.cif` files. Verify permission for those files and for forwarding the
+sequence and alignment to the approved local service or to NVIDIA at
+`health.api.nvidia.com` with the bearer key. Approval for the first call
+alone does not cover this transfer.
 
 ```python
+# Live OpenFold3 example. Requires separate approval for transmission and files.
 if HOSTED:
     of3_url = "https://health.api.nvidia.com/v1/biology/openfold/openfold3/predict"
 else:
@@ -145,8 +182,10 @@ result = r.json()
 output = result["outputs"][0]
 for i, sample in enumerate(output["structures_with_scores"]):
     fmt = sample["format"]
+    if fmt not in ("pdb", "cif"):
+        raise ValueError("Unexpected output format")
     filename = f"predicted_structure_{i+1}.{fmt}"
-    with open(filename, "w") as f:
+    with open(filename, "x", encoding="utf-8") as f:
         f.write(sample["structure"])
     print(f"\nStep 2 complete: {filename} saved")
     print(f"  Confidence:  {sample['confidence_score']:.4f}")
@@ -158,9 +197,11 @@ for i, sample in enumerate(output["structures_with_scores"]):
 
 ## Comparing single-sequence vs MSA-informed prediction
 
-If the user wants to see the impact of MSA, run OpenFold3 twice — once with the full MSA and once with just the query sequence as a minimal alignment:
+This snippet only creates an in-memory example. Comparing results from
+two live requests requires approval for both transfers and their cost.
 
 ```python
+# Offline A3M example. No request or file write.
 # Minimal MSA (single sequence — same as no MSA context):
 minimal_msa = {
     "main": {
@@ -181,6 +222,7 @@ A larger, higher-quality MSA typically yields higher pLDDT and lower pDE, especi
 Use the `/paired/predict` endpoint of MSA-Search to get paired alignments for multi-chain complexes, then pass each chain's alignment into the corresponding molecule's `msa` field and `paired_msa` fields:
 
 ```python
+# Offline paired payload example. Sets a URL and data only.
 # Paired MSA search endpoint for complexes:
 msa_paired_url = "https://health.api.nvidia.com/v1/biology/colabfold/msa-search/paired/predict"
 paired_payload = {
