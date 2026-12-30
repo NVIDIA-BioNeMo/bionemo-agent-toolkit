@@ -69,3 +69,10 @@ Because state lives in `manifest.json`, an interrupted campaign resumes by
 loading the manifest and skipping candidates that already have the needed
 scores/artifacts. Long campaigns should checkpoint after each expensive stage
 (`m.save()` is called automatically by the mutation helpers).
+
+### Private CSV exports
+
+The default CSV is created beside the loaded manifest. Paths in the JSON
+record cannot choose the destination. A CSV export requires a new file.
+On conflict, choose another approved filename. Keep results in a private
+directory and use an owner-only file creation mask.

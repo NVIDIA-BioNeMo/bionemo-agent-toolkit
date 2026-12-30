@@ -150,10 +150,11 @@ class Manifest:
         return sorted(cands, key=lambda c: c["scores"][by], reverse=descending)
 
     def to_csv(self, path: str | Path | None = None) -> Path:
-        path = Path(path) if path else Path(self.data["run_dir"]) / "candidates.csv"
+        # A saved manifest is data. Its run_dir field must never redirect a write.
+        path = Path(path) if path else self.path.parent / "candidates.csv"
         score_keys = sorted({k for c in self.data["candidates"] for k in c.get("scores", {})})
         cols = ["id", "backbone_id", "is_control", "control_type", "passed_filter"] + score_keys
-        with open(path, "w", newline="") as fh:
+        with open(path, "x", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
             w.writerow(cols)
             for c in self.data["candidates"]:
