@@ -1,62 +1,77 @@
 ---
 name: kermt-finetune
-description: Finetune a pretrained KERMT encoder on a labeled CSV. The skill validates the input checkpoint (must be a pretrain ckpt — grover_base / cmim / hybrid), validates the labeled CSV, prepares the data (clean + features + optional split), then launches main.py finetune inside the kermt container (detached for hours-scale runs). Hyperparameters come from agent/config/defaults_finetune.json with per-flag CLI override.
+description: Finetune a pretrained KERMT encoder on labeled SMILES targets in a detached container. Do not use for embeddings or fingerprints.
 license: Apache-2.0
 compatibility: Requires docker, nvidia-container-toolkit, and a CUDA-capable NVIDIA GPU. Designed for Claude Code, Codex, and Nemotron.
 metadata:
   owner: evax@nvidia.com
+  author: NVIDIA BioNeMo <bionemofeedback@nvidia.com>
+  tags: [kermt, finetuning, docker]
   classification: workflow-skill
-  risk_tier: skill
-# Line/token budget: targets ~250 lines / ~3000 tokens — within the
-# 500-line / 5000-token cap for skill files.
+  risk-tier: skill
 ---
 
 # kermt-finetune
 
-Finetune a pretrained KERMT encoder on a user-supplied labeled CSV. The skill
-is the workflow orchestrator: validate ckpt, validate data, prepare data,
-launch the runner detached, return a run directory + container name.
+## Purpose
 
-## Hardware requirements
+Train a supervised regression or classification model from an existing
+KERMT encoder. Use the labeled CSV and the user's requested targets.
+For fingerprints or similarity calculations, skip training and answer the
+question directly. Route unlabeled pretraining to `kermt-continue-pretrain`
+and prediction with an already finetuned model to `kermt-infer`.
 
-- **GPUs**: 1 by default (single-GPU); pass `--gpus 0` (or whichever id) to
+## Prerequisites
+
+Use a trusted `$KERMT_REPO` checkout with `agent/scripts/`, Docker, NVIDIA
+Container Toolkit and the approved local `kermt:latest` image. The helper
+mounts the checkout and the parent of a CSV. Use only approved directories
+and trusted checkpoints. Keep credentials out of the container and reports.
+
+**Storage and compute warning.** Before writing files, tell the user that
+the run creates a new directory under `$KERMT_REPO/runs/`. Prepared
+data, logs, manifests and checkpoints can consume several GB. The
+optional download writes the model cache under `$KERMT_REPO/models/` or
+the selected `--model-dir`. Verify privacy and free space first. Detached
+training keeps using GPU, CPU and disk after the response until it ends.
+Never overwrite prior outputs or modify the source checkpoint.
+
+### Hardware requirements
+
+- **GPUs** — the default is one GPU. Use `--gpus 0` (or another ID) to
   select one. For faster training on a multi-GPU host, pass `--num-gpus N`
   (N>1) to run data-parallel DDP across N GPUs — `--batch-size` is then
   per-GPU (effective global batch = batch_size × N).
-- **VRAM**: ≥ 8 GB for the default `batch_size 32` configuration. Lower VRAM
+- **VRAM** — ≥ 8 GB for the default `batch_size 32` configuration. Lower VRAM
   works at smaller batch sizes — pass `--batch-size N` to override.
-- **Disk**: a few GB per run (checkpoint + features + logs).
-- **Driver / CUDA**: any host supporting CUDA 12.6 (the kermt image base).
+- **Disk** — a few GB per run (checkpoint + features + logs).
+- **Driver / CUDA** — any host supporting CUDA 12.6 (the kermt image base).
   `kermt-setup` validates this up-front.
 
 ## Inputs
 
-Required:
+### Required data
 
-- `--csv <path>` — labeled CSV. First column is `smiles`; every other column
+- `--csv <path>` — labeled CSV. First column is `smiles`. Every other column
   is a target.
 
-Checkpoint (optional — defaults to the released model if omitted):
+### Checkpoint source and authorization
 
-- `--ckpt <path>` — input pretrain checkpoint (grover_base / cmim / hybrid).
-  The validator refuses already-finetuned ckpts with a redirect to
-  `kermt-infer`. **If omitted**, the skill offers to download the released
-  pretrained hybrid model **nvidia/NV-KERMT-70M-v2** and finetune from it —
-  see "Resolve & validate the checkpoint" (workflow step 3).
-- `--pretrained-release` — explicit opt-in to use the released model without
-  the interactive prompt (for non-interactive / agent runs). Mutually
-  exclusive with `--ckpt`.
-- `--model-dir <dir>` — where to save the downloaded bundle (default
-  `$KERMT_REPO/models/NV-KERMT-70M-v2/`). An already-complete bundle there is
-  reused, not re-downloaded.
+- `--ckpt <path>` selects a local checkpoint. If omitted, offer the released
+  hybrid model `nvidia/NV-KERMT-70M-v2`. A missing local file is an error,
+  never permission to substitute a release.
+- `--pretrained-release` explicitly authorizes fetching the release. Reject
+  combining this flag with `--ckpt`.
+- `--model-dir <dir>` selects the cache. The default is
+  `$KERMT_REPO/models/NV-KERMT-70M-v2/`.
+- `--yes` is the user's explicit approval for launch with the reviewed
+  settings. Model download requires separate authorization.
 
-Optional:
+### Optional settings
 
 - `--dataset-type {regression | classification | multiclass}` — default
-  `regression` (from `defaults_finetune.json`). Drives loss, metric defaults,
-  and head initialization. For classification tasks pass
-  `--dataset-type classification`.
-
+  `regression` (from `defaults_finetune.json`). This controls loss and head
+  initialization. For classification pass `--dataset-type classification`.
 - `--targets COL [COL ...]` — explicit target column names. If omitted, the
   validator auto-detects numeric non-smiles columns and the skill confirms
   with the user before proceeding.
@@ -65,15 +80,15 @@ Optional:
   configured `--split-type`).
 - `--split-type {random | scaffold_balanced | index_predetermined}` —
   default `scaffold_balanced` from `defaults_finetune.json`.
-  - `random` and `scaffold_balanced`: build the val/test split internally
+  - `random` and `scaffold_balanced` build the val/test split internally
     from the train CSV. No `--val-csv` / `--test-csv` needed.
-  - `index_predetermined`: **requires** pre-split CSVs passed via
-    `--val-csv` + `--test-csv` (and, separately, per-fold index files —
-    see `kermt/util/utils.split_data`). Use this when the dataset ships
-    its own canonical split (e.g. `tests/data/Biogen_for_grover/scaffold/
-    balance/<endpoint>/{train,val,test}.csv`).
-- `--metric NAME` — `mae` (regression default), `auc` (classification default),
-  or any name `kermt.util.metrics.get_metric_func` accepts.
+  - For canonical splits, use `--split-type index_predetermined` with
+    the train CSV and both `--val-csv` and `--test-csv`. The explicit
+    files determine the split. A deferred index split on one CSV instead
+    needs corresponding per-fold index files.
+- `--metric NAME` — the regression configuration uses `mae`. Pass the
+  selected metric explicitly for classification, e.g. `--metric auc`.
+  See `kermt.util.metrics.get_metric_func` for supported names.
 - `--epochs N` / `--batch-size N` / `--init-lr F` / `--max-lr F` /
   `--final-lr F` / `--warmup-epochs F` / `--weight-decay F` / `--dropout F` /
   `--bond-drop-rate F` / `--dist-coff F` / `--early-stop-epoch N` /
@@ -81,212 +96,177 @@ Optional:
   filled from `agent/config/defaults_finetune.json`.
 - `--ffn-hidden-size N` / `--ffn-num-layers N` — shared FFN trunk dims.
 - `--ffn-num-task-specific-layers N` / `--ffn-task-specific-hidden-size H` —
-  per-target FFN heads (default 0 = off; useful for heterogeneous multi-target
-  finetunes). Both must be set together when N > 0.
+  per-target FFN heads (disabled by default). Set both flags when N > 0.
 - `--ensemble-size N` / `--num-folds N` — multi-model / k-fold CV. Default 1
   each.
 - `--gpus 0` — single GPU id for single-process finetune (default 0). Ignored
   when `--num-gpus > 1`.
 - `--num-gpus N` — number of GPUs for data-parallel DDP finetune. Default 1
   (single-process, unchanged). N>1 runs `main.py finetune` with `WORLD_SIZE=N`
-  (one process per GPU); `--batch-size` is per-GPU.
+  (one process per GPU). The batch size is per GPU.
 - `--from-prepare <dir>` — skip the prepare step and reuse an existing
   `prepare_data.json` in `<dir>`. Useful when iterating on hyperparameters.
 
-## Workflow
+## Instructions
 
-Let `$KERMT_REPO` be the path to your kermt repo checkout, and assume
-`kermt-setup` has built `kermt:latest`. All paths below are on the host; the
-helper bind-mounts them at known container paths.
+For a run request, first resolve the user's paths from their working
+directory. Verify each specified file is readable. Use `CSV` for the primary
+CSV and `CKPT` for a local checkpoint. The helper passes its inner command
+through Bash. Quote host paths and use `printf %q` for each inner argument.
+Build option arrays only from validated settings. Never execute file contents.
 
-1. **Pre-flight: ensure container + system probe.**
+Record the outcome, elapsed wall time and relevant evidence for each stage,
+including validation, preparation and launch. Stop dependent work on a
+nonzero exit, invalid JSON result or `ok: false`. Continue independent
+read-only checks. If blocked, identify the failure, recovery attempts,
+unverified stages and next required input. Distinguish a proposed command
+from an observed result. For guidance alone, describe the plan and stop.
+
+1. **Check the system.** Verify `ok: true`, Docker, toolkit, local image,
+   GPU allocation and free space. Surface any `gaps`. Use `kermt-setup`
+   for missing prerequisites before attempting to run.
+   ```bash
+   helper="$KERMT_REPO/agent/scripts/kermt_container.sh"
+   "$helper" check_system
    ```
-   $KERMT_REPO/agent/scripts/kermt_container.sh check_system | python -c "
-   import json, sys; d = json.load(sys.stdin)
-   if not d['ok']:
-       print('System check failed:', d['gaps']); sys.exit(1)
-   print(f'OK: {len(d[\"gpus\"])} GPU(s); CUDA via container toolkit')
-   "
-   ```
-   Refuse to proceed if `ok: false`.
 
-2. **Compute run directory.**
-   ```
-   RUN_DIR=$KERMT_REPO/runs/finetune_$(date -u +%Y-%m-%dT%H-%M-%SZ)
+2. **Choose fresh names.** Reject a directory collision or symlink. The
+   helper creates the host directory and mounts it at `/runs`.
+   ```bash
+   ts=$(date -u +%Y-%m-%dT%H-%M-%SZ)
+   RUN_DIR="$KERMT_REPO/runs/finetune_$ts"
+   NAME="kermt-finetune-$ts"
    ```
 
-3. **Resolve & validate the checkpoint.**
-
-   **Resolve — only if `--ckpt` was omitted.** Default to the released
-   pretrained hybrid model **nvidia/NV-KERMT-70M-v2**:
-   - **Consent gate.** Unless `--pretrained-release` was passed, ask the user:
-     "No checkpoint given — download the released model nvidia/NV-KERMT-70M-v2
-     (NVIDIA Open Model License, https://huggingface.co/nvidia/NV-KERMT-70M-v2)
-     and finetune from it? [y/N]". **Never download without an explicit yes**
-     (or `--pretrained-release`). If both `--ckpt` and `--pretrained-release`
-     are given, abort — they conflict.
-   - **Save location.** Default `$KERMT_REPO/models/NV-KERMT-70M-v2/`; honor
-     `--model-dir <dir>` if given. An already-complete bundle is reused.
-   - **Download** (foreground; ~282 MB on first fetch):
-     ```
-     $KERMT_REPO/agent/scripts/kermt_container.sh run --model-dir <save-dir> -- \
-         "python agent/scripts/fetch_released_model.py --out /model"
-     ```
-     Parse the JSON; abort on `ok: false` (surface `errors`). On success set
-     `<user-ckpt> = <save-dir>/kermt_contrastive_v2.0.pt`.
-
-   **Validate** the resolved (or user-provided) ckpt:
+3. **Resolve and validate the checkpoint.** A supplied `--ckpt` skips
+   acquisition. Otherwise, obtain an explicit yes or `--pretrained-release`
+   before invoking the release helper. Explain the
+   [NVIDIA Open Model License](https://huggingface.co/nvidia/NV-KERMT-70M-v2),
+   destination and approximate 282 MB download. Set `MODEL_DIR` to the
+   approved cache. Run the helper once. It reuses a complete bundle.
+   ```bash
+   "$helper" run --model-dir "$MODEL_DIR" -- \
+     "python agent/scripts/fetch_released_model.py --out /model"
    ```
-   $KERMT_REPO/agent/scripts/kermt_container.sh run --ckpt <user-ckpt> -- \
-       "python agent/scripts/check_checkpoint.py --mode finetune_init --ckpt /ckpt"
+   Require `ok: true`. Record `reused` and verify the expected checkpoint
+   `$MODEL_DIR/kermt_contrastive_v2.0.pt` before using it as `CKPT`.
+   For either source run the validator and record the observed model type.
+   ```bash
+   "$helper" run --ckpt "$CKPT" -- \
+     "python agent/scripts/check_checkpoint.py --mode finetune_init --ckpt /ckpt"
    ```
-   Parse the JSON. Abort on `ok: false`. The validator rejects already-
-   finetuned ckpts (`has_task_ffn: true`) with a redirect to `kermt-infer`.
+   Require `ok: true`, an encoder, no existing task FFN heads and a valid
+   `grover_base`, `cmim` or `hybrid` initialization. Check the observed
+   type against the user's chosen model.
 
-4. **Validate the data.**
+4. **Validate the labeled data.** Preserve all requested target names in
+   order. Use `target_args=(--targets "${targets[@]}")` for an explicit
+   Bash array of names. If omitted, start with `target_args=()`, show
+   `auto_detected_targets` and obtain confirmation before proceeding.
+   Set `FILE` to each input CSV in turn, including validation and test
+   files. Record `ok`, row count, columns, missing labels and warnings.
+   ```bash
+   printf -v validate '%q ' python agent/scripts/check_data.py --mode finetune \
+     --csv "/data/${FILE##*/}" "${target_args[@]}"
+   "$helper" run --data "$FILE" -- "$validate"
    ```
-   $KERMT_REPO/agent/scripts/kermt_container.sh run --data <user-csv> -- \
-       "python agent/scripts/check_data.py --mode finetune --csv /data/<basename> [--targets COL1 COL2 ...]"
+   Require `ok: true`, a SMILES column and matching numeric targets.
+   Reconcile names, task type and label warnings before preparation.
+   The trainer reads the CSV header. A manifest listing fewer targets
+   cannot select a subset of that header. Resolve any mismatch first.
+
+5. **Prepare the data once.** Use a user-provided train/validation/test
+   split when specified. If no split was given and the approved dataset
+   directory contains matching `val.csv` and `test.csv` or similar names,
+   confirm their intended use. Avoid re-splitting a canonical train CSV.
+   For a supplied split, set `CSV` to the train file and use
+   `split_args=(--split-type index_predetermined --val-csv /data/val.csv --test-csv /data/test.csv)`
+   with the actual filenames. Otherwise pass the chosen `--split-type`
+   and any requested split fractions or seed in `split_args`.
+
+   The example assumes a common parent mounted at `/data`. For separate
+   directories, mount only an approved common directory with `--data`
+   and preserve relative paths under `/data`. Populate `target_args`
+   with the confirmed list, including any previously detected names.
+   For `--from-prepare` skip this command.
+   ```bash
+   printf -v prepare '%q ' python agent/scripts/prepare_data.py --mode finetune \
+     --csv "/data/${CSV##*/}" --out /runs/data "${split_args[@]}" "${target_args[@]}"
+   "$helper" run --data "$CSV" --run-dir "$RUN_DIR" -- "$prepare"
    ```
-   If `--targets` was not given by the user, surface `auto_detected_targets`
-   from the JSON and ask the user to confirm before continuing. Abort on
-   `ok: false`.
+   Verify `$RUN_DIR/data/prepare_data.json` reports `ok: true`, mode
+   `finetune`, the exact target list and intended `split_method`. Expect
+   cleaned CSVs and feature files per split for `user_provided` or `random`.
+   For `deferred_to_runner` check `clean_full_csv`, its features and the
+   recorded split configuration. For reuse, verify provenance and that
+   matching artifacts are reachable under the fresh run's `/runs/data`.
 
-5. **Prepare the data** (skip if `--from-prepare` given).
+6. **Confirm the targets and launch.** Give the exact target count and
+   names even when explicitly specified. Compare against the request and
+   resolve differences before launch. Include checkpoint type, dataset
+   type, metric, split, schedule, GPUs, defaulted flags and run directory.
+   Estimate runtime when possible, separating estimates from observations.
+   Wait for explicit confirmation unless the user supplied `--yes` for
+   these settings. That flag cannot resolve conflicting input.
 
-   **Pre-flight: check for sibling val.csv / test.csv.** Before invoking
-   prepare_data, inspect the parent directory of `<user-csv>`. If a
-   canonical-looking sibling `val.csv` (or `val_*.csv` — common variants
-   include `val_T.csv`, `val_clean.csv`) AND a matching `test.csv` /
-   `test_*.csv` exist next to the train CSV, the dataset ships its own
-   pre-defined split. **In that case set `--split-type index_predetermined`
-   AND pass `--val-csv` / `--test-csv`** — otherwise the configured
-   `split_type` (default `scaffold_balanced`) will re-split the train CSV
-   from scratch and silently discard the user's val/test files. When in
-   doubt — or when the sibling files use non-canonical suffixes (`_T`,
-   `_v2`, etc.) — surface the situation to the user and ask which they
-   want.
-
-   **Quoting target names.** If any of the `--targets` column names
-   contain shell metacharacters (`>`, `&`, `|`, `(`, `)`, `$`, etc.),
-   single-quote each one when passing on the CLI to keep the shell from
-   eating part of the name. Example: `--targets 'Log_Caco2_Papp_A>B'
-   'logD'`. The CSV header itself is read directly by the downstream
-   trainer and is unaffected, but the prepare_data.json manifest's
-   `targets[]` field captures whatever the shell delivers — unquoted
-   metacharacters get truncated there.
-
-   **Mount note:** `kermt_container.sh --data <host-csv>` mounts the
-   parent directory of `<host-csv>` at `/data`. `--val-csv` and
-   `--test-csv` must therefore reference files in that same parent
-   directory. If val/test live in a separate directory (e.g. a sibling
-   `splits/` folder), mount the parent of all three using `--data <dir>`
-   on a directory rather than a file.
-
+7. **Launch detached and verify startup.** Set `TYPE` to the validated
+   dataset type. Build `overrides` from approved runner flags, including
+   any requested metric, learning rate, epochs, batch size, early stopping,
+   GPU selection and head options. Use `overrides=()` for defaults.
+   `--targets` and `--split-type` belong to preparation. The runner reads
+   the manifest and launches `main.py finetune` inside the container.
+   ```bash
+   printf -v launch '%q ' python agent/scripts/run_finetune_local.py \
+     --ckpt /ckpt --prepare-manifest /runs/data/prepare_data.json \
+     --dataset-type "$TYPE" --out /runs "${overrides[@]}"
+   "$helper" run_detached --name "$NAME" --ckpt "$CKPT" --run-dir "$RUN_DIR" -- "$launch"
    ```
-   $KERMT_REPO/agent/scripts/kermt_container.sh run --data <user-csv> --run-dir $RUN_DIR -- \
-       "python agent/scripts/prepare_data.py --mode finetune \\
-            --csv /data/<basename> --out /runs/data \\
-            --split-type <split_type> \\
-            [--val-csv /data/<val-basename> --test-csv /data/<test-basename>] \\
-            [--val-frac 0.1 --test-frac 0.1 --seed 0] \\
-            --targets <COL1> [COL2 ...]"
-   ```
-   Outputs land at `$RUN_DIR/data/prepare_data.json`. For `scaffold_balanced`
-   and `index_predetermined`, prep emits a single `clean_full_csv` + `.npz`;
-   the runner passes them through to `main.py finetune` which calls
-   `split_data` internally with the user-supplied seed.
+   Record the returned name and ID. During a short startup check, query
+   only that ID using `docker container inspect --format '{{.State.Status}}' "$ID"`.
+   Confirm running state, `$RUN_DIR/run.json` and
+   `$RUN_DIR/logs/finetune.log`. Compare `model_type`, `inputs.targets`,
+   `gpu`, `num_gpus` and `args_applied` with the approved settings. Verify
+   actual startup in the log. If evidence is still missing, report
+   pending verification. Avoid launching a second copy.
 
-6. **Estimate runtime + echo applied defaults.**
-   - Finetune wall time is typically minutes-to-hours on 1 GPU.
-   - Surface a summary of every flag that was filled from the defaults
-     vs user-supplied, so the user knows what was assumed. The runner
-     records this in `args_applied`.
-   - Sample message:
-     `"Filling from defaults_finetune.json: epochs=30, batch_size=32,
-       split_type=scaffold_balanced. Override any of these with --<flag>."`
+8. **Report the result.** Include the observed validation, preparation
+   and launch outcomes and timings, exact settings and defaults, name,
+   ID, host run directory, manifest, log and `$RUN_DIR/logs/tb`. Return
+   after startup checks. Suggest `kermt-monitor <run-dir> --container <id>`.
+   Distinguish expected future files under `ckpt/fold_*/model_*/`
+   (`model.pt`, `last_checkpoint.pt`) and `ckpt/fold_*/test_result.csv`
+   from existing outputs. Report final metrics only after verification.
 
-7. **Targets confirmation gate (hard requirement).** Before launching the
-   runner, regardless of how the targets list was determined (CLI `--targets`,
-   auto-detection in step 4, or a user natural-language request like
-   "finetune on Caco2 and HLM"), echo the final targets list to the user with
-   an explicit count:
-   `"Will finetune on N target(s): COL1, COL2, ..."`. If the user's request
-   specified a subset that doesn't match this list (e.g., they asked for 2
-   tasks via natural language but the list still has 4), treat it as a
-   discrepancy and re-prompt with the diff — never silently proceed on the
-   wrong target set. Wait for explicit confirmation before launching unless
-   `--yes` was given.
+## Examples
 
-8. **Launch the runner detached.** (Consistent with the pretrain skills.)
-   ```
-   $KERMT_REPO/agent/scripts/kermt_container.sh run_detached \\
-       --name kermt-finetune-<ts> \\
-       --ckpt <user-ckpt> --run-dir $RUN_DIR -- \\
-       "python agent/scripts/run_finetune_local.py \\
-            --ckpt /ckpt \\
-            --prepare-manifest /runs/data/prepare_data.json \\
-            --dataset-type <type> \\
-            --out /runs \\
-            [--gpus 0] \\
-            [--num-gpus N] \\
-            [--epochs N --batch-size N --init-lr F ...] \\
-            [--ffn-num-task-specific-layers N --ffn-task-specific-hidden-size H]"
-   ```
-   Returns the container name + id + log file path.
+- For multi-target regression, preserve every name through validation and
+  preparation. For example, `targets=(value_a value_b value_c)` yields
+  three targets. An initial learning rate and epoch count are runner
+  arguments, for example `overrides=(--init-lr 0.0001 --epochs 40)`.
+  Distinguish a requested peak learning rate (`--max-lr`).
+- For binary classification with an explicit validation metric, use
+  `TYPE=classification` and include `--metric auc` when AUC is requested.
 
-9. **Report to the user.** Output a short summary:
-   - Container name + id
-   - `$RUN_DIR/run.json` (manifest with cmd_replay + image digest)
-   - Log file: `$RUN_DIR/logs/finetune.log`
-   - TensorBoard: `$RUN_DIR/logs/tb` (open with `tensorboard --logdir
-     $RUN_DIR/logs/tb`)
-   - Final checkpoints land at `$RUN_DIR/ckpt/fold_0/model_0/model.pt`
-     (best-val) and `last_checkpoint.pt` (sibling, auto-resume target).
-     Held-out test predictions + metrics land at
-     `$RUN_DIR/ckpt/fold_0/test_result.csv`. Paths vary with `--num-folds`
-     / `--ensemble-size`.
-   - To follow progress: `kermt-monitor <RUN_DIR>` (one-shot) or
-     `docker logs -f <container-name>` (streaming).
-   - To block until the run finishes (useful for short test runs):
-     `docker wait <container-name>` — prints the exit code on completion.
+## Limitations
 
-## Hard rules
+The encoder architecture comes from the checkpoint's saved arguments.
+This workflow initializes new task heads. It cannot verify task identity
+for resuming an existing finetune. Successful startup establishes only
+that the job began.
 
-- **Never download the released model without consent.** When `--ckpt` is
-  omitted, download `nvidia/NV-KERMT-70M-v2` only after an explicit user "yes"
-  or an explicit `--pretrained-release` flag. `--ckpt` and
-  `--pretrained-release` are mutually exclusive.
-- **Never modify the user's input ckpt.** The runner passes its path via
-  `--checkpoint_path`; `task/train.py` loads it read-only into the model and
-  attaches a new FFN head. The source file stays untouched.
-- **Arch comes from the ckpt, not from CLI/defaults.** The runner extracts
-  `hidden_size`, `depth`, `num_attn_head`, `activation`, `embedding_output_type`,
-  `self_attention` (+ `attn_hidden` / `attn_out` when applicable) from the
-  ckpt's saved_args. There is no `--hidden-size` flag on this runner.
-- **Never block on the long-running finetune.** The skill launches via
-  `run_detached` and returns immediately after step 9. Use `kermt-monitor`.
-- **Echo applied defaults back to the user.** The `args_applied` field of
-  `run.json` records every flag's value + source (user / default-config).
-  Surface a one-line summary of every filled-from-default flag so the user
-  knows what was assumed.
+## Troubleshooting
 
-## Common errors
-
-- `finetune_init requires a pretrain ckpt (grover_base / cmim / hybrid)` →
-  the ckpt you passed is already finetuned (has task FFN heads). Pick a
-  pretrain ckpt instead, or use `kermt-infer` if you want to run
-  predictions with the existing finetuned model. To resume a finetune on
-  the SAME dataset, bypass the skill and call
-  `python main.py finetune --checkpoint_path <ckpt> ...` directly — the
-  agent skill doesn't support resume because saved-task identity
-  can't be machine-verified against the new training data.
-- `prepare_data manifest reports ok=False` → check `errors` for the failed
-  step (typically clean_smiles or save_features). Fix and re-run.
-- `ffn_num_task_specific_layers=N>0 but ffn_task_specific_hidden_size is unset`
-  → MTL heads need an explicit hidden size. Pass `--ffn-task-specific-hidden-size H`.
-- `finetune is single-GPU` (from `--gpus 0,1`) → `--gpus` selects one device
-  for single-process finetune. For multi-GPU, use `--num-gpus N` (DDP) instead.
+- Missing paths or hardware — report the settings already known, identify
+  the required checkpoint, CSV or environment and ask for the missing
+  details together. Do not search unrelated directories.
+- Existing task FFN heads — request a pretraining checkpoint for new
+  training. Use `kermt-infer` for predictions using the existing model.
+- Failed preparation — inspect the manifest's `errors` for cleaning,
+  feature or split failures. Resolve the cause before a fresh attempt.
+- Missing task-specific hidden size — set it when enabling task-specific
+  layers. For multiple GPUs use `--num-gpus N`, since `--gpus` selects one.
+- Early exit — report the exit code and a redacted runner error from
+  the log or bounded Docker logs. Check the job state before retrying.
 
 ## Replayability
 
