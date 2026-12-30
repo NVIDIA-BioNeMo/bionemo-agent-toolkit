@@ -58,9 +58,10 @@ https://github.com/NVIDIA-BioNeMo/CodonFM under the Apache License,
 Version 2.0 (see LICENSE-APACHE-2.0).
 Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
-The codonfm-score skill includes an offline inspection archive adapted
-from CodonFM commit 9960b99adad4e98e4c7e344bc2f3864de8db41d6. Its
-evals/files/ directory contains codonfm_source.zip, the license text
+The codonfm-score inspection archive and its byte-identical copies in
+other CodonFM skills are adapted from CodonFM commit
+9960b99adad4e98e4c7e344bc2f3864de8db41d6. Each of these skills
+includes codonfm_source.zip in evals/files/ along with the license text
 in codonfm_source.LICENSE and a summary of the changes in
 codonfm_source.NOTICE.txt.
 
