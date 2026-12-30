@@ -4,13 +4,20 @@ description: >
   Generate multiple sequence alignments (MSAs) for protein sequences using the ColabFold MSA-Search NIM. Use for homolog search, UniRef30/ColabFold env searches, A3M or FASTA alignments, paired MSA search for complexes, PDB70 structural templates, hosted NVIDIA API calls, or local Docker deployment. For local deployment, download the databases in parallel with aria2c and launch via NIM_MODEL_NAME (the recommended default fast path, ~14 min vs over 80 min for the built-in downloader); a plain docker run uses the slow built-in downloader.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 permissions:
   - env      # reads NGC_API_KEY/NVIDIA_API_KEY and local NIM setup variables
   - network  # hosted MSA requests and documented NGC/local NIM setup
+  - shell
 ---
 
 # MSA-Search NIM
+
+## Access and approval
+
+Only run shell commands after the user approves local execution.
+Planning does not authorize a registry login, downloads, container changes
+or network requests. Confirm the destination before sending user data.
 
 Generate protein MSAs with GPU-accelerated MMSeqs2. Use this guide for
 first-pass hosted/local usage; load supplemental files only when needed:
@@ -58,16 +65,14 @@ cache default or drop the `NVIDIA_API_KEY` fallback.
 
 ```bash
 # --- env preflight (do not drop the NVIDIA_API_KEY fallback) ---
-set -a
-[ -f .env ] && . ./.env
-set +a
+set +x  # Keep credentials out of traces. Use exported variables only.
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
 fi
 : "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY}"
 : "${DB_DIR:=/data/fast-db}"          # where the parallel download lands
 
-echo "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
 # --- 1) pick the DB version(s) you need (paired/complex work = uniref30 only) ---
 DB_VERSION=uniref30_2302-m18v1
@@ -93,7 +98,7 @@ docker run -d --name msa-search --runtime=nvidia --gpus all \
   -e NGC_API_KEY \
   -e NIM_MODEL_NAME=/databases \
   -v "${DB_DIR}:/databases" \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/colabfold/msa-search:2
 ```
 
@@ -122,7 +127,7 @@ docker run --rm --name msa-search \
   -e NGC_API_KEY \
   -e NIM_MODEL_PROFILE=<hash-from-list-model-profiles> \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/colabfold/msa-search:2
 ```
 
@@ -148,7 +153,7 @@ docker run --rm --name msa-search \
   -e NGC_API_KEY \
   -e NIM_MODEL_PROFILE=<hash-from-list-model-profiles> \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/colabfold/msa-search:2
 ```
 
@@ -242,7 +247,7 @@ docker run -d --name msa-search --runtime=nvidia --gpus all \
   -e NGC_API_KEY \
   -e NIM_MODEL_NAME=/databases \
   -v /data/fast-db:/databases \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   nvcr.io/nim/colabfold/msa-search:2
 ```
 

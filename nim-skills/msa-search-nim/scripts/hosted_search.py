@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Run hosted MSA search with bounded retries and save actual A3M results.
 
 Requires requests>=2.28 and NGC_API_KEY (or NVIDIA_API_KEY). The two attempts
@@ -32,6 +34,21 @@ class SearchError(RuntimeError):
     """The hosted service did not produce the requested alignments."""
 
 
+class HostedAuth(requests.auth.AuthBase):
+    """Bind the credential to a prepared POST for the documented service only."""
+
+    def __init__(self, credential: str):
+        if not credential or not all(33 <= ord(c) <= 126 for c in credential):
+            raise SearchError("Invalid hosted credential")
+        self._credential = credential
+
+    def __call__(self, request):
+        if request.method != "POST" or request.url != URL:
+            raise SearchError("Refusing to authenticate an unexpected destination")
+        request.headers["Authorization"] = f"Bearer {self._credential}"
+        return request
+
+
 def search(sequence: str, databases: list[str], api_key: str) -> dict:
     """Return a validated response, or fail after at most two requests.
 
@@ -52,15 +69,16 @@ def search(sequence: str, databases: list[str], api_key: str) -> dict:
         "e_value": 0.0001,
         "output_alignment_formats": ["a3m"],
     }
-    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
+    auth = HostedAuth(api_key)
     last_error = "No response received."
     for attempt in range(MAX_ATTEMPTS):
         response = None
         try:
-            response = requests.post(
-                URL, headers=headers, json=payload,
-                timeout=REQUEST_TIMEOUT, allow_redirects=False,
-            )
+            with requests.Session() as session:
+                session.trust_env = False
+                session.auth = auth
+                response = session.post(URL, json=payload, timeout=REQUEST_TIMEOUT,
+                                        allow_redirects=False)
         except (requests.Timeout, requests.ConnectionError):
             last_error = "Hosted MSA request timed out or could not connect."
         except requests.RequestException:

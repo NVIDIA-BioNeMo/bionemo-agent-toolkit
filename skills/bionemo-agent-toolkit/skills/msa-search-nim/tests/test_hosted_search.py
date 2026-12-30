@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Offline transport and artifact checks; no hosted-service calls are made."""
 
 from contextlib import redirect_stderr, redirect_stdout
@@ -34,7 +36,7 @@ def alignments():
 class HostedSearchTests(unittest.TestCase):
     def test_gateway_timeout_retries_once_then_stops(self):
         failures = [response(504), response(504), response(data=alignments())]
-        with patch.object(client.requests, "post", side_effect=failures) as post, \
+        with patch.object(client.requests.Session, "post", side_effect=failures) as post, \
                 patch.object(client.time, "sleep"):
             with self.assertRaisesRegex(client.SearchError, "HTTP 504.*Stopped after 2"):
                 client.search("ACDE", list(client.DATABASES), "test-credential")
@@ -45,7 +47,7 @@ class HostedSearchTests(unittest.TestCase):
 
     def test_transient_error_can_recover_without_changing_the_request(self):
         expected = alignments()
-        with patch.object(client.requests, "post", side_effect=[response(503), response(data=expected)]) as post, \
+        with patch.object(client.requests.Session, "post", side_effect=[response(503), response(data=expected)]) as post, \
                 patch.object(client.time, "sleep"):
             actual = client.search("ACDE", list(client.DATABASES), "test-credential")
         self.assertEqual(actual, expected)
@@ -53,13 +55,13 @@ class HostedSearchTests(unittest.TestCase):
 
     def test_auth_error_and_redirect_are_not_retried(self):
         for status in [401, 403, 302]:
-            with self.subTest(status=status), patch.object(client.requests, "post", return_value=response(status)) as post:
+            with self.subTest(status=status), patch.object(client.requests.Session, "post", return_value=response(status)) as post:
                 with self.assertRaisesRegex(client.SearchError, f"HTTP {status}"):
                     client.search("ACDE", list(client.DATABASES), "test-credential")
                 self.assertEqual(post.call_count, 1)
 
     def test_timeout_does_not_expose_exception_text(self):
-        with patch.object(client.requests, "post", side_effect=client.requests.ReadTimeout("sensitive request details")) as post, \
+        with patch.object(client.requests.Session, "post", side_effect=client.requests.ReadTimeout("sensitive request details")) as post, \
                 patch.object(client.time, "sleep"):
             with self.assertRaises(client.SearchError) as failure:
                 client.search("ACDE", list(client.DATABASES), "test-credential")
@@ -72,7 +74,7 @@ class HostedSearchTests(unittest.TestCase):
         empty = alignments()
         empty["alignments"][client.DATABASES[0]]["a3m"]["alignment"] = ">query\n"
         for result in [None, {}, partial, empty]:
-            with self.subTest(result=result), patch.object(client.requests, "post", return_value=response(data=result)):
+            with self.subTest(result=result), patch.object(client.requests.Session, "post", return_value=response(data=result)):
                 with self.assertRaises(client.SearchError):
                     client.search("ACDE", list(client.DATABASES), "test-credential")
 
@@ -85,7 +87,7 @@ class HostedSearchTests(unittest.TestCase):
             else:
                 a3m["format"] = returned_format
             with self.subTest(format=returned_format), \
-                    patch.object(client.requests, "post", return_value=response(data=result)) as post:
+                    patch.object(client.requests.Session, "post", return_value=response(data=result)) as post:
                 with self.assertRaises(client.SearchError):
                     client.search("ACDE", list(client.DATABASES), "test-credential")
                 self.assertEqual(post.call_count, 1)
@@ -114,7 +116,7 @@ class HostedSearchTests(unittest.TestCase):
             result["alignments"][client.DATABASES[1]]["a3m"]["alignment"] = alignment
             reply = response(data=result)
             with self.subTest(alignment=alignment), \
-                    patch.object(client.requests, "post", return_value=reply) as post:
+                    patch.object(client.requests.Session, "post", return_value=reply) as post:
                 with self.assertRaises(client.SearchError):
                     client.search("ACDE", list(client.DATABASES), "test-credential")
                 self.assertEqual(post.call_count, 1)
@@ -130,12 +132,12 @@ class HostedSearchTests(unittest.TestCase):
             for database in client.DATABASES:
                 expected["alignments"][database]["a3m"]["alignment"] = alignment
             with self.subTest(alignment=alignment), \
-                    patch.object(client.requests, "post", return_value=response(data=expected)):
+                    patch.object(client.requests.Session, "post", return_value=response(data=expected)):
                 self.assertEqual(client.search("ACDE", list(client.DATABASES), "test-credential"), expected)
 
     def test_missing_key_and_unknown_database_fail_before_network(self):
         for databases, key in [(list(client.DATABASES), ""), (["../result"], "test-credential")]:
-            with self.subTest(databases=databases), patch.object(client.requests, "post") as post:
+            with self.subTest(databases=databases), patch.object(client.requests.Session, "post") as post:
                 with self.assertRaises(client.SearchError):
                     client.search("ACDE", databases, key)
                 post.assert_not_called()
@@ -146,7 +148,7 @@ class HostedSearchTests(unittest.TestCase):
             output = Path(root) / "msa"
             args = ["hosted_search.py", "--sequence", "ACDE", "--output-dir", str(output)]
             with patch.object(client.sys, "argv", args), patch.dict(client.os.environ, {"NGC_API_KEY": "test-credential"}), \
-                    patch.object(client.requests, "post", return_value=response(data=expected)), redirect_stdout(io.StringIO()):
+                    patch.object(client.requests.Session, "post", return_value=response(data=expected)), redirect_stdout(io.StringIO()):
                 self.assertEqual(client.main(), 0)
             self.assertEqual(json.loads((output / "response.json").read_text()), expected)
             for database in client.DATABASES:
@@ -162,7 +164,7 @@ class HostedSearchTests(unittest.TestCase):
             try:
                 with patch.object(client.sys, "argv", args), \
                         patch.dict(client.os.environ, {"NGC_API_KEY": "test-credential"}), \
-                        patch.object(client.requests, "post", return_value=response(data=alignments())), \
+                        patch.object(client.requests.Session, "post", return_value=response(data=alignments())), \
                         redirect_stdout(io.StringIO()):
                     self.assertEqual(client.main(), 0)
             finally:
@@ -197,7 +199,7 @@ class HostedSearchTests(unittest.TestCase):
 
             with patch.object(client.sys, "argv", args), \
                     patch.dict(client.os.environ, {"NGC_API_KEY": "test-credential"}), \
-                    patch.object(client.requests, "post", return_value=response(data=alignments())), \
+                    patch.object(client.requests.Session, "post", return_value=response(data=alignments())), \
                     patch.object(Path, "mkdir", racing_mkdir), \
                     patch.object(Path, "rename", racing_rename), \
                     redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()):
@@ -213,7 +215,7 @@ class HostedSearchTests(unittest.TestCase):
             output = Path(root) / "msa"
             args = ["hosted_search.py", "--sequence", "ACDE", "--output-dir", str(output)]
             with patch.object(client.sys, "argv", args), patch.dict(client.os.environ, {"NGC_API_KEY": "test-credential"}), \
-                    patch.object(client.requests, "post", return_value=response(504)), \
+                    patch.object(client.requests.Session, "post", return_value=response(504)), \
                     patch.object(client.time, "sleep"), redirect_stderr(io.StringIO()):
                 self.assertEqual(client.main(), 1)
             self.assertFalse(output.exists())
@@ -236,7 +238,7 @@ class HostedSearchTests(unittest.TestCase):
                 stdout, stderr = io.StringIO(), io.StringIO()
                 with patch.object(client.sys, "argv", args), \
                         patch.dict(client.os.environ, {"NGC_API_KEY": "test-credential"}), \
-                        patch.object(client.requests, "post", return_value=response(data=expected)):
+                        patch.object(client.requests.Session, "post", return_value=response(data=expected)):
                     with patch.object(Path, "write_text", fail_during_write), \
                             redirect_stdout(stdout), redirect_stderr(stderr):
                         self.assertEqual(client.main(), 1)
@@ -265,7 +267,7 @@ class HostedSearchTests(unittest.TestCase):
 
                 with patch.object(client.sys, "argv", args), \
                         patch.dict(client.os.environ, {"NGC_API_KEY": "test-credential"}), \
-                        patch.object(client.requests, "post", return_value=response(data=alignments())):
+                        patch.object(client.requests.Session, "post", return_value=response(data=alignments())):
                     with patch.object(Path, "rename", fail_during_publish), \
                             redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()):
                         self.assertEqual(client.main(), 1)
@@ -287,7 +289,7 @@ class HostedSearchTests(unittest.TestCase):
 
             with patch.object(client.sys, "argv", args), \
                     patch.dict(client.os.environ, {"NGC_API_KEY": "test-credential"}), \
-                    patch.object(client.requests, "post", side_effect=concurrent_output), \
+                    patch.object(client.requests.Session, "post", side_effect=concurrent_output), \
                     redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()):
                 self.assertEqual(client.main(), 1)
             self.assertEqual(list(Path(root).iterdir()), [output])
@@ -303,7 +305,7 @@ class HostedSearchTests(unittest.TestCase):
             args = ["hosted_search.py", "--sequence", "ACDE", "--output-dir", str(output)]
             with patch.object(client.sys, "argv", args), \
                     patch.dict(client.os.environ, {"NGC_API_KEY": "test-credential"}), \
-                    patch.object(client.requests, "post", return_value=response(data=malformed)), \
+                    patch.object(client.requests.Session, "post", return_value=response(data=malformed)), \
                     redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()):
                 self.assertEqual(client.main(), 1)
             self.assertEqual(list(Path(root).iterdir()), [])
