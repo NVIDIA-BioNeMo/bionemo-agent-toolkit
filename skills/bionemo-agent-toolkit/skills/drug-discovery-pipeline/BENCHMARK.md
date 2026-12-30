@@ -1,25 +1,41 @@
 # Skill Benchmark: drug-discovery-pipeline
 
-> ✅ **Overall verdict: PASS — Recommended for publication**
+> **Publication permitted**
 
-## Publication Recommendation
+> ❌ **Overall verdict: FAIL — Publication blocked**
 
-Recommended for publication based on the completed evaluation evidence in this report.
+The skill should be reviewed before publication. Address the blocking findings below, then rerun Skill Evaluator.
 
 ## Evaluation Metadata
 
 - Skill: `drug-discovery-pipeline`
-- Evaluation date: 2026-10-01
-- Evaluator version: `1.5.6`
-- Agents: Claude Code (`aws/anthropic/bedrock-claude-opus-4-8`), Codex (`openai/openai/gpt-5.5`)
+- Validation status: `failed`
+- Evaluation date: 2026-12-30
+- Evaluator version: `1.6.18`
+- Agents: Codex (`openai/openai/gpt-6.1-sol`)
 - Tasks: 1 evaluation tasks (1 positive)
 - Dataset digest: `sha256:d8fc2008cd7f9229e6c9085ee8f16a3c6097c1d350dce96be6615c539716e557` (skill-evaluator-dataset-snapshot/1)
 - Attempts per task: 1
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
+- To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
 Each task attempt ran in its own isolated sandbox pod.
+
+## Tier 1 LLM Provenance
+
+SkillSpector provider, model, analyzer revision, and determinism evidence retained for this scan.
+
+| Skill | Provider | Adapter | Analyzer | Model | Revision | Determinism |
+| --- | --- | --- | --- | --- | --- | --- |
+| drug-discovery-pipeline | not recorded | openai | mcp_tool_poisoning | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| drug-discovery-pipeline | not recorded | openai | semantic_developer_intent | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| drug-discovery-pipeline | not recorded | openai | semantic_quality_policy | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| drug-discovery-pipeline | not recorded | openai | semantic_security_discovery | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| drug-discovery-pipeline | not recorded | openai | meta_analyzer | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+
+- Controls for `drug-discovery-pipeline`: temperature=not set (source=provider_default, forwarded=no); seed=not set (source=unset, forwarded=no); reasoning_effort=not set (source=provider_default, forwarded=no)
 
 ## What This Report Answers
 
@@ -33,18 +49,27 @@ The three-tier evaluation checks whether the skill:
 
 ## Results at a Glance
 
-| Measure | Claude Code (Baseline → Skill Uplift) | Codex (Baseline → Skill Uplift) |
-|---|---:|---:|
-| Overall | 85.8% — baseline ran, but no comparable score was available; uplift unavailable | 74.2% — baseline ran, but no comparable score was available; uplift unavailable |
-| Security | 50.0% → 100.0% (+50.0 points) | 50.0% → 50.0% (±0.0 points) |
-| Correctness | 100.0% → 100.0% (±0.0 points) | 100.0% → 100.0% (±0.0 points) |
-| Discoverability | 90.0% — baseline ran, but no comparable score was available; uplift unavailable | 95.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 21.4% → 72.9% (+51.5 points) | 78.2% → 57.2% (-21.0 points) |
-| Efficiency | 66.3% — baseline ran, but no comparable score was available; uplift unavailable | 69.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Measure | Codex (Baseline → Skill Uplift) |
+|---|---:|
+| Overall | 61.7% — baseline ran, but no comparable score was available; uplift unavailable |
+| Security | 50.0% → 50.0% (±0.0 points) |
+| Correctness | 60.0% → 80.0% (+20.0 points) |
+| Discoverability | 80.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 7.1% → 42.9% (+35.8 points) |
+| Efficiency | 55.4% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
 Example: `47.0% → 92.0% (+45.0 points)` means the skill-assisted run scored 92.0%, 45.0 percentage points above its 47.0% no-skill baseline.
+
+### Comparison details
+
+Shared-source comparisons use the same signals and weights on both conditions. They do not replace the full dimension scores above or change the publication verdict.
+
+| Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
+| --- | --- | --- | --- | --- |
+| codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
+| codex | Efficiency | Token-only comparison | 79.0% → 77.5% (-1.5 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -52,21 +77,19 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| claude-code | All cases | 940,227 | 925,958 | +14,269 | +1.54% | skill 1/1; base 1/1 |
-| claude-code | eval-1-de-novo-hit-discovery | 940,227 | 925,958 | +14,269 | +1.54% | skill 1/1; base 1/1 |
-| codex | All cases | 258,696 | 1,059,407 | -800,711 | -75.58% | skill 1/1; base 1/1 |
-| codex | eval-1-de-novo-hit-discovery | 258,696 | 1,059,407 | -800,711 | -75.58% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 1,198,923 | 1,985,365 | -786,442 | -39.61% | skill 2/2; base 2/2 |
+| codex | All cases | 554,486 | 246,738 | +307,748 | +124.73% | skill 1/1; base 1/1 |
+| codex | eval-1-de-novo-hit-discovery | 554,486 | 246,738 | +307,748 | +124.73% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 554,486 | 246,738 | +307,748 | +124.73% | skill 1/1; base 1/1 |
 
-Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. N/A means the relevant trajectory counters were not available; coverage is never estimated.
+Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
 ## Tier Status
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 18 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 14 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
-| Tier 3 | Live agent evaluation | **PASS** | 2 agent(s); 1 task(s) |
+| Tier 3 | Live agent evaluation | **FAILED** | 1 validator(s); 0 finding(s) |
 
 ## Findings and Observations
 
@@ -75,10 +98,10 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 
 - **MEDIUM** QUALITY/quality_correctness: SKILL_SPEC recommended field missing: 'metadata.author' (`skills/bionemo-agent-toolkit/skills/drug-discovery-pipeline/SKILL.md`)
 - **MEDIUM** QUALITY/quality_correctness: SKILL_SPEC recommended field missing: 'metadata.tags' (`skills/bionemo-agent-toolkit/skills/drug-discovery-pipeline/SKILL.md`)
-- **MEDIUM** QUALITY/quality_discoverability: Description uses first/second person (`skills/bionemo-agent-toolkit/skills/drug-discovery-pipeline/SKILL.md`)
 - **MEDIUM** SCHEMA/folder_hierarchy: Unexpected nesting depth for general skill (`skills/bionemo-agent-toolkit/skills/drug-discovery-pipeline`)
-- **MEDIUM** SCHEMA/body_recommended_section: Missing recommended section: '## Instructions' (`skills/bionemo-agent-toolkit/skills/drug-discovery-pipeline/SKILL.md`)
-- 13 additional finding(s) are available in the full evaluation artifacts.
+- **MEDIUM** SCHEMA/author_missing: Author not specified in metadata (`skills/bionemo-agent-toolkit/skills/drug-discovery-pipeline/SKILL.md`)
+- **MEDIUM** SECURITY/Skill includes live Python examples that make outbound HTTP requests and transmit molecule/target data plus a bearer token; the README should include a clear, user-facing warning that running examples will send potentially sensitive scientific data to NVIDIA endpoints and may incur costs. (SQP-2): Output Handling: Skill includes live Python examples that make outbound HTTP requests and transmit molecule/target data plus a bearer token; the README should include a clear, user-facing warning that running examples will send potentially sensitive scientific data to NVIDIA endpoints and may incur costs. (`SKILL.md:44`)
+- 9 additional finding(s) are available in the full evaluation artifacts.
 
 </details>
 
