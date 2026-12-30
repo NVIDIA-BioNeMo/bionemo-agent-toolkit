@@ -1,6 +1,6 @@
 ---
 name: complexa-setup
-description: Use for a requested Proteina-Complexa setup step. Confirm local checks, configuration writes and model download access separately.
+description: Proteina-Complexa setup guide with optional local checks and a JSON audit record that reads Git metadata and can list approved CSV names.
 compatibility: "complexa CLI installed (pip install -e .); bash 4+; nvidia-smi optional"
 allowed-tools: Read, Write, AskUserQuestion
 permissions:
@@ -86,7 +86,7 @@ require `.env`. Missing observations remain unknown. A file presence check
 alone cannot verify GPU compatibility, checkpoint integrity or tool behavior.
 
 ```bash
-mkdir -p ./complexa_setup
+mkdir -p -m 700 -- ./complexa_setup
 bash "$SKILL_DIR/scripts/preflight.sh" --out ./complexa_setup/preflight.json
 ```
 
@@ -231,10 +231,15 @@ Common failures and fixes:
 
 ## Step 6: Emit setup artifact
 
-With approval, create a private setup record in the current directory.
+The optional audit helper reads the local Git revision. Before creating
+a file, confirm permission to record that metadata and verify that the
+working directory is private. This invocation leaves CSV names out.
+Do not add `--include-relative-paths` without separate permission to scan
+the directory and record up to 50 relative CSV paths. The JSON file
+records a revision and time. It cannot certify that installation succeeded.
 
 ```bash
-mkdir -p ./complexa_setup
+mkdir -p -m 700 -- ./complexa_setup
 python3 "$SKILL_DIR/scripts/write_manifest.py" \
     --output-dir ./complexa_setup \
     --skill complexa-setup \
