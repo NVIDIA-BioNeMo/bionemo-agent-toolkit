@@ -1,0 +1,405 @@
+diff --git a/run_dev.sh b/run_dev.sh
+index 94e4406d541147175629955587a118ead7d656e0..ccae3fd3e7b53f8700782a65a8b9149faebdffd3 100644
+--- a/run_dev.sh
++++ b/run_dev.sh
+@@ -1,4 +1,9 @@
+ #!/bin/bash
++# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
++# SPDX-License-Identifier: Apache-2.0
++# Adapted for offline inspection. This example isolates networking and IPC,
++# omits host credentials and port publishing, and preserves existing containers.
++# Never build or run containers as part of the evaluation.
+ 
+ set -e
+ 
+@@ -26,44 +31,57 @@ while [[ "$#" -gt 0 ]]; do
+     shift
+ done
+ 
+-IMAGE_NAME="codon-fm-dev"
+ CONTAINER_NAME="codon-fm-dev-container"
+ 
++# Check canonical paths before any Docker action. A directory alias must
++# not turn an approved project mount into the host root or a home directory.
++for path in "$PWD" "$DATA_DIR" "$CHECKPOINTS_DIR"; do
++  if [[ ! -d "$path" ]]; then
++    echo "Each project mount must be an existing directory." >&2
++    exit 1
++  fi
++  resolved=$(realpath -e -- "$path")
++  if [[ "$path" != "$resolved" ]]; then
++    echo "Use canonical absolute paths for project mounts." >&2
++    exit 1
++  fi
++  if [[ "$resolved" == "$HOME" ]]; then
++    echo "The home directory is not a project mount." >&2
++    exit 1
++  fi
++  case "$resolved" in
++    /|*:*|*/.*|/etc|/etc/*|/proc|/proc/*|/sys|/sys/*|/dev|/dev/*)
++      echo "Choose dedicated project directories for the mounts." >&2
++      exit 1 ;;
++  esac
++done
++if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
++  echo "Container name in use. Preserve the existing container and stop here." >&2
++  exit 1
++fi
++
+ echo "Building the development docker image..."
+-# Build the development image using the 'development' stage in the Dockerfile
+-docker build -t ${IMAGE_NAME} \
++# Use only the image produced by this build. A mutable tag can be
++# reassigned between build and launch.
++image_id=$(docker build --quiet \
+   --target development \
+-  --build-arg USERNAME=$(whoami) \
+-  --build-arg USER_UID=$(id -u) \
+-  --build-arg USER_GID=$(id -g) \
+-  -f Dockerfile .
+-
+-# Check if a container with the same name is already running and stop it
+-if [ "$(docker ps -q -f name=${CONTAINER_NAME})" ]; then
+-    echo "Stopping and removing existing container..."
+-    docker stop ${CONTAINER_NAME}
+-    docker rm ${CONTAINER_NAME}
++  --build-arg USERNAME="$(whoami)" \
++  --build-arg USER_UID="$(id -u)" \
++  --build-arg USER_GID="$(id -g)" \
++  -f Dockerfile .) || exit 1
++if [[ ! "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
++  echo "Expected a local image ID from the build" >&2
++  exit 1
+ fi
+ 
+-echo "Launching the development container with the following mounts:"
+-echo "  - Host: $(pwd) -> Container: /workspace"
+-echo "  - Host: ${DATA_DIR} -> Container: /data"
+-echo "  - Host: ${CHECKPOINTS_DIR} -> Container: /data/checkpoints"
+-echo "  - Host: ~/.ssh -> Container: /home/$(whoami)/.ssh (read-only)"
+-
+-# Launch the container with GPU support, mounting volumes, and exposing port 8888
+-docker run -it --rm \
++# Keep namespaces isolated and refuse to pull a substitute image.
++docker container run --pull=never -it --rm \
+   --gpus all \
+-  --ipc=host \
+-  --net=host \
+-  --hostname localhost \
+-  -v $(pwd):/workspace \
+-  -v "${DATA_DIR}":/data \
+-  -v "${CHECKPOINTS_DIR}":/data/checkpoints \
+-  -v /etc/group:/etc/group:ro \
+-  -v /run/sshd:/run/sshd \
+-  -v ~/.ssh:/home/$(whoami)/.ssh:ro \
+-  -p 8888:8888 \
+-  --name ${CONTAINER_NAME} \
+-  ${IMAGE_NAME} \
+-  bash 
+\ No newline at end of file
++  --ipc=private \
++  --network=none \
++  -v "$PWD:/workspace" \
++  -v "${DATA_DIR}:/data" \
++  -v "${CHECKPOINTS_DIR}:/data/checkpoints" \
++  --name "$CONTAINER_NAME" \
++  "$image_id" \
++  bash
+diff --git a/src/config.py b/src/config.py
+index 7a70b24d9903b615d361483843bde1d61233cea0..1f894cf94d10d884365aac46c1eb310324d4249a 100644
+--- a/src/config.py
++++ b/src/config.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified for security review in the offline inspection fixture.
+ #
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -14,7 +15,6 @@
+ # limitations under the License.
+ 
+ import os
+-import importlib
+ import argparse
+ from typing import Any, Dict
+ 
+@@ -57,21 +57,16 @@ def get_dataset_config(args: Any, process_item_cfg: fdl.Partial) -> fdl.Config:
+     """
+     
+     class_name = args.dataset_name
++    # Only these three dataset classes are part of the public interface.
+     if class_name == "CodonMemmapDataset":
+-        module_path = "src.data.codon_memmap_dataset"
++        from src.data.codon_memmap_dataset import CodonMemmapDataset as dataset_class
+     elif class_name == "MutationDataset":
+-        module_path = "src.data.mutation_dataset"
++        from src.data.mutation_dataset import MutationDataset as dataset_class
+     elif class_name == "CodonBertDataset":
+-        module_path = "src.data.codon_bert_dataset"
++        from src.data.codon_bert_dataset import CodonBertDataset as dataset_class
+     else:
+         raise ValueError(f"Unknown dataset name: {class_name}")
+ 
+-    try:
+-        module = importlib.import_module(module_path)
+-        dataset_class = getattr(module, class_name)
+-    except (ImportError, AttributeError, ValueError) as e:
+-        raise ValueError(f"Could not import dataset '{args.dataset_name}'. Please check the name.") from e
+-
+     tokenizer_cfg = fdl.Config(Tokenizer, model_max_length=args.context_length)
+     
+     if args.mode == "eval":
+diff --git a/src/data/codon_memmap_dataset.py b/src/data/codon_memmap_dataset.py
+index 2ccb95e87bbe24c9abde029c1541b06e4b15c5ba..f471c9e2c3b2f86de74f9dafcaf9bd032706664b 100644
+--- a/src/data/codon_memmap_dataset.py
++++ b/src/data/codon_memmap_dataset.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified for security review in the offline inspection fixture.
+ #
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -132,9 +133,9 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
+         
+         if cache_path.exists():
+             print("Loading cached global indices...")
+-            self.global_indices = np.load(cache_path, allow_pickle=True)
++            self.global_indices = np.load(cache_path, allow_pickle=False)
+             if key_cache_path.exists(): # - added for backward compatability
+-                self.global_keys = np.load(key_cache_path, allow_pickle=True)
++                self.global_keys = np.load(key_cache_path, allow_pickle=False)
+             else:
+                 self.global_keys = None
+         else:
+@@ -142,7 +143,7 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
+             global_indices_list = []
+             total_sequences = sum(len(idx_mmap) for idx_mmap in self.indices_mmaps)
+             if seq_cluster_path.exists():
+-                seq_clusters = np.load(seq_cluster_path, allow_pickle=True)
++                seq_clusters = np.load(seq_cluster_path, allow_pickle=False)
+                 assert seq_clusters.shape[0] == total_sequences, "Mismatch in sequence clusters and total sequences."
+             else:
+                 seq_clusters = np.arange(total_sequences, dtype=int) # NOTE: this is a placeholder for the case where the sequence clusters are not available
+@@ -177,8 +178,8 @@ class CodonMemmapDataset(torch.utils.data.Dataset):
+ 
+             self.global_indices = np.array(global_indices_list, dtype=int)
+             self.global_keys = np.array(global_keys, dtype=int)
+-            np.save(cache_path, self.global_indices)
+-            np.save(key_cache_path, self.global_keys)
++            np.save(cache_path, self.global_indices, allow_pickle=False)
++            np.save(key_cache_path, self.global_keys, allow_pickle=False)
+             print(f"Cached global indices saved at {cache_path}")
+         
+             
+diff --git a/src/data/preprocess/mutation_pred.py b/src/data/preprocess/mutation_pred.py
+index 7cefbb2906d1aa8bfa0c57ad2751181c166ac47f..d712e3dedf49af61ef940e1cf8cc7ad3dddeb567 100644
+--- a/src/data/preprocess/mutation_pred.py
++++ b/src/data/preprocess/mutation_pred.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified for security review in the offline inspection fixture.
+ #
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -50,16 +51,12 @@ def _construct_sentence(ref_seq, codon_position, ref_codon, alt_codon, context_l
+     return input_sequence_toks, ref_codon_toks, alt_codon_toks, attention_mask, mutation_token_idx
+ 
+ 
+-def mlm_process_item(ref_seq, codon_position, ref_codon, alt_codon, context_length, tokenizer, mask_mutation=True):    
+-    input_sequence_toks, ref_codon_toks, alt_codon_toks, attention_mask, mutation_token_idx = _construct_sentence(ref_seq, 
+-                                                                                                                  codon_position, 
+-                                                                                                                  ref_codon, 
+-                                                                                                                  alt_codon, 
+-                                                                                                                  context_length, 
+-                                                                                                                  tokenizer, 
+-                                                                                                                  mask_mutation=mask_mutation, 
+-                                                                                                                  use_alt=False)
+-    
++def mlm_process_item(ref_seq, codon_position, ref_codon, alt_codon, context_length, tokenizer, mask_mutation=True):
++    input_sequence_toks, ref_codon_toks, alt_codon_toks, attention_mask, mutation_token_idx = _construct_sentence(
++        ref_seq, codon_position, ref_codon, alt_codon, context_length,
++        tokenizer, mask_mutation=mask_mutation, use_alt=False,
++    )
++
+     return {
+         MetadataFields.INPUT_IDS: np.asarray(input_sequence_toks, dtype=np.int64),
+         MetadataFields.REF_CODON_TOKS: np.asarray(ref_codon_toks, dtype=np.int64),
+diff --git a/src/inference/encodon.py b/src/inference/encodon.py
+index 26c704e7aa5fd5a66f1ef5db1ce7c133732b627a..7f7c0dd7826176178ef4dacaf4a3a6adadbef0d3 100644
+--- a/src/inference/encodon.py
++++ b/src/inference/encodon.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified for security review in the offline inspection fixture.
+ #
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -82,14 +83,14 @@ class EncodonInference(BaseInference):
+             if dist.is_initialized():
+                 broadcasted_objects = [None, None]
+                 if dist.get_rank() == 0:
+-                    ckpt = torch.load(self.model_path, map_location="cpu")
++                    ckpt = torch.load(self.model_path, map_location="cpu", weights_only=True)
+                     hparams = ckpt.get("hyper_parameters")
+                     state_dict = ckpt.get("state_dict")
+                     broadcasted_objects = [state_dict, hparams]
+                 dist.broadcast_object_list(broadcasted_objects, src=0)
+                 state_dict, hparams = broadcasted_objects
+             else:
+-                ckpt = torch.load(self.model_path, map_location="cpu")
++                ckpt = torch.load(self.model_path, map_location="cpu", weights_only=True)
+                 hparams = ckpt.get("hyper_parameters")
+                 state_dict = ckpt.get("state_dict")
+         else:
+diff --git a/src/models/encodon_pl.py b/src/models/encodon_pl.py
+index 6953203a9d7796be5d5a5c13742d067aa7adff26..eba38bba09232edbc82604cb42567d51b3cc0588 100644
+--- a/src/models/encodon_pl.py
++++ b/src/models/encodon_pl.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified for security review in the offline inspection fixture.
+ #
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -240,10 +241,12 @@ class EncodonPL(LightningModule):
+                     
+             # Ensure cross-attention heads are trainable after applying LoRA if they exist and downstream head is enabled
+             if self.hparams.use_downstream_head:
+-                cross_attention_heads = ['cross_attention_input_proj', 'cross_attention_head']
+-                for head_name in cross_attention_heads:
+-                    if hasattr(self.model, head_name):
+-                        head = getattr(self.model, head_name)
++                cross_attention_heads = {
++                    "cross_attention_input_proj": getattr(self.model, "cross_attention_input_proj", None),
++                    "cross_attention_head": getattr(self.model, "cross_attention_head", None),
++                }
++                for head_name, head in cross_attention_heads.items():
++                    if head is not None:
+                         head_trainable = any(param.requires_grad for param in head.parameters())
+                         if not head_trainable:
+                             for param in head.parameters():
+@@ -264,11 +267,13 @@ class EncodonPL(LightningModule):
+         layers to ensure trainable heads after configuration or re-initialization.
+         """
+         if self.hparams.use_downstream_head:
+-            cross_attention_heads = ['cross_attention_input_proj', 'cross_attention_head']
+-            for head_name in cross_attention_heads:
+-                if hasattr(self.model, head_name):
++            cross_attention_heads = {
++                "cross_attention_input_proj": getattr(self.model, "cross_attention_input_proj", None),
++                "cross_attention_head": getattr(self.model, "cross_attention_head", None),
++            }
++            for head_name, head in cross_attention_heads.items():
++                if head is not None:
+                     logger.info(f"Randomly initializing {head_name} head.")
+-                    head = getattr(self.model, head_name)
+                     for module in head.modules():
+                         if isinstance(module, nn.Linear):
+                             gain = self.pretrained_config.initializer_range * math.sqrt(math.log(2 * self.pretrained_config.num_hidden_layers))
+diff --git a/src/models/utils.py b/src/models/utils.py
+index 783fa2328cfdcb83aaed79a6560011fd1958949d..722154b233dc9efac35b78071812b29342d70949 100644
+--- a/src/models/utils.py
++++ b/src/models/utils.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified for security review in the offline inspection fixture.
+ #
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -36,23 +37,12 @@ def construct_pretrained_config(config, pretrained_config_class=EnCodonConfig):
+     Returns:
+         A configuration object.
+     """
+-    # - convert config object to dictionary
+-    
+-    config_dict = {
+-        key: (getattr(config, key) if hasattr(config, key) else config[key])
+-        for key in (config.keys() if isinstance(config, dict) else dir(config))
+-        if not key.startswith('_') and not callable(getattr(config, key, None))
+-    }
+-
+-    default_config = pretrained_config_class()
+-
+-    encodon_config_dict = {}
+-    # - ensure all required attributes are present in the config_dict
+-    for key in default_config.to_dict().keys():
+-        if key not in config_dict:
+-            encodon_config_dict[key] = getattr(default_config, key)
+-        else:
+-            encodon_config_dict[key] = config_dict[key]
++    # Inspect data fields only. Do not resolve arbitrary descriptors.
++    fields = config if isinstance(config, dict) else vars(config)
++    encodon_config_dict = pretrained_config_class().to_dict()
++    for key in encodon_config_dict:
++        if key in fields and not key.startswith("_") and not callable(fields[key]):
++            encodon_config_dict[key] = fields[key]
+ 
+     # - construct config object
+     return pretrained_config_class(**encodon_config_dict)
+diff --git a/src/tasks.py b/src/tasks.py
+index 57c403fa07aecf5964e8bc1b9048375705032ef9..f4c6bd6b7bf938b787d265189c2c1c9dee854534 100644
+--- a/src/tasks.py
++++ b/src/tasks.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified for security review in the offline inspection fixture.
+ #
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -55,7 +56,7 @@ def train(config: Dict[str, Any],
+         logger.log_hyperparams(config_dict)
+         
+     if os.path.exists(ckpt_path):
+-        state_dict = torch.load(ckpt_path, map_location="cpu")
++        state_dict = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+         model.configure_model(state_dict=state_dict.get("state_dict"))
+     else:
+         model.configure_model()
+@@ -103,7 +104,7 @@ def finetune(config: Dict[str, Any],
+             model.configure_model(state_dict=state_dict)
+             trainer_ckpt_path = None
+         else:
+-            state_dict = torch.load(pretrained_ckpt_path, map_location="cpu")
++            state_dict = torch.load(pretrained_ckpt_path, map_location="cpu", weights_only=True)
+             model.configure_model(state_dict=state_dict.get("state_dict"))
+     else:
+         logging.info(f"No pretrained checkpoint found at {pretrained_ckpt_path}, starting from scratch")
+@@ -165,7 +166,7 @@ def evaluate(
+         and Path(model_ckpt_path).suffix.lower() == ".ckpt"
+     ):
+         logging.info(f"Loading dataset checkpoint from {model_ckpt_path}")
+-        checkpoint = torch.load(model_ckpt_path, map_location="cpu")
++        checkpoint = torch.load(model_ckpt_path, map_location="cpu", weights_only=True)
+         datamodule_state = checkpoint.get(data.__class__.__qualname__)
+         if datamodule_state is not None:
+             data.load_state_dict(datamodule_state)
+diff --git a/src/utils/nemorun_utils.py b/src/utils/nemorun_utils.py
+index 0d9a2242d58d168fb0a2bfccd9f4c082347f66be..09962adc74637a4766cbbe6759d309cd5de77d66 100644
+--- a/src/utils/nemorun_utils.py
++++ b/src/utils/nemorun_utils.py
+@@ -1,5 +1,6 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
++# Modified for security review in the offline inspection fixture.
+ #
+ # Licensed under the Apache License, Version 2.0 (the "License");
+ # you may not use this file except in compliance with the License.
+@@ -21,8 +22,6 @@ def config_to_dict(cfg: Any) -> Dict[str, Any]:
+     """Recursively converts a fdl.Config or a dict of fdl.Configs to a dictionary."""
+     if isinstance(cfg, dict):
+         return {k: config_to_dict(v) for k, v in cfg.items()}
+-    if isinstance(cfg, fdl.Config):
+-        return {k: config_to_dict(getattr(cfg, k)) for k in getattr(cfg, "__arguments__", {})}
+-    if isinstance(cfg, fdl.Partial):
+-        return {k: config_to_dict(getattr(cfg, k)) for k in getattr(cfg, "__arguments__", {})}
++    if isinstance(cfg, (fdl.Config, fdl.Partial)):
++        return {key: config_to_dict(value) for key, value in cfg.__arguments__.items()}
+     return cfg
+\ No newline at end of file
