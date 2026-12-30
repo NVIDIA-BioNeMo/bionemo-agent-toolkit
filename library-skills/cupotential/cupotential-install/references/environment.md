@@ -47,18 +47,33 @@ git clone --branch v0.3.5 https://github.com/NVIDIA/cuPotential.git
 cd cuPotential
 ```
 
-After reviewing the checkout and Docker configuration, start the approved session.
+For an approved compiler check, use a trusted local cuPotential development
+image. Verify the image source and SHA-256 digest independently and set
+`IMAGE_TAG` to that exact reference. Show the command and obtain approval
+before starting this disposable container. It runs only the version query.
 
 ```bash
-./run_docker bash
+if [[ ! ${IMAGE_TAG:-} =~ ^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$ ]]; then
+    echo "A verified image digest is required" >&2
+    exit 2
+fi
+docker run --rm --pull=never --network=none --read-only --cap-drop=ALL \
+    --security-opt=no-new-privileges --entrypoint nvcc "$IMAGE_TAG" --version
 ```
 
-If a matching checkout already exists, change to its root and run
-`./run_docker bash` there. The helper and Dockerfile belong to the upstream
-cuPotential checkout. Its Docker workflow provides the compiler and dependencies.
-Keep pip installation and verification in that same session: the helper creates
-disposable containers, so changes confined to a container's filesystem are
-discarded on exit.
+For a source build, reuse a verified checkout when available. Inspect its
+`run_docker` and Dockerfile before use. Some versions add `SYS_ADMIN`, share
+host IPC, copy host account information, mount writable source and cache
+directories or expose all GPUs. Review the exact image digest, command,
+capabilities, mounts and devices with the user. Stop if access exceeds the
+approved scope. Keep credentials outside mounted paths.
+
+Never invoke the wrapper without a command. It may default to an interactive
+shell. Only if the user explicitly requests and approves interactive access
+after this review may they start a shell with `./run_docker bash` in that
+checkout. Keep the approved build, installation and verification in one
+session because container-local changes are discarded on exit.
+
 Resolve release filenames from the actual release; source docs containing
 `@RELEASE_VERSION@` are templates. Follow the matching release's build workflow
 instead of patching a build helper from an older blog snippet.

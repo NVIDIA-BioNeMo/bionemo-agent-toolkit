@@ -1,12 +1,14 @@
 ---
 name: cupotential-install
-description: Use for cuPotential OpenMM plugin diagnostics, optional NVIDIA tool probes, pip installation, Git/Docker setup or CUDA energy and force tests.
+description: Use for individual steps in setting up the cuPotential OpenMM plugin. Local probes, installation and Docker require approval.
 license: Apache-2.0
 permissions:
+  - file_write
+  - network
   - shell
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
-  tags: "cupotential, openmm, cuda, installation"
+  tags: "cupotential, openmm, cuda, installation, nv_openmm_plugin, diagnostics"
   status: alpha
   version: "0.1.0"
 ---
@@ -18,6 +20,8 @@ metadata:
 
 ## Purpose
 
+Invoke `$cupotential-install` for a cuPotential plugin setup request or a
+specific loader failure. A CUDA mention alone does not call for setup.
 Diagnose `nv_openmm_plugin` loading or install the `nv-openmm-plugin`
 distribution in the selected environment. General CUDA driver installation
 is outside this guide.
@@ -40,6 +44,11 @@ any installation or CUDA work.
 
 ## Instructions
 
+**Before local work**, warn the user that probes execute commands on this
+machine and may reveal host details. Setup can download code, write files
+and change the Python environment. Verification can occupy a GPU. Show the
+exact actions and obtain explicit approval for each before proceeding.
+
 1. For a supplied report, skip all local probes and installs. Separate observed
    failures from proposed next checks for the application owner.
 2. For a requested local inventory, resolve the bundled helper from the installed
@@ -50,9 +59,7 @@ any installation or CUDA work.
    `--probe-tools` flag launches `nvidia-smi` and `nvcc` when found. Verify their
    absolute paths in the inventory first. They can expose device and driver
    details. Neither tool runs the CUDA energy test.
-4. Before active setup or verification, explain the selected commands, downloads,
-   environment changes and GPU use. Obtain approval for each requested action.
-   Prefer a fresh isolated environment so rollback leaves base packages intact.
+4. Prefer a fresh isolated environment so rollback leaves base packages intact.
    Limit shell use to the approved diagnostics, setup and tests below.
 
 ### Choose an installation route

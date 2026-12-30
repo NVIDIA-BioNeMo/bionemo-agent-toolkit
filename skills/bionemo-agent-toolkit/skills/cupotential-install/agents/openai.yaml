@@ -4,4 +4,4 @@
 interface:
   display_name: "cuPotential installation"
   short_description: "Diagnose cuPotential installation and plugin loading"
-  default_prompt: "Use $cupotential-install to analyze this nv_openmm_plugin loader report. Explain side effects and get approval before installs or probes."
+  default_prompt: "Use $cupotential-install only to diagnose this nv_openmm_plugin loader report. Ask before any local commands, downloads or changes."
