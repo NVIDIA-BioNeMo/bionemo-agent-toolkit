@@ -1,10 +1,10 @@
 ---
 name: cupotential-custom-potentials
-description: Use cuPotential/OpenMM custom pair force examples to construct WCA or LJ-plus-Gaussian interactions and check forces against a reference.
+description: Use for focused Python examples of custom pair potentials in cuPotential and OpenMM projects.
 license: Apache-2.0
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
-  tags: "cupotential, openmm, pair-potentials, alchemy"
+  tags: "cupotential, openmm, pair-potentials, alchemy, wca, lj-plus-gaussian"
   status: alpha
   version: "0.1.0"
 ---
@@ -15,6 +15,10 @@ metadata:
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
 ## Purpose
+
+Use `$cupotential-custom-potentials` in a request to review or build a specific
+cuPotential pair force, such as WCA or Lennard-Jones plus Gaussian. General
+OpenMM questions and mentions of a potential in a log are outside this scope.
 
 Deliver a supported expression, its physical conventions, and checks of its
 energy, forces and requested parameter changes. This workflow uses
