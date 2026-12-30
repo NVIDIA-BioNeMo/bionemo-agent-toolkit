@@ -1,10 +1,10 @@
 ---
 name: cupotential-validate
-description: Investigate cuPotential energy or force differences, validate a converted simulation, and assess numerical or physical simulation failures. Use for comparison with OpenMM, custom-force finite differences, cutoff artifacts, energy drift, or questionable simulation results.
+description: Use whenever cuPotential/OpenMM energy or force results need checking, including read-only saved-array audits, model mismatches, finite differences and energy drift. Route simulation force-conversion plans to cupotential-openmm.
 license: Apache-2.0
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
-  tags: [cupotential, openmm, numerical-validation, forces]
+  tags: "cupotential, openmm, numerical-validation, forces"
   status: alpha
   version: "0.1.0"
 ---
@@ -55,6 +55,9 @@ appropriate. Avoid relative normalization by zero or a nearly cancelling energy
 without an absolute budget. The bundled `scripts/compare_snapshots.py` checks
 canonical JSON snapshots without importing OpenMM. With no thresholds it produces
 diagnostics; with thresholds it judges only those declared checks.
+Compute each budget-exceedance ratio from that metric and its own tolerance;
+an energy ratio cannot stand in for a force ratio. Include units and distinguish
+a model/parameter mismatch from a numerical evaluator error.
 
 For custom interactions, compare finite differences across step sizes away from
 nonsmooth boundaries, then inspect cutoff behavior separately. For unstable
@@ -94,3 +97,7 @@ protocol, supply its preselected budget flags; use `--help` and the
 [metric definitions](references/protocols.md) to match their units. Keep reference
 convergence, model equivalence and GPU execution evidence separate from this
 array comparison.
+
+When supplied arrays are synthetic isolated-contribution inputs, label them
+as such in both the saved diagnosis and final answer. Their CPU comparison
+does not validate GPU execution, a complete System or a trajectory.
