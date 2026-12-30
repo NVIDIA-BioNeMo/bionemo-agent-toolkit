@@ -1,6 +1,6 @@
 ---
 name: cuequivariance-jax
-description: Use for individual cuEquivariance JAX examples. Run local checks on request. Installing packages requires separate approval.
+description: Use for cuEquivariance JAX tasks including local checks, numerical examples and optional package installation in a temporary environment.
 license: Apache-2.0
 permissions:
   - file_write
@@ -54,18 +54,23 @@ if "jax" in available:
 
 Prefer the project lockfile or [CPU requirements](scripts/requirements.txt). These CPU pins support Python 3.11. JAX 0.11.1 and Flax 0.12.10 require Python 3.12 or newer. Check execution as well as imports. With cuEquivariance 0.13.0, JAX 0.12.0 can fail during polynomial execution with a `segmented_polynomial_dce` argument-count error.
 
-**Optional installation warning.** Only use this block when setup is explicitly authorized. It creates a temporary environment, downloads packages with pip, executes third-party code and writes to the pip cache. Use an unprivileged account and approved package sources. Reuse this environment for reruns. This Linux example assumes pip 22.3+ and sets the backend for the child process only.
+**Optional installation warning.** Leave the block disabled unless the user explicitly approves the package list, source and temporary installation. Only then change the local `cueq_setup_approved` value to `yes` for this run. It creates a temporary environment, downloads packages with pip, executes third-party code and writes to the pip cache. Use an unprivileged account and approved package sources. Reuse this environment for reruns. This Linux example assumes pip 22.3+ and sets the backend for the child process only.
 
 ```bash
-set -eu
-# Approved setup only. This creates a venv and installs packages from the approved index.
-cueq_python=$(python3 -c 'import sys; print(sys.executable)')  # Use the selected Python here.
-cueq_jax_env=$(mktemp -d "${TMPDIR:-/tmp}/cueq-jax.XXXXXX")
-"$cueq_python" -m venv --without-pip "$cueq_jax_env"
-"$cueq_python" -m pip --python "$cueq_jax_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q \
-    "jax==0.10.2" "cuequivariance==0.13.0" "cuequivariance-jax==0.13.0"
-cueq_python="$cueq_jax_env/bin/python"
-JAX_PLATFORMS=cpu "$cueq_python" -c 'import jax, cuequivariance_jax; print("setup complete:", jax.__version__, cuequivariance_jax.__version__, jax.devices())'
+cueq_setup_approved=no
+if [[ "$cueq_setup_approved" == yes ]]; then
+    set -eu
+    cueq_python=$(python3 -c 'import sys; print(sys.executable)')  # Use the selected Python here.
+    cueq_jax_env=$(mktemp -d "${TMPDIR:-/tmp}/cueq-jax.XXXXXX")
+    "$cueq_python" -m venv --without-pip "$cueq_jax_env"
+    "$cueq_python" -m pip --python "$cueq_jax_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q \
+        "jax==0.10.2" "cuequivariance==0.13.0" "cuequivariance-jax==0.13.0"
+    cueq_python="$cueq_jax_env/bin/python"
+    JAX_PLATFORMS=cpu "$cueq_python" -c 'import jax, cuequivariance_jax; print("setup complete:", jax.__version__, cuequivariance_jax.__version__, jax.devices())'
+else
+    printf '%s\n' 'Setup skipped. Package installation requires approval.' >&2
+fi
+unset cueq_setup_approved
 ```
 
 Use `-r` with prescribed requirements or add `flax==0.12.7` for NNX. Without pip, use installed `uv`. Keep TLS verification and the system or approved [PIP_CERT](https://pip.pypa.io/en/stable/topics/https-certificates/) bundle. Diagnose failures before retrying. Report blocked checks if a compatible interpreter or trusted source is unavailable.
