@@ -1,7 +1,12 @@
 ---
 name: kermt-finetune
-description: Run one KERMT finetune step. Check the system, download a model with consent, validate a checkpoint or CSV, prepare data or launch Docker training.
+description: Guide to Docker commands for finetuning a KERMT checkpoint. Each example covers one helper operation.
 license: Apache-2.0
+permissions:
+  - shell
+  - file_read
+  - file_write
+  - network  # optional, separately authorized model retrieval
 compatibility: Requires docker, nvidia-container-toolkit, and a CUDA-capable NVIDIA GPU. Designed for Claude Code, Codex, and Nemotron.
 metadata:
   owner: evax@nvidia.com
@@ -14,6 +19,13 @@ metadata:
 # kermt-finetune
 
 ## Purpose
+
+This guide uses the external KERMT checkout. Each example invokes one
+operation of the Docker helper. Apply only the permissions needed for
+that operation. A successful probe or file check establishes only its
+reported result. It never establishes that a workload started. A download
+writes the model cache and contacts the model registry. Confirm both
+actions separately from any permission to train.
 
 Use the Docker helper for the requested stage of KERMT finetuning.
 A system probe, model download or checkpoint check can be requested alone.
