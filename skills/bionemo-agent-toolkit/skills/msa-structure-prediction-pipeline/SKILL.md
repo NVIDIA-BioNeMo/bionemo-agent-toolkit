@@ -1,20 +1,12 @@
 ---
 name: msa-structure-prediction-pipeline
 description: >
-  NOTE: your protein sequence and the retrieved MSA alignment are transmitted to
-  external NVIDIA-hosted APIs (health.api.nvidia.com) on every call. Use local
-  NIM containers for confidential or proprietary sequences.
-  Run a complete protein structure prediction pipeline using NVIDIA BioNeMo NIMs:
-  search for MSA alignments with MSA-Search (ColabFold), then predict the structure
-  with OpenFold3 using the retrieved alignments. Use this skill whenever the user wants
-  to predict a protein structure with maximum accuracy using MSA context, run the
-  full AlphaFold3-style pipeline, generate MSA-informed structure predictions, or
-  improve structure prediction accuracy by providing evolutionary information.
-  Triggers on: MSA structure prediction pipeline, structure prediction pipeline, MSA-informed prediction, OpenFold3,
-  ColabFold MSA, AlphaFold3 pipeline, protein structure, homology search, a3m alignment,
-  UniRef30, NIM microservice. This pipeline chains MSA-Search and OpenFold3.
+  Plan or run MSA-Search → OpenFold3 structure prediction, including sequence
+  validation and A3M-to-folding handoff checks without service execution.
+  Use for the combined homology-search and folding workflow; use an individual
+  NIM skill for a request involving only that service.
 license: Apache-2.0 AND CC-BY-4.0
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 ---
 
 # MSA Structure Prediction Pipeline
@@ -39,6 +31,14 @@ Why chain these NIMs?
 
 ## Before you start
 
+Hosted calls send protein sequences, retrieved alignments and the bearer
+credential to NVIDIA endpoints. Use local NIM containers for confidential data.
+For offline validation or a handoff plan, inspect only the supplied inputs,
+prepare requests and report blockers without reading keys or making calls.
+Validate the sequence before either stage and preserve its chain identity in
+the A3M and folding payload. Delegate service-specific schemas to the companion
+skills while keeping the complete handoff in this workflow.
+
 Confirm with the user:
 1. **Query sequence**: amino acid sequence to predict
 2. **MSA depth**: how many sequences to retrieve (default 500; more = slower but more context)
@@ -58,15 +58,17 @@ file, or start each NIM on a distinct host port and set the URLs explicitly.
 import requests, json, os
 from pathlib import Path
 
-NGC_API_KEY = os.getenv("NGC_API_KEY")
 HOSTED = True
 
 query_sequence = "<YOUR_PROTEIN_SEQUENCE>"
 
 if HOSTED:
     msa_url = "https://health.api.nvidia.com/v1/biology/colabfold/msa-search/predict"
-    headers = {"Content-Type": "application/json",
-               "Authorization": f"Bearer {NGC_API_KEY}"}
+    token = os.environ.get("NGC_API_KEY")
+    if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+        raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
+    headers = {"Content-Type": "application/json"}
+    headers["Authorization"] = f"Bearer {token}"
 else:
     msa_url = "http://localhost:8000/biology/colabfold/msa-search/predict"
     headers = {"Content-Type": "application/json"}
@@ -78,7 +80,7 @@ payload = {
     "output_alignment_formats": ["a3m"],
 }
 
-r = requests.post(msa_url, headers=headers, json=payload)
+r = requests.post(msa_url, headers=headers, allow_redirects=False, json=payload)
 r.raise_for_status()
 msa_result = r.json()
 
@@ -136,7 +138,7 @@ payload = {
     }]
 }
 
-r = requests.post(of3_url, headers=headers, json=payload, timeout=300)
+r = requests.post(of3_url, headers=headers, allow_redirects=False, json=payload, timeout=300)
 r.raise_for_status()
 result = r.json()
 
