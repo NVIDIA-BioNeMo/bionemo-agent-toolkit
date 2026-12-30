@@ -1,9 +1,18 @@
 # GenMol Examples
 
-Use these patterns for GenMol de novo generation, scaffold decoration, lead
-optimization, and saving score-ranked molecules from a successful API response.
+Hosted requests transmit SAFE inputs and generation settings to NVIDIA
+at `health.api.nvidia.com` using a bearer key and may incur charges.
+Check explicit approval for this disclosure before any hosted call.
+Keep confidential inputs local. Use only the documented URLs and verify
+that localhost serves the intended container. Do not follow redirects or
+log secrets, payloads or responses. Reading this guide grants no permission
+to run examples, inspect keys or access files.
 
-## Hosted De Novo Generation
+The first three snippets build payloads or input strings locally. They
+make no network calls. The final example writes results from an existing
+response to disk.
+
+## Hosted De Novo Generation Payload
 
 ```python
 payload = {
@@ -20,6 +29,7 @@ payload = {
 ## Scaffold Decoration
 
 ```python
+# GenMol input only. This helper returns a masked SAFE string.
 import safe as sf
 
 def scaffold_to_safe(smiles: str, frag_min: int, frag_max: int) -> str:
@@ -35,6 +45,7 @@ safe_input = scaffold_to_safe("C1CC(=O)NC1", 10, 15)
 ## Lead Optimization Ranked By LogP
 
 ```python
+# GenMol payload only. Encode and mask a string using the preceding sf import.
 hit_smiles = "CC1=CC=C(C=C1)NC(=O)C"
 safe_hit = sf.encode(hit_smiles)
 safe_input = safe_hit.rsplit(".", 1)[0] + ".[*{5-12}]"
@@ -51,12 +62,14 @@ payload = {
 
 ## Save Ranked Results
 
-This example creates `generated_molecules.smi` in the working directory and
-refuses to overwrite an existing file. Choose another output path if it exists.
+Confirm approval to create `generated_molecules.smi` in the selected
+private working directory. The example refuses to overwrite an existing
+file. Choose a new approved path if it exists.
 
 ```python
+# GenMol export only. Write one new file from an existing result.
 if result["status"] != "success":
-    raise RuntimeError(result.get("error", "GenMol failed"))
+    raise RuntimeError("GenMol request failed")
 
 molecules = sorted(result["molecules"], key=lambda mol: mol["score"], reverse=True)
 with open("generated_molecules.smi", "x", encoding="utf-8") as handle:

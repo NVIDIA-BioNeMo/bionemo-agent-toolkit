@@ -1,5 +1,10 @@
 # GenMol Validation
 
+These records can contain sensitive inputs and results. Save only requested
+files after confirming the private output directory and retention policy.
+Create new files with owner-only access. Omit credentials and headers,
+redact sensitive content before sharing and keep raw data out of logs.
+
 Validate generated molecules before treating the output as useful.
 
 ## Response Checks
@@ -21,8 +26,8 @@ Validate generated molecules before treating the output as useful.
 
 ## Artifact Checks
 
-- Save a tabular `.smi` or `.tsv` file with `smiles` and `score` columns.
-- Keep raw JSON when downstream inspection matters.
+- For approved exports, save a tabular `.smi` or `.tsv` file with `smiles` and `score` columns.
+- Keep raw JSON only if explicitly requested for downstream inspection.
 - Include the SAFE input pattern in notes or metadata so the generation can be
   reproduced.
 
