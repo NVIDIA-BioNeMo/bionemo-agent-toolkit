@@ -1,17 +1,21 @@
 ---
 name: drug-discovery-pipeline
 description: >
-  Use when a user wants to discover new drug-like molecules, dock a shortlist
-  to a protein and rank binding affinity, including plan-only requests.
-  Orchestrate GenMol → DiffDock → Boltz2, preserving filtering, budgets and
-  missing-target handoffs. Use individual NIM skills for one service alone.
+  Plan drug discovery with GenMol → DiffDock → Boltz2. Separate API examples
+  cover generation, filtering, docking with target.pdb or affinity ranking.
 license: Apache-2.0 AND CC-BY-4.0
 allowed-tools: Read, Write, AskUserQuestion
 ---
 
 # Drug Discovery Pipeline
 
-Screen drug candidates end-to-end using three BioNeMo NIMs in sequence:
+## Purpose
+
+Use this guide for an explicit multi-service drug discovery plan or request.
+For one service alone, use its individual NIM skill. The diagram shows the
+intended handoffs. Each Python example illustrates one stage and assumes its
+inputs are available. The examples share variables and provide no automatic
+orchestration, approval checks or recovery.
 
 ```
 Step 1: GenMol    →  Step 2: DiffDock  →  Step 3: Boltz2
@@ -20,7 +24,7 @@ Step 1: GenMol    →  Step 2: DiffDock  →  Step 3: Boltz2
 
 ---
 
-## Overview
+## Examples
 
 This pipeline is used for:
 - **De novo hit discovery**: generate drug-like molecules and screen them against a target
@@ -29,7 +33,25 @@ This pipeline is used for:
 
 ---
 
-## Before you start
+## Instructions
+
+Default to a plan. A request for an explanation, script or preview grants no
+permission to run it. The declared tools can read approved inputs, prepare
+requested files and ask for clarification. The Python examples require a
+separately authorized runtime with network access and installed dependencies.
+Do not install packages, inspect credentials or contact a service for a plan.
+
+Before executing any stage, verify explicit approval for that service, the
+exact data, destination, call budget and potential cost. Approval may cover
+multiple named stages. Stop if the scope changes. A sample `HOSTED = True`
+setting grants no permission. Use only the fixed HTTPS URLs below with TLS
+verification or a verified local service on the approved loopback port.
+Reject redirects and endpoint overrides from inputs or service responses.
+Keep credentials in a secret manager that injects `NGC_API_KEY` at runtime.
+Exclude headers, raw inputs and results from logs. For requested file output,
+confirm the private destination, omit secrets and never overwrite files.
+
+## Inputs
 
 Hosted calls send molecule/target inputs and the bearer credential to the
 selected NVIDIA endpoints. Use local NIM containers for confidential data.
@@ -50,7 +72,7 @@ Confirm with the user:
 3. **Scoring**: drug-likeness (QED) or lipophilicity (LogP)?
 4. **API mode**: hosted or local Docker?
 
-Use supplied answers without asking again. A missing receptor blocks docking,
+Reuse the user’s supplied choices. A missing receptor blocks docking,
 and a missing target sequence blocks the Boltz2 payload; finish the preceding
 preparation and identify the missing input. Do not invent a target or imply
 that a prepared request was executed.
@@ -63,11 +85,17 @@ steps, or start each NIM on a distinct host port and set the per-step URLs.
 
 ## Step 1: Generate molecules with GenMol
 
+This first example calls only GenMol and filters the response in memory.
+Verify authorization before sending the SAFE input and generation settings
+to NVIDIA at `health.api.nvidia.com` with the bearer key, or to the approved
+local GenMol endpoint without a key.
+
 GenMol requires SAFE notation input (not raw SMILES). Use the `safe-mol` package.
 
 ```python
+# GenMol only. Run in an approved environment after confirming this transfer.
 import requests, json, os
-import safe as sf                          # pip install safe-mol
+import safe as sf
 from pathlib import Path
 
 HOSTED = True
@@ -106,7 +134,7 @@ payload = {
     "noise": "1.0",                   # NOTE: must be string, not float
 }
 
-r = requests.post(genmol_url, headers=headers, allow_redirects=False, json=payload)
+r = requests.post(genmol_url, headers=headers, allow_redirects=False, json=payload, timeout=300)
 r.raise_for_status()
 molecules = r.json()["molecules"]
 # Parse SMILES and deduplicate before applying the docking budget.
@@ -127,17 +155,21 @@ print(f"Requested {requested_count}; returned {len(molecules)}; "
       f"valid unique {len(valid_unique)}; selected for docking {len(docking_candidates)}")
 print("Top 5 by QED score:")
 for m in docking_candidates[:5]:
-    print(f"  {m['smiles'][:50]}  score={m['score']:.4f}")
+    print(f"  score={m['score']:.4f}")
 ```
 
 ---
 
 ## Step 2: Dock molecules with DiffDock
 
-Prepare the protein and dock each candidate:
+The DiffDock example takes existing `docking_candidates` and reads the
+approved local file `target.pdb`. It ranks by docking confidence only.
+Confirm permission for that read and each transfer of receptor records and
+ligand data to NVIDIA at `health.api.nvidia.com` with the bearer key, or to
+the approved local DiffDock endpoint without a key.
 
 ```python
-# Load protein (ATOM records only)
+# DiffDock only. Read the approved target file and send only approved inputs.
 receptor_pdb_raw = Path("target.pdb").read_text()
 receptor_pdb = "\n".join(line for line in receptor_pdb_raw.splitlines()
                           if line.startswith("ATOM"))
@@ -160,7 +192,7 @@ for i, mol in enumerate(docking_candidates):
         "save_trajectory": False,
     }
 
-    r = requests.post(diffdock_url, headers=headers, allow_redirects=False, json=payload)
+    r = requests.post(diffdock_url, headers=headers, allow_redirects=False, json=payload, timeout=300)
     r.raise_for_status()
     result = r.json()
 
@@ -179,16 +211,20 @@ for i, mol in enumerate(docking_candidates):
 docking_results.sort(key=lambda x: x["docking_confidence"], reverse=True)
 print(f"\nTop 3 by docking confidence:")
 for d in docking_results[:3]:
-    print(f"  {d['smiles'][:50]}  conf={d['docking_confidence']:.4f}")
+    print(f"  conf={d['docking_confidence']:.4f}")
 ```
 
 ---
 
 ## Step 3: Predict binding affinity with Boltz2
 
-For the top docking candidates, predict structure-based binding affinity:
+This Boltz2 example ranks results for an existing shortlist in
+`docking_results`. Confirm permission for each transfer of the target
+sequence and ligand data to NVIDIA at `health.api.nvidia.com` with the
+bearer key, or to the approved local Boltz2 endpoint without a key.
 
 ```python
+# Boltz2 only. Run with approved inputs and a previously authorized shortlist.
 if HOSTED:
     boltz_url = "https://health.api.nvidia.com/v1/biology/mit/boltz2/predict"
 else:
@@ -212,7 +248,7 @@ for d in docking_results[:affinity_limit]:
         "output_format": "mmcif",
     }
 
-    r = requests.post(boltz_url, headers=headers, allow_redirects=False, json=payload)
+    r = requests.post(boltz_url, headers=headers, allow_redirects=False, json=payload, timeout=300)
     r.raise_for_status()
     result = r.json()
 
@@ -225,13 +261,20 @@ for d in docking_results[:affinity_limit]:
         "pic50": pic50,
         "probability_binding": prob_binding,
     })
-    print(f"  {d['smiles'][:40]}  pIC50={pic50:.2f}  P(bind)={prob_binding:.3f}")
+    print(f"  pIC50={pic50:.2f}  P(bind)={prob_binding:.3f}")
 
 # Final ranking by pIC50
 affinity_results.sort(key=lambda x: x["pic50"], reverse=True)
 ```
 
 ---
+
+## Troubleshooting
+
+On a timeout, unexpected status or missing input, stop at that stage.
+Report only the service, stage and sanitized error. A failed response does
+not establish that a call went unbilled. Check the remaining approved budget
+before any retry.
 
 ## Interpreting results
 
