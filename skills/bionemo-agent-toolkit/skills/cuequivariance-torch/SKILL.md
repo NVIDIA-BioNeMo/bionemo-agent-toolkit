@@ -1,10 +1,14 @@
 ---
 name: cuequivariance-torch
-description: Use when building or debugging cuEquivariance PyTorch tensor products or equivariant GNNs, especially CPU references, layouts, indexing, and gradients.
+description: Use for individual examples of working with cuEquivariance in PyTorch. Local runs and package installation require approval.
 license: Apache-2.0
+permissions:
+  - file_write
+  - network
+  - shell
 metadata:
   author: Mario Geiger <mgeiger@nvidia.com>
-  tags: [pytorch, equivariance, tensor-products]
+  tags: "pytorch, equivariance, tensor-products, autograd, gnn"
 ---
 
 # cuEquivariance in PyTorch
@@ -15,85 +19,43 @@ Execute `cuequivariance` (`cue`) descriptors with `cuequivariance_torch` (`cuet`
 
 ## Inputs
 
-Required inputs: operation, SO3/O3 irreps, layout, device, dtype, and weight ownership; infer from the request or code. Graphs also need source/destination counts and indices. Optional inputs: backend, performance, export targets.
+Use only for a cuEquivariance PyTorch task such as testing a `cuet.Linear` layer. Exclude generic PyTorch questions. Confirm operation, SO3/O3 irreps, layout, device, dtype and weight ownership. Graphs need source and destination counts and indices. Optional targets include backend, performance and export.
 
 ## Instructions
 
-1. Probe once and reuse working PyTorch. **Never recursively delete directories during setup or recovery**, including partial temporary environments; use a fresh unique path when isolation is needed.
-2. Set `method="naive"` at construction for CPU. Match parameters, features, weights, and references in device and dtype. Use float64 for small numerical and gradient checks.
-3. Specify layout and weight ownership explicitly. Derive sizes and output order from the module/descriptor; do not guess multiplicities from a filter.
-4. Finish installation before running the saved script with the completion recipe below. A session/task ID, empty output, or a file write is not completion. Poll that session until it exits and inspect its results.
-5. For an API mismatch, inspect the installed signature/source once. Adapt or explain the requirement; preserve the requested library.
+1. For advice alone, skip execution. An explicit request to **write and run** a local example authorizes that script and its checks in the selected environment. Explain what will run and where temporary files go, then carry out the requested checks. Get separate approval for installations, downloads, overwrites or other changes outside that scope.
+2. Use the project's trusted interpreter, including its virtual environment when available. Check imports once in that interpreter. Preserve a working CPU PyTorch installation. Avoid GPU probes for CPU tasks.
+3. Combine the preamble with the matching recipe. Substitute the requested irreps, batch sizes, indices, dtype and layout **before** running. Derive operand widths and output order from the module. Keep nonconstant inputs deterministic.
+4. On CPU set `method="naive"` at construction. Use float64 for numerical checks unless specified otherwise. Run the complete script. On failure inspect the installed signature or traceback, correct the affected code and rerun.
+5. Check completion below before returning. Keep requested artifacts. Never recursively delete directories.
+
+### Completion for execution requests
+
+- Supply the runnable script or its saved path, command, interpreter, versions, device, dtype, backend and final exit status.
+- Report observed shapes and maximum absolute errors against the requested references, including layout or rotation checks. State tolerances.
+- Name every requested gradient, check finiteness and report norms or comparison errors. Run `gradcheck` when requested. A backward pass alone cannot establish finite-difference agreement.
+- Distinguish passed, failed and unrun checks. If blocked, report the exact obstacle and preserve the script. An import probe or smaller smoke test cannot establish the requested result.
 
 ## Prerequisites and environment reuse
 
-Probe imports independently with the project's Python; a missing frontend must not hide working PyTorch:
+Use existing `torch`, `numpy`, `cuequivariance` and `cuequivariance_torch`. For missing packages, follow the [CPU environment guide](references/cpu-environment.md). Review the [hashed CPU wheels](scripts/torch-cpu-wheels.txt) and [requirements](scripts/requirements.txt) before proposing setup. Creating a venv writes files. Pip may download and execute third-party code.
 
-```python
-import importlib
-import sys
+### Run and inspect the selected script
 
-print("python:", sys.executable, sys.version.split()[0])
-available, import_errors = {}, {}
-for name in ("torch", "cuequivariance", "cuequivariance_torch"):
-    try:
-        module = importlib.import_module(name)
-        available[name] = module
-        print(name, getattr(module, "__version__", "unknown"), module.__file__)
-    except (ImportError, OSError) as error:
-        import_errors[name] = f"{type(error).__name__}: {error}"
-        print(name, import_errors[name])
-if "torch" in available:
-    torch = available["torch"]
-    print("CUDA build:", torch.version.cuda, "available:", torch.cuda.is_available())
-```
-
-Choose the next step from the probe:
-
-- Imports work: retain the interpreter; install nothing.
-- Only cuEquivariance is missing: install `cuequivariance-torch` in that interpreter; it does not require replacing PyTorch.
-- PyTorch is missing: check the project interpreter (e.g. `.venv/bin/python`). If the requested installation is inaccessible, say so; a new environment cannot verify it.
-- Binary/shared-library mismatch: diagnose the reported package/path and compatibility.
-
-Use one interpreter for pip and execution. Honor project requirements and compatible core/frontend revisions. Retaining installed PyTorch takes priority over setup examples. Optional CUDA/optimization warnings are not failures.
-
-For isolation, create a **new unique** environment. From this skill's directory, use host pip 22.3+ and the bundled [hashed CPU wheels](scripts/torch-cpu-wheels.txt), then [requirements](scripts/requirements.txt):
+Set `cueq_python` to the trusted absolute interpreter path and `cueq_script` to the reviewed script you wrote. This command captures a private log and exit status in a fresh directory. Wait for completion if the tool yields.
 
 ```bash
-set -e
-cueq_python=python3  # Set to the selected project interpreter's path.
-cueq_env=$(mktemp -d "${TMPDIR:-/tmp}/cueq-cpu.XXXXXX")
-"$cueq_python" -m venv --without-pip "$cueq_env"
-python3 -m pip --python "$cueq_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q --no-deps -r scripts/torch-cpu-wheels.txt
-python3 -m pip --python "$cueq_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q -r scripts/requirements.txt
-cueq_python="$cueq_env/bin/python"
-"$cueq_python" -c 'import sys, torch, cuequivariance_torch; assert torch.version.cuda is None; print("CPU setup complete:", sys.executable, torch.__version__, cuequivariance_torch.__version__)'
-```
-
-Retain `cueq_python` for execution. For other platforms, use project setup. Without host pip, use installed `uv` with these requirements.
-
-Use approved `PIP_CERT` for a private CA; retain TLS verification. If downloading fails, try a configured CPU mirror/cache or report the blocker. Do not replace CPU wheels with CUDA builds. Finish installs before retrying. See [pip's certificates](https://pip.pypa.io/en/stable/topics/https-certificates/).
-
-### Complete and inspect a run
-
-Save the preamble and checks in `check.py`. Set `cueq_python` to the probe's `sys.executable`, or retain it from setup. Run **after setup exits successfully**:
-
-```bash
-set -e
+set -eu
+case "${cueq_python:-}" in /*) test -x "$cueq_python" ;; *) exit 2 ;; esac
+case "${cueq_script:-}" in /*) test -f "$cueq_script" ;; *) exit 2 ;; esac
 cueq_run=$(mktemp -d "${TMPDIR:-/tmp}/cueq-check.XXXXXX")
 printf 'run directory: %s\n' "$cueq_run"
-if "$cueq_python" -u check.py >"$cueq_run/output.txt" 2>&1; then
-    cueq_status=0
-else
-    cueq_status=$?
-fi
+cueq_status=0
+"$cueq_python" -Bu "$cueq_script" >"$cueq_run/output.txt" 2>&1 || cueq_status=$?
 printf '%s\n' "$cueq_status" >"$cueq_run/exit-code.txt"
 tail -n 30 "$cueq_run/output.txt"
-printf 'exit code: %s\n' "$cueq_status"
 test "$cueq_status" -eq 0
 ```
-
-The exit-code file appears only when Python finishes. If the tool yields, poll its session, then inspect the file and numerical output. Deliver the script, command, observed results, and backend explanation; label unrun checks. Keep install output separate.
 
 ## Limitations and backends
 
@@ -126,9 +88,9 @@ import cuequivariance_torch as cuet
 
 torch.manual_seed(0)
 dtype = torch.float64
-print("torch:", torch.__version__, "CUDA build:", torch.version.cuda,
-      "CUDA available:", torch.cuda.is_available(), "device: cpu", "dtype:", dtype,
-      "method: naive")
+atol, rtol = 1e-12, 1e-10
+print("torch:", torch.__version__, "core:", cue.__version__, "frontend:", cuet.__version__,
+      "CPU naive", dtype, "atol:", atol, "rtol:", rtol)
 ```
 
 ### CPU tensor product and backward
@@ -167,9 +129,10 @@ vectors = torch.tensor([[0.3, -0.7, 1.1], [1.2, 0.4, -0.2]],
 values = sh(vectors)
 descriptor = cue.descriptors.spherical_harmonics(cue.SO3(1), ls)
 reference = descriptor(vectors.detach().numpy())[0]
-np.testing.assert_allclose(values.detach().numpy(), reference, atol=1e-12)
-assert values.shape == (2, sum(2 * l + 1 for l in ls))
-gradcheck_ok = torch.autograd.gradcheck(sh, (vectors,))
+assert values.device.type == "cpu" and values.dtype == dtype
+assert values.shape == (len(vectors), sum(2 * l + 1 for l in ls))
+np.testing.assert_allclose(values.detach().numpy(), reference, atol=atol, rtol=rtol)
+gradcheck_ok = torch.autograd.gradcheck(sh, (vectors,), eps=1e-6, atol=1e-5, rtol=1e-3)
 assert gradcheck_ok
 print("Spherical harmonics:", tuple(values.shape), "normalize: False",
       "max error:", np.max(np.abs(values.detach().numpy() - reference)),
@@ -186,29 +149,36 @@ irreps_out = cue.Irreps("SO3", "2x0 + 4x1")
 options = dict(internal_weights=False, shared_weights=True, method="naive", dtype=dtype)
 linear = cuet.Linear(irreps_in, irreps_out, layout=cue.mul_ir, **options)
 linear_ir = cuet.Linear(irreps_in, irreps_out, layout=cue.ir_mul, **options)
-to_ir = cuet.TransposeIrrepsLayout(
-    irreps_in, source=cue.mul_ir, target=cue.ir_mul, use_fallback=True
-)
-to_mul = cuet.TransposeIrrepsLayout(
-    irreps_out, source=cue.ir_mul, target=cue.mul_ir, use_fallback=True
-)
+
+def swap_layout(x, irreps, source):
+    parts = x.split([m * ir.dim for m, ir in irreps], dim=-1)
+    blocks = []
+    for part, (m, ir) in zip(parts, irreps):
+        shape = (m, ir.dim) if source == cue.mul_ir else (ir.dim, m)
+        blocks.append(part.unflatten(-1, shape).transpose(-1, -2).flatten(-2))
+    return torch.cat(blocks, dim=-1)
+
 x = torch.randn(2, irreps_in.dim, dtype=dtype, requires_grad=True)
 w = torch.randn(1, linear.weight_numel, dtype=dtype, requires_grad=True)
 y = linear(x, w)
-y_ir = to_mul(linear_ir(to_ir(x), w))
-torch.testing.assert_close(y, y_ir)
+x_ir = swap_layout(x, irreps_in, cue.mul_ir)
+y_ir = swap_layout(linear_ir(x_ir, w), irreps_out, cue.ir_mul)
+torch.testing.assert_close(y, y_ir, atol=atol, rtol=rtol)
 rotation = np.array([0.2, -0.3, 0.1])
 din, dout = [torch.from_numpy(cue.IrrepsAndLayout(r, cue.mul_ir).exp_map(rotation, []))
              for r in (irreps_in, irreps_out)]
 rotated, expected_rotated = linear(x @ din.T, w), y @ dout.T
-torch.testing.assert_close(rotated, expected_rotated)
+torch.testing.assert_close(rotated, expected_rotated, atol=atol, rtol=rtol)
 grads = torch.autograd.grad(y.square().sum(), (x, w))
-for g in grads:
+grads_ir = torch.autograd.grad(y_ir.square().sum(), (x, w))
+for g, other in zip(grads, grads_ir):
     assert torch.isfinite(g).all() and g.abs().sum() > 0
+    torch.testing.assert_close(g, other, atol=atol, rtol=rtol)
 print("Linear:", tuple(y.shape), "shared external weights:", tuple(w.shape),
       "layout error:", (y - y_ir).detach().abs().max().item(),
       "rotation error:", (rotated - expected_rotated).detach().abs().max().item(),
-      "gradient norms:", [g.norm().item() for g in grads])
+      "gradient norms (x, w):", [g.norm().item() for g in grads],
+      "gradient errors:", [(g - r).abs().max().item() for g, r in zip(grads, grads_ir)])
 ```
 
 ### Channelwise product with external per-example weights
@@ -224,10 +194,13 @@ tp = cuet.ChannelWiseTensorProduct(
 )
 x1, x2, w = [torch.randn(2, n, dtype=dtype, requires_grad=True)
              for n in (a.dim, b.dim, tp.weight_numel)]
+assert len(w.unique(dim=0)) == len(w)
 y = tp(x1, x2, weight=w)
 descriptor = cue.descriptors.channelwise_tensor_product(a, b, keep)
+assert descriptor.outputs[0].irreps == tp.irreps_out
+assert all(op.layout == cue.ir_mul for op in (*descriptor.inputs[1:], *descriptor.outputs))
 reference = descriptor(*(t.detach().numpy() for t in (w, x1, x2)))[0]
-np.testing.assert_allclose(y.detach().numpy(), reference, atol=1e-12)
+np.testing.assert_allclose(y.detach().numpy(), reference, atol=atol, rtol=rtol)
 assert y.shape == (2, tp.irreps_out.dim)
 grads = torch.autograd.grad(y.square().sum(), (x1, x2, w))
 for g in grads:
@@ -235,7 +208,7 @@ for g in grads:
 print("Channelwise:", tuple(y.shape), "per-item weights:", tuple(w.shape),
       "filter selects types; actual ir_mul output order:", tp.irreps_out,
       "max error:", np.max(np.abs(y.detach().numpy() - reference)),
-      "gradient norms:", [g.norm().item() for g in grads])
+      "gradient norms (x1, x2, w):", [g.norm().item() for g in grads])
 ```
 
 `cuet.FullyConnectedTensorProduct(a, b, irreps_out, method="naive", dtype=dtype)` accepts desired output irreps. Its weights are internal by default; use the same external-weight flags for caller-owned weights.
@@ -247,25 +220,28 @@ Input/output index keys refer to **operand positions**, not feature channels. Su
 ```python
 descriptor = cue.descriptors.linear(cue.Irreps("SO3", "3x0"), cue.Irreps("SO3", "2x0"))
 sp = cuet.SegmentedPolynomial(descriptor.polynomial, method="naive")
-nodes = torch.randn(5, 3, dtype=dtype, requires_grad=True)
+num_src, num_dst = 5, 4
+nodes = torch.randn(num_src, descriptor.inputs[1].dim, dtype=dtype, requires_grad=True)
 w = torch.randn(1, descriptor.inputs[0].dim, dtype=dtype, requires_grad=True)
 senders = torch.tensor([0, 2, 1, 0], dtype=torch.int64)
 receivers = torch.tensor([1, 0, 1, 2], dtype=torch.int64)
 [actual] = sp([w, nodes], input_indices={1: senders},
-              output_indices={0: receivers}, output_shapes={0: nodes.new_empty(4, 1)})
+              output_indices={0: receivers}, output_shapes={0: nodes.new_empty(num_dst, 1)})
 [edges] = sp([w, nodes[senders]])
-reference = nodes.new_zeros(4, descriptor.outputs[0].dim).index_add_(0, receivers, edges)
-torch.testing.assert_close(actual, reference)
-assert torch.count_nonzero(actual[3]) == 0
+reference = nodes.new_zeros(num_dst, descriptor.outputs[0].dim).index_add_(0, receivers, edges)
+torch.testing.assert_close(actual, reference, atol=atol, rtol=rtol)
+counts = torch.bincount(receivers, minlength=num_dst)
+assert torch.count_nonzero(actual[counts == 0]) == 0
 grads = torch.autograd.grad(actual.square().sum(), (nodes, w))
 ref_grads = torch.autograd.grad(reference.square().sum(), (nodes, w))
 for g, ref in zip(grads, ref_grads):
-    torch.testing.assert_close(g, ref)
+    assert torch.isfinite(g).all() and g.abs().sum() > 0
+    torch.testing.assert_close(g, ref, atol=atol, rtol=rtol)
 print("Gather/scatter:", tuple(actual.shape),
       "input/output index dtypes:", senders.dtype, receivers.dtype,
       "forward error:", (actual - reference).detach().abs().max().item(),
-      "gradient errors:", [(g - r).abs().max().item() for g, r in zip(grads, ref_grads)],
-      "isolated destination:", actual[3].detach().tolist())
+      "gradient errors (nodes, w):", [(g - r).abs().max().item() for g, r in zip(grads, ref_grads)],
+      "edge counts:", counts.tolist(), "isolated rows:", actual[counts == 0].detach().tolist())
 ```
 
 Descriptor coefficients include normalization factors; retain them in references. High-level channelwise gathering/scattering uses `indices_1`, `indices_2`, `indices_out`, and `size_out` instead of dictionaries.
@@ -300,7 +276,7 @@ class SimpleGNN(torch.nn.Module):
         return self.linear(messages)
 ```
 
-Move the whole module and inputs to the same dtype/device (for example `model.double()` for float64 checks). Use nonzero edge vectors when normalizing spherical harmonics. After a scalar loss/backward pass, check gradients on the radial network as well as node features; repeated forwards should agree when no stochastic layers are present.
+Match module and input dtype/device (`model.double()` for float64). Normalize only nonzero edge vectors. Check radial and node gradients after a scalar backward pass and repeatability without stochastic layers.
 
 ## Other operations and layers
 
@@ -316,7 +292,7 @@ Inspect the requested operation via `inspect.signature` and `inspect.getfile`. K
 
 ### Triangle operations and export
 
-These paths require compatible optional GPU packages and their own shape checks. Do not install them for a CPU tensor-product request. Locate the installed `primitives/triangle.py` via `cuet.__file__`:
+Check shapes and optional GPU dependencies only for these operations. Locate `primitives.triangle` via `cuet.__file__`.
 
 - `triangle_attention`: Q/K/V `(B,N,H,Q_or_K,D)`, bias `(B,1,H,Q,K)`. `mask_to_kv_lengths(prefix_mask)` supplies `kv_lengths`; arbitrary dense masks use `mask=...` and the fallback.
 - `triangle_multiplicative_update`: input `(B,I,J,C)`, mask `(B,I,J)`, precision enum `cuet.TriMulPrecision`.
