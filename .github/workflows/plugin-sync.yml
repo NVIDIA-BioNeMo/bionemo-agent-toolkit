@@ -18,6 +18,7 @@ on:
       - "skills/**"
       - "plugins"
       - "skills.sh.json"
+      - "catalog-exceptions.yml"
       - "components.d/**"
       - "scripts/plugin_sync.py"
       - "scripts/requirements-plugin-sync.txt"

@@ -52,6 +52,22 @@ Use the Git-based check to independently establish that the originals
 match the upstream commit. These checks cover the `codonfm-score` fixture
 only. Signature verification and live model evaluation are separate.
 
+## Stage an expanded fixture for review
+
+The toolkit maintains the CodonFM skills. The pinned model repository supplies
+the original source files for this fixture. To repack an already adapted
+`src/` tree and reviewed `run_dev.sh`, choose a new output file.
+
+```sh
+python3 open-models-skills/codonfm/stage_eval_context.py \
+    --source-root /path/to/expanded-fixture --output candidate.zip
+```
+
+The builder only creates the requested file and refuses to overwrite an
+existing path. It checks the launcher and packages the supplied Python files.
+Use the Git-based verification above to establish provenance. Review each
+skill's archive independently before changing any signed files.
+
 ## Changes from the pinned commit
 
 | File | Adaptation |
