@@ -1,8 +1,8 @@
 ---
 name: msa-search-nim
 description: >
-  Use for an explicit ColabFold MSA-Search NIM task. Each example or
-  helper covers one step in using the service.
+  Use for ColabFold MSA-Search NIM client or deployment examples.
+  Separate offline tests verify the client with mock HTTP responses.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
 allowed-tools: Read, Write, AskUserQuestion
@@ -22,6 +22,13 @@ responses. Separate examples cover request data, local service setup,
 readiness and file handling. A setup example may require a registry login,
 large downloads and Docker access. Running one step does not authorize any
 other step.
+
+## Offline tests
+
+`tests/test_hosted_search.py` exercises the CLI, transport failures and
+local artifact handling with mocks and temporary directories. Use it
+only for an explicit test request. A passing test gives no evidence of
+live service availability or a completed hosted request.
 
 ## Instructions
 
