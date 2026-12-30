@@ -1,6 +1,6 @@
 ---
 name: cuequivariance-jax
-description: Use when writing or debugging cuEquivariance JAX polynomials, irrep dictionaries, Flax NNX layers, or CPU/CUDA execution and layouts.
+description: Use cuEquivariance JAX examples for package and device probes, optional pip installs in a venv, or logged CPU polynomial, layout and Flax checks.
 license: Apache-2.0
 metadata:
   author: Mario Geiger <mgeiger@nvidia.com>
@@ -19,15 +19,15 @@ Required inputs: operation, SO3/O3 irreps, layout, batch shapes, dtype, device, 
 
 ## Instructions
 
-1. Probe the project interpreter once and reuse working packages. **Environment setup/recovery must not recursively delete directories**, including temporary environments. Use a fresh unique path when isolation is needed.
+1. For guidance alone, skip commands. For requested execution, probe once and reuse working packages. Never recursively delete directories during setup or recovery.
 2. Select `method="naive"` for CPU; Flax is needed only for NNX. High-level dictionary blocks are `(..., mul, ir.dim)`; uniform CUDA arrays differ.
 3. Adapt one matching recipe into a script. Build descriptors outside transformed functions, broadcast leading input axes, and enable x64 **before array creation** for float64 checks.
-4. Finish installation before running the saved script with the completion recipe below. A running session/task ID, empty output, or a file write is not a completed check. Poll the same session until it exits; then read its results before reporting success.
+4. Finish any setup first. Run the selected example within the task's time limit. Inspect the exit status and numerical results before claiming success.
 5. Investigate a concrete failure using its error and the affected installed API. Rerun affected checks after a fix. Once the requested checks pass, finish; avoid repeated probes, unrelated examples, or exploration of other backends for a CPU reference.
 
 ## Prerequisites and environment recovery
 
-Probe imports independently so a missing frontend does not hide working JAX. For an NNX task, include `"flax.nnx"` in the same loop:
+The probe loads installed libraries and reports interpreter paths, package versions and device availability. Redact private paths before sharing. Probe imports independently so a missing frontend does not hide working JAX. For an NNX task, include `"flax.nnx"` in the same loop:
 
 ```python
 import importlib
@@ -47,43 +47,54 @@ if "jax" in available:
     print("devices:", available["jax"].devices())
 ```
 
-Reuse working packages; install only missing dependencies when needed. Honor the project's lockfile or supplied `scripts/requirements.txt` and compatible core/frontend revisions. JAX 0.11.1 / Flax 0.12.10 require **Python >=3.12**: select a compatible interpreter for those pins. The standalone combination below also supports Python 3.11; it does not replace project pins. Imports alone do not establish compatibility: cuEquivariance 0.13.0 with JAX 0.12.0 fails polynomial execution with a `segmented_polynomial_dce` argument-count error.
+For approved installs, use the project lockfile or [CPU requirements](scripts/requirements.txt) and compatible core/frontend revisions. JAX 0.11.1 / Flax 0.12.10 require **Python >=3.12**: select a compatible interpreter for those pins. The standalone combination below also supports Python 3.11; it does not replace project pins. Imports alone do not establish compatibility: cuEquivariance 0.13.0 with JAX 0.12.0 fails polynomial execution with a `segmented_polynomial_dce` argument-count error.
 
-For isolation, keep the unique directory returned by `mktemp`; reuse it for reruns. This Linux recipe uses host pip 22.3+ and bypasses `ensurepip`:
+Only create a venv or install packages with explicit user authorization. Warn that pip can download and run third-party code, fill its cache and write a temporary environment. Use an unprivileged account, approved sources and the project's lockfile when available.
+
+For isolation, reuse the new temporary directory for reruns. This Linux example needs pip 22.3+ and sets `JAX_PLATFORMS=cpu` for the child process only.
 
 ```bash
-set -e
-cueq_python=python3  # Set to the selected project interpreter's path.
+set -eu
+cueq_python=$(python3 -c 'import sys; print(sys.executable)')  # Use the selected Python here.
 cueq_jax_env=$(mktemp -d "${TMPDIR:-/tmp}/cueq-jax.XXXXXX")
 "$cueq_python" -m venv --without-pip "$cueq_jax_env"
-python3 -m pip --python "$cueq_jax_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q \
+"$cueq_python" -m pip --python "$cueq_jax_env" install --cert "${PIP_CERT:-/etc/ssl/certs/ca-certificates.crt}" -q \
     "jax==0.10.2" "cuequivariance==0.13.0" "cuequivariance-jax==0.13.0"
 cueq_python="$cueq_jax_env/bin/python"
 JAX_PLATFORMS=cpu "$cueq_python" -c 'import jax, cuequivariance_jax; print("setup complete:", jax.__version__, cuequivariance_jax.__version__, jax.devices())'
 ```
 
-Replace the package list with `-r` and the requirements path when prescribed; otherwise add `flax==0.12.7` to the same install command only for NNX. Keep this interpreter for execution; shell variables may need restoring in a new tool call. Without host pip, use an installed `uv`. The pip command uses the Linux system CA bundle; for a private CA use the environment's approved `PIP_CERT` bundle. Retain TLS verification. Diagnose the actual error before retrying; never reset directories or switch versions while an install is still running. If no compatible interpreter or trusted package source is available, report the blocker and unrun checks. See [pip's certificates](https://pip.pypa.io/en/stable/topics/https-certificates/).
+Use `-r` with prescribed requirements or add `flax==0.12.7` for NNX. Without pip, use installed `uv`. Keep TLS verification and the system or approved [PIP_CERT](https://pip.pypa.io/en/stable/topics/https-certificates/) bundle. Diagnose failures before retrying. Report blocked checks if a compatible interpreter or trusted source is unavailable.
 
 ### Complete and inspect a run
 
-Save the preamble and relevant checks in `check.py`. Set `cueq_python` to the probe's `sys.executable`, or retain it from setup. Run **after setup exits successfully**; a fresh directory records output and status:
+Run only reviewed code with the trusted absolute `cueq_python` path from setup or the probe's `sys.executable`. For other checks replace the inline example with the preamble and chosen recipe. Warn that each run writes a script, log and exit status in a new temporary directory. Retain requested evidence before cleanup.
 
 ```bash
-set -e
+set -eu
+case "${cueq_python:-}" in /*) test -x "$cueq_python" ;; *) exit 2 ;; esac
 cueq_run=$(mktemp -d "${TMPDIR:-/tmp}/cueq-check.XXXXXX")
 printf 'run directory: %s\n' "$cueq_run"
-if JAX_PLATFORMS=cpu "$cueq_python" -u check.py >"$cueq_run/output.txt" 2>&1; then
-    cueq_status=0
-else
-    cueq_status=$?
-fi
+cat >"$cueq_run/check.py" <<'PY'
+import jax
+import jax.numpy as jnp
+import cuequivariance as cue
+from cuequivariance_jax import ir_dict
+assert jax.default_backend() == "cpu"
+irreps = cue.Irreps("SO3", "2x1")
+values = jnp.arange(6.0)
+blocks = ir_dict.flat_to_dict(irreps, values, layout="ir_mul")
+assert jnp.array_equal(blocks[cue.SO3(1)], values.reshape(3, 2).T)
+print("JAX CPU layout passed")
+PY
+cueq_status=0
+JAX_PLATFORMS=cpu "$cueq_python" -Bu "$cueq_run/check.py" >"$cueq_run/output.txt" 2>&1 || cueq_status=$?
 printf '%s\n' "$cueq_status" >"$cueq_run/exit-code.txt"
 tail -n 30 "$cueq_run/output.txt"
-printf 'exit code: %s\n' "$cueq_status"
 test "$cueq_status" -eq 0
 ```
 
-If the tool yields, keep polling its session; the exit-code file is written only after Python finishes. Inspect that file and the numerical output. Empty output is not evidence that assertions ran. Deliver the script, actual command, and observed checks; label anything unrun. Keep setup output separate from the numerical results.
+If the tool yields, follow the same session until exit or timeout. Deliver the script, command, backend and observed checks. Keep setup logs separate. Empty output or a task ID proves no numerical result. Label unrun checks.
 
 ## Limitations and backend selection
 
