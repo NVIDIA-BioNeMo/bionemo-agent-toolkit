@@ -24,13 +24,15 @@ payload = {
     "steps": 18,
     "save_trajectory": False,
 }
-headers = {
-    "Content-Type": "application/json",
-    "Authorization": f"Bearer {os.getenv('NGC_API_KEY')}",
-}
+token = os.environ.get("NGC_API_KEY")
+if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+    raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
+headers = {"Content-Type": "application/json"}
+headers["Authorization"] = f"Bearer {token}"
 r = requests.post(
     "https://health.api.nvidia.com/v1/biology/mit/diffdock",
     headers=headers,
+    allow_redirects=False,
     json=payload,
     timeout=300,
 )
