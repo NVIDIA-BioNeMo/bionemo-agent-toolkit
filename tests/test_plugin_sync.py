@@ -1,4 +1,4 @@
-"""Regression coverage for validation artifacts during source imports."""
+"""Regression coverage for catalog ownership and validation artifacts."""
 from contextlib import redirect_stdout
 import io
 import json
@@ -8,8 +8,22 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import plugin_sync
+
+
+class CatalogOwnershipTests(unittest.TestCase):
+    def test_codonfm_is_owned_by_the_toolkit(self):
+        # The nightly job prunes unregistered groups and replaces imported ones.
+        group = "open-models-skills/codonfm"
+        registry = yaml.safe_load((plugin_sync.REPO / "catalog-exceptions.yml").read_text())
+        self.assertEqual([entry["dir"] for entry in registry["exceptions"]].count(group), 1)
+        catalog = plugin_sync.REPO / group
+        for imported in plugin_sync.source_artifact_roots():
+            self.assertFalse(catalog.is_relative_to(imported) or imported.is_relative_to(catalog),
+                             f"Nightly import into {imported} overlaps {catalog}")
 
 
 class FileMapCompatibilityTests(unittest.TestCase):
