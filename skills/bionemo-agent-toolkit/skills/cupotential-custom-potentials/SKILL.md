@@ -1,10 +1,10 @@
 ---
 name: cupotential-custom-potentials
-description: Build and validate cuPotential custom pair potentials through its OpenMM expression API, including WCA, LJ fusion, soft-core interactions and live globals. Review path-specific support for alchemical estimators and analytic energy-parameter derivatives.
+description: Use for focused Python examples of custom pair potentials in cuPotential and OpenMM projects.
 license: Apache-2.0
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
-  tags: [cupotential, openmm, pair-potentials, alchemy]
+  tags: "cupotential, openmm, pair-potentials, alchemy, wca, lj-plus-gaussian"
   status: alpha
   version: "0.1.0"
 ---
@@ -13,6 +13,12 @@ metadata:
 
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+
+## Purpose
+
+Use `$cupotential-custom-potentials` in a request to review or build a specific
+cuPotential pair force, such as WCA or Lennard-Jones plus Gaussian. General
+OpenMM questions and mentions of a potential in a log are outside this scope.
 
 Deliver a supported expression, its physical conventions, and checks of its
 energy, forces and requested parameter changes. This workflow uses
@@ -23,7 +29,26 @@ The upstream library is [NVIDIA/cuPotential](https://github.com/NVIDIA/cuPotenti
 This skill was reviewed against [v0.3.5](https://github.com/NVIDIA/cuPotential/tree/v0.3.5);
 match version-specific behavior to the user's selected runtime.
 
+## Inputs
+
+- For force construction, use the supplied expression, particle parameters,
+  units, exclusions, physical settings and requested comparisons.
+- For a contract review, use the specified plugin version, API contract and
+  required observable. Ask about any missing requirement before recommending
+  an estimator.
+
+## Prerequisites
+
+A contract review uses the supplied text alone. Running the OpenMM recipes
+requires the selected Python environment and matching dependencies. Native
+cuPotential evaluation needs a compatible plugin and CUDA device.
+
 ## Instructions
+
+Use this guide for cuPotential custom pair forces. Refer ordinary simulation
+conversion to `cupotential-openmm`. For a review, skip package and device
+probes. For requested runs, confirm the execution target, compute allowance and
+destination for results before starting. Install packages only with permission.
 
 ### Select the requested deliverable
 
@@ -46,6 +71,14 @@ Write the requested decision artifact with the required observable, the relevant
 contract provision, the implementation/protocol decision, and remaining evidence
 needs. Importing packages, installing software and running a simulation are
 unnecessary for this mode.
+
+For an estimator assessment, record live lambda updates, coordinate forces,
+checkpoint restoration and analytic `dU/dlambda` as separate capabilities.
+If the requested derivative is unavailable, give a concrete decision: use a
+verified path supplying it, or propose an explicitly changed estimator/protocol
+with its prerequisites. For example, BAR/MBAR needs suitable cross-state energy
+evaluations and sampling; those requirements remain unverified unless supplied.
+An updated lambda or a restored checkpoint does not provide an analytic derivative.
 
 ### CPU reference fallback
 
@@ -109,7 +142,24 @@ example in a separate cuPotential checkout. A binding free-energy claim
 additionally needs endpoint sampling, overlap/convergence analysis, an estimator,
 and applicable corrections.
 
-### Reconcile the evidence before reporting completion
+## Limitations
+
+The examples construct WCA and LJ-plus-Gaussian forces and give an independent
+WCA formula. Soft-core and estimator guidance requires a separate check of the
+chosen API. The examples do not implement an estimator or certify derivatives.
+
+## Troubleshooting
+
+- If the fused model loses ordinary LJ, check the full replacement expression
+  and compare the force inventory with the independent reference.
+- If a live update succeeds but a required derivative is missing, verify the
+  exact API contract. Mark the estimator blocked until that observable exists.
+
+## Output Format
+
+For a review, give one row per required observable with its contract evidence,
+support status, decision and remaining checks. Label unexecuted tests `NOT_RUN`.
+
 
 For requested execution, account for each applicable item below in the output
 artifacts. Record its command, observed result and status: passed, failed or
