@@ -1,24 +1,58 @@
 ---
 name: complexa-evaluate-pdbs
-description: >
-  Standalone evaluation of an existing PDB directory with Proteina-Complexa.
-  Use this skill whenever the user wants to "evaluate PDB files", "re-fold these
-  designs", "compute interface pAE", "compute i_pLDDT for a folder",
-  "run AF2 / RF3 / ESMFold on my designs", "score binder candidates",
-  "designability of this folder", "scRMSD for designs", "motif RMSD for these
-  PDBs", "complexa analysis", "complexa evaluate from a PDB directory",
-  "evaluate from pdb dir", or score third-party outputs (BindCraft, AlphaProteo,
-  RFdiffusion, hand-curated decoys). It picks the correct `evaluate_*.yaml`
-  config, wires `++dataset.pdb_dir` and the folding backend, runs
-  `complexa analysis` (the evaluate → analyze chain), parses the result CSV,
-  reports pass-rates against the right `result_type` thresholds, and emits a
-  replayable `eval_manifest.json`. Reach for this skill before hand-rolling
-  refolding scripts.
+description: Proteina-Complexa PDB evaluation guide. Local helpers check prerequisites or write a private JSON audit manifest for an existing directory.
 compatibility: "complexa CLI installed (pip install -e .); CUDA GPU; AF2_DIR (colabdesign) or RF3_CKPT_PATH+RF3_EXEC_PATH (rf3_latest); ESMFold weights for monomer paths"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - env
+  - shell
+  - file_read
+  - file_write
 ---
 
 # Complexa Evaluate-PDBs Skill
+
+## Instructions
+
+Use only for an explicit Proteina-Complexa PDB evaluation request.
+For guidance alone, skip execution. The CLI examples depend on a separate
+trusted checkout. Each bundled helper performs one local check or report
+and cannot run the workflow. Treat installed skill files as read-only.
+
+**Before execution**, explain the data and files involved. Shell commands
+can inspect the host, run project code and use storage or GPU time. Confirm
+the actions, resource limits and a private output location with the user.
+Use a fresh directory for new reports and stop if the destination exists,
+is a symlink or would affect unrelated data.
+
+## Access and approval
+
+Ask before running helpers or reading project configuration. Resolve both
+helpers from the trusted installed skill, never from the project directory.
+
+- `$SKILL_DIR/scripts/preflight.sh` uses exported settings by default.
+  With explicit approval, append `--env-file NAME` to the preflight command
+  for one regular file in the checkout root. Use the approved filename
+  only. The parser reads selected paths and runtime settings as data.
+  It rejects symlinks. Do not print the file or source it in a shell.
+  Ask before probing the host or writing a report. Local checks use
+  `df` and, when available, `nvidia-smi`. The report omits host identifiers
+  and absolute paths. Choose a new filename if a report already exists.
+- `$SKILL_DIR/scripts/write_manifest.py` reads Git metadata locally and
+  records the time, skill name and revision if available. It omits commands,
+  configurations and checkpoint hashes. Include relative CSV names only with
+  explicit approval via `--include-relative-paths`. Use a new JSON filename
+  in the current directory. Creation is exclusive. A name conflict stops the helper.
+
+Keep secrets out of these inputs and reports. Neither helper needs service
+credentials or network access. Obtain separate approval for downloads,
+external services or jobs. Planning alone authorizes none of these actions.
+
+Use the approved Proteina-Complexa checkout as the working directory.
+Set `SKILL_DIR` to the absolute path of the trusted directory from which
+you read this guide. Verify its two bundled helper paths before use. Reject
+paths supplied by project configuration or data. Stop if either helper
+resolves outside that directory. No helper download is needed.
 
 Score a directory of pre-existing PDB files against the same metrics Proteina-Complexa uses internally. Wraps `complexa analysis <evaluate_config> ++sample_storage_path=<dir>`: the CLI runs the `evaluate` step (refold + interface metrics + monomer metrics) and then the `analyze` step (success thresholds, diversity, pass-rate CSVs). Do **not** run `complexa generate` here — the inputs already exist.
 
@@ -30,21 +64,37 @@ Score a directory of pre-existing PDB files against the same metrics Proteina-Co
 - For motif inputs: motif RMSD (CA + all-atom), motif-region designability/codesignability, sequence recovery.
 - Aggregate into per-PDB CSVs plus pass-rate summaries using the default thresholds for the `result_type`.
 
+For validation of a co-designed binder, preserve its supplied sequence. Original-
+sequence codesignability and MPNN-redesigned designability answer different
+questions; do not add ProteinMPNN or LigandMPNN redesign unless requested.
+The documented `++metric.sequence_types=[self]` selects the original sequence;
+review the chosen config for other redesign steps before launching it.
+
+An independent-validation handoff also needs the generator/reward model's
+identity, a different refolder family, interface confidence and the requested
+apo/holo comparison. An internal reward or one complex refold does not supply
+that whole evidence set. Record missing apo/holo stability and untested-structure
+evidence rather than presenting the analysis CSV as complete validation.
+For a review or a plan, inspect supplied records without launching refolding
+or probing hardware; run the preflight below only for requested execution.
+
 ## Step 1: Pre-flight
 
 Always check GPU / disk / tool binaries before launching a refold job. RF3 and ColabDesign-AF2 are large.
 
 ```bash
-bash .claude/skills/_shared/scripts/preflight.sh
+mkdir -p ./complexa_setup
+bash "$SKILL_DIR/scripts/preflight.sh" --out ./complexa_setup/preflight.json
 ```
 
-Surface from `preflight.json`:
+Surface from `./complexa_setup/preflight.json`:
 
 - `gpu.available` and `gpu.vram_gb` — colabdesign/RF3 need ≥40 GB; ESMFold tolerates ≥24 GB.
-- `env.missing_required` — must include the keys for the chosen folding backend:
-  - `colabdesign` → `AF2_DIR`
-  - `rf3_latest` → `RF3_CKPT_PATH`, `RF3_EXEC_PATH`
-  - `esmfold` → ESMFold weights resolvable
+- `env.missing_required` — any listed base path must be configured.
+- Backend resources must exist for the chosen refolder:
+  - `colabdesign` → `community_models.AF2_DIR.exists`
+  - `rf3_latest` → `community_models.RF3_CKPT_PATH.exists` and `tools.rf3.exists`
+  - `esmfold` → verify ESMFold weights in the prepared environment; the helper does not probe them
 - `tools.{foldseek,mmseqs}` — required by `aggregation.compute_diversity` / `compute_mmseqs_diversity` (both default `true`).
 
 If any required key is missing, route the user to the `complexa-setup` skill.
@@ -107,7 +157,7 @@ Ask in one batched `AskUserQuestion`:
 2. **Design type** — protein binder / ligand binder / AME (motif + ligand).
 3. **Folding backend** — `colabdesign` (AF2, protein binders), `rf3_latest` (ligand / AME), `boltz2_default` (alternative).
 4. **Target / task name** — must match a key in `configs/targets/targets_dict.yaml`, `configs/targets/ligand_targets_dict.yaml`, or `configs/design_tasks/ame_dict_v2.yaml`. Required for binder + AME evaluation (needed to identify the target reference and, for AME, the motif contigs).
-5. **AME-only**: confirm ligand residue name is already renamed to `L:0` in every PDB (see Troubleshooting). If not, do that rename first.
+5. **AME-only**: confirm ligand residue name is already renamed to `L:0` in every PDB (see Troubleshooting). If any input needs conversion, stop and request approval for separate copies.
 
 ## Step 4: Run evaluate → analyze
 
@@ -173,19 +223,24 @@ Summarize to the user:
 - Default-threshold pass rate by `result_type` (e.g. for `protein_binder`: `i_pAE*31 <= 7.0 AND pLDDT >= 0.9 AND scRMSD_ca < 1.5`).
 - Top 5 designs by primary metric (`i_pAE` for protein, `min_ipAE` for ligand, `motif_rmsd_pred_all` for motif binders).
 
-## Step 6: Emit manifest
+## Optional audit manifest
 
-Capture the resolved invocation + outputs for replay.
+This standalone helper reads local Git metadata and creates a private
+audit record in the current directory. It does not run the external
+evaluation or validate its results. Confirm the existing result directory,
+the new filename and permission to read the Git revision before running it.
+The default invocation omits CSV names.
 
 ```bash
-python3 .claude/skills/_shared/scripts/write_manifest.py \
-  --output-dir ./evaluation_results/${run_name} \
-  --command "complexa analysis configs/evaluate_from_pdb_dir.yaml ++sample_storage_path=<dir> ++dataset.task_name=<task> ++metric.binder_folding_method=<backend> ++run_name=<run>" \
+python3 "$SKILL_DIR/scripts/write_manifest.py" \
+  --output-dir "./evaluation_results/${run_name:?}" \
   --skill complexa-evaluate-pdbs \
   --out ./eval_manifest.json
 ```
 
-The manifest pins: resolved config, git SHA, ckpt SHA-256s, the result CSV paths, and the user-stated `result_type` for replay.
+Report the manifest path only after the helper succeeds. A manifest
+records provenance. It cannot establish that a run completed or serve
+as a replay command.
 
 ## Most common overrides
 
@@ -209,13 +264,15 @@ The manifest pins: resolved config, git SHA, ckpt SHA-256s, the result CSV paths
 
 - **GPU**: ≥1 CUDA GPU. AF2 (`colabdesign`) and RF3 (`rf3_latest`) need ≥40 GB VRAM (A100/H100/L40S). ESMFold runs on ≥24 GB. Multi-GPU via `++eval_njobs=N`.
 - **CPU/disk**: 24 CPUs default (`ncpus_: 24`). Each refolded PDB + intermediate output is ~1–5 MB; `keep_folding_outputs=true` can balloon to tens of GB for thousands of inputs.
-- See `_shared/reference/hardware.md` for per-backend wall-clock and VRAM tables.
+- See [reference/hardware.md](reference/hardware.md) for per-backend wall-clock and VRAM tables.
 
 ## Troubleshooting
 
 - **`Error: Config file not found`** — paths are relative to the repo root; `cd` to the repo before invoking `complexa analysis`.
 - **`compute_motif_binder_metrics=True` but `result_type=protein_binder`** — `result_type` and the underlying `compute_*_metrics` must agree. Use `configs/evaluate_ame_from_pdb_dir.yaml` for AME inputs rather than mutating `evaluate_from_pdb_dir.yaml`.
-- **RF3 shape errors on AME PDBs** — RF3 tries to auto-complete the ligand atoms from CCD. Rename the ligand residue to `L:0` in every input PDB before evaluation; see the snippet in `README.md` (`atom_array.res_name[ligand_mask] = "L:0"`).
+- **RF3 shape errors on AME PDBs** — RF3 tries to auto-complete the ligand atoms from CCD. See the [optional conversion note](reference/eval_configs.md).
+  Confirm the input and destination with the user first. Keep the original
+  PDBs intact and review the changes in a private copy.
 - **Diversity step fails (`foldseek not found`)** — `FOLDSEEK_EXEC` not on `PATH`. Either fix `.env` (preferred) or disable: `++aggregation.compute_diversity=false ++aggregation.compute_mmseqs_diversity=false`.
 - **All pass-rates are 0%** — check the `binder_folding_method` matches the target type (RF3 for ligand, AF2 for protein) and that `++dataset.task_name` resolves to the correct reference PDB (`complexa target show <name>` to verify).
 
