@@ -1,10 +1,14 @@
 ---
 name: cuequivariance-torch
-description: Use cuEquivariance PyTorch examples for package and CUDA probes, optional pip installs in a venv, or logged CPU tensor product and GNN checks.
+description: Use for individual examples of working with cuEquivariance in PyTorch. Local runs and package installation require approval.
 license: Apache-2.0
+permissions:
+  - file_write
+  - network
+  - shell
 metadata:
   author: Mario Geiger <mgeiger@nvidia.com>
-  tags: "pytorch, equivariance, tensor-products"
+  tags: "pytorch, equivariance, tensor-products, autograd, gnn"
 ---
 
 # cuEquivariance in PyTorch
@@ -15,11 +19,13 @@ Execute `cuequivariance` (`cue`) descriptors with `cuequivariance_torch` (`cuet`
 
 ## Inputs
 
-Infer operation, SO3/O3 irreps, layout, device, dtype and weight ownership from the request or code. For graphs include source/destination counts and indices. Optional targets include backend, performance and export.
+Use only for a cuEquivariance PyTorch task such as testing a `cuet.Linear` layer. Exclude generic PyTorch questions. Confirm operation, SO3/O3 irreps, layout, device, dtype and weight ownership. Graphs need source and destination counts and indices. Optional targets include backend, performance and export.
 
 ## Instructions
 
-1. For guidance alone, skip commands. For requested execution, probe once and reuse working packages. Never recursively delete directories during setup or recovery.
+**Before execution**, explain the commands and get explicit approval. Probes run local code. Tests may write temporary scripts and private logs. The setup example creates a venv and lets pip download and execute code. Get separate approval for setup.
+
+1. Give advice by default. On request, probe once and reuse working packages. Never recursively delete directories.
 2. For CPU set `method="naive"` at construction. Match devices and dtypes throughout. Prefer float64 for small numerical and gradient checks.
 3. Declare layout and weight ownership. Derive sizes and output order from the module or descriptor.
 4. Finish any setup first. Run the selected example within the task's time limit. Inspect the exit status and numerical results before claiming success.
@@ -52,7 +58,7 @@ if "torch" in available:
 - If PyTorch is missing, verify the project interpreter. Report inaccessible installations separately from new environments.
 - For binary mismatches check the reported package, path and compatibility.
 
-Only create a venv or install packages with explicit user authorization. Warn that pip can download and run third-party code, fill its cache and write a temporary environment. Use an unprivileged account, approved sources and the project's lockfile when available.
+Allow space for pip's cache. Use an unprivileged account, approved sources and the project's lockfile when available.
 
 For isolation, run from this skill's directory with pip 22.3+. Review the [hashed CPU wheels](scripts/torch-cpu-wheels.txt) and [requirements](scripts/requirements.txt) first.
 
