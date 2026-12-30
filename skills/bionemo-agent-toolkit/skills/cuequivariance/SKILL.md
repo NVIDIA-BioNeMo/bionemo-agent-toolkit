@@ -1,10 +1,10 @@
 ---
 name: cuequivariance
-description: Use these cuEquivariance Python examples for custom group irreps, layouts, tensor product descriptors or NumPy segmented polynomials.
+description: Use for focused examples of individual operations in the cuEquivariance core Python API.
 license: Apache-2.0
 metadata:
   author: Mario Geiger <mgeiger@nvidia.com>
-  tags: "equivariance, group-theory, tensor-products"
+  tags: "equivariance, group-theory, tensor-products, irreps, layouts, segmented-polynomials"
 ---
 
 # cuequivariance: Groups, Irreps, and Segmented Polynomials
