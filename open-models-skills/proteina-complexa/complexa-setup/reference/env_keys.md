@@ -37,6 +37,11 @@ lines.
 
 ## Section 2 — Credentials (all optional)
 
+The user manages these through an approved secret store. Do not request
+values in chat or display them in diagnostics. If the project requires a local
+file, the user must keep it private, excluded from version control and outside
+shared storage. Leave optional services disabled unless explicitly requested.
+
 ### `GITLAB_TOKEN`
 
 - **Optional.** Default placeholder `TOKEN_HERE`.
@@ -111,12 +116,13 @@ These are read by `env/docker-ops.sh build/pull/run`.
 ### `DOCKER_IMAGE`
 
 - **Required for `docker-ops.sh run` (Docker runtime).** Default placeholder `registry.example.com/org/repo:tag`.
-- Tag of the image `docker-ops.sh run` will start. If you built the image yourself with `docker build -t proteina-complexa -f env/docker/Dockerfile .`, set this to `proteina-complexa:latest`.
+- Confirm the trusted repository and immutable image digest with the user
+  before starting a container. A floating tag cannot identify a reviewed build.
 
 ### `CONTAINER_NAME`
 
 - **Required for Docker runtime.** Default `proteina-dev`.
-- Name applied to `docker run --name`; reused for `exec` / `stop`.
+- Container name used at startup and reused for `exec` and `stop`.
 
 ### `DOCKERFILE_PATH`
 
