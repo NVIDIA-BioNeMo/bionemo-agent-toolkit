@@ -4,7 +4,7 @@ description: >
   Use this skill for OpenFold3, NVIDIA's BioNeMo NIM microservice for biomolecular structure prediction. Invoke whenever the user mentions OpenFold3 or needs protein, protein-ligand, protein-DNA/RNA, or multi-chain complex prediction with the hosted NVIDIA API or local Docker NIM. Covers endpoint choice, auth, request payloads, output artifacts, confidence scores, and local container setup.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 ---
 
 # OpenFold3 NIM
@@ -19,6 +19,21 @@ deeper context:
 - `references/parameters.md`: molecule fields, MSAs, templates, samples, tuning.
 - `references/validation.md`: artifact checks and scientific sanity checks.
 - `references/examples.md`: compact hosted and local request patterns.
+
+## Plan Local Files
+
+Resolve the user's output directory before creating files. Put request payloads,
+validation helpers, command examples and reports inside that directory. A helper
+script needs the same writable scope as the deliverables it validates. Before
+each Write, Edit or shell redirect, check its destination against the selected
+output root; do not place a helper in the project or workspace parent.
+In a sandbox with read-only inputs, use the assigned output directory or a fresh
+child of the exact runtime-assigned `TMPDIR`. Shared `/tmp` and a parent of the
+assigned output directory are not substitutes. If the assigned location cannot
+be used, report the access blocker without probing another directory with writes.
+For local request validation, use standard-library code without calling the API
+or loading model dependencies. Preparation requests end with the validated
+payload and commands; run inference only when requested and prerequisites exist.
 
 ## Choose Mode
 
@@ -156,6 +171,7 @@ Payload gotchas:
 
 Save every returned structure as a scientific artifact. Main response path:
 `result["outputs"][0]["structures_with_scores"]`.
+Run this relative-path save example from the output directory selected above.
 
 ```python
 output = result["outputs"][0]

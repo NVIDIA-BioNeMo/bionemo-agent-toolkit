@@ -21,12 +21,15 @@ payload = {
     }]
 }
 
+token = os.environ.get("NGC_API_KEY")
+if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+    raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
+headers = {"Content-Type": "application/json"}
+headers["Authorization"] = f"Bearer {token}"
 response = requests.post(
     "https://health.api.nvidia.com/v1/biology/openfold/openfold3/predict",
-    headers={
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {os.getenv('NGC_API_KEY')}",
-    },
+    headers=headers,
+    allow_redirects=False,
     json=payload,
     timeout=300,
 )
