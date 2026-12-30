@@ -66,6 +66,11 @@ final report. Schema and usage: `references/manifest.md`.
 - ipTM ≥ 0.8, binder pLDDT ≥ 80, self-consistency RMSD ≤ 2.0 Å.
 - Override per campaign and record overrides in the manifest `filters`.
 
+Require finite scores for every enabled filter before counting a candidate as
+a passer. `Manifest.apply_filters()` skips missing scores, so check completeness
+separately. Report incomplete candidates with their missing metrics and exclude
+them from the ranked survivor list.
+
 ## Validation
 
 Always run controls and report a **success rate**, not just top scores.
