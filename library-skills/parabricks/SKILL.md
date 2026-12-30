@@ -1,9 +1,10 @@
 ---
 name: parabricks
-description: Use for a specific NVIDIA Parabricks task. Each example or helper covers one part of preparing a pbrun command or checking its prerequisites.
+description: NVIDIA Parabricks helpers. Draft pbrun commands, inspect host readiness or explicitly opt into pulling and running GPU containers.
 license: CC-BY-4.0 AND Apache-2.0
 permissions:
   - file_read
+  - file_write
   - network
   - shell
 metadata:
@@ -63,6 +64,10 @@ or wiring optional GPU branches. For pipeline-level work, use
   lookups to official public documentation.
 - Obtain permission before running shell commands. Explain that host checks
   inspect OS, hardware, GPU drivers, Docker daemon access and requested paths.
+  Active runtime checks create a private temporary directory, capture
+  command output and errors there and remove it on exit. Use a trusted
+  temporary location. The dry run skips these writes. Other file writes
+  require separate approval for the requested output.
   Reports may expose system details. Review and redact them before sharing.
 - Each container probe needs explicit approval for GPU use, possible registry
   downloads and execution of the selected image. Verify its provenance and
