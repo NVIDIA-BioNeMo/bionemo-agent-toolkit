@@ -1,10 +1,10 @@
 ---
 name: cupotential-openmm
-description: Adapt an OpenMM simulation to cuPotential, run NVT or NPT, and save or resume checkpoints while preserving the supplied force field and simulation settings. Use for nv_openmm_plugin force replacement, simulation setup, parameter changes, and restart problems.
+description: Use whenever a user asks to adapt an OpenMM simulation to cuPotential, including offline force-only conversion plans and checkpoint-validation plans. Preserve the force field, integrator, seeds and simulation settings; distinguish plans from executed NVT/NPT work.
 license: Apache-2.0
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
-  tags: [cupotential, openmm, molecular-dynamics, checkpoints]
+  tags: "cupotential, openmm, molecular-dynamics, checkpoints"
   status: alpha
   version: "0.1.0"
 ---
@@ -28,6 +28,8 @@ match version-specific behavior to the user's selected runtime.
 
 Inventory the input System, coordinates, box, forces, exceptions, constraints,
 virtual sites, masses, precision, integration settings, and requested ensemble.
+Record timestep, temperature, friction, integrator and velocity seeds explicitly;
+do not let a conversion example replace supplied values.
 Keep an independent stock System for comparisons. Preserve supplied files.
 Determine whether the task requests a force replacement alone or also cuPotential's
 integrator and barostat. The blog's example settings describe its benchmark system;
@@ -39,6 +41,15 @@ settings before converting. The reviewed 0.3.5 API accepts standard PME/LJPME
 conversion with its fixed numerical policy; it does not accept arbitrary pinned
 meshes or accuracy targets. Explain incompatible requirements before changing
 them. Geometry restrictions also need checking for the supplied box and cutoff.
+
+For a supplied JSON contract, explicitly record particle ordering, constraint
+count, all supplied seeds and precision settings. Preserve the exception-PBC
+flag: `false` means periodic images are not applied to exception distances; it
+does not mean minimum-image exceptions. The [OpenMM NonbondedForce API](https://docs.openmm.org/latest/api-python/generated/openmm.openmm.NonbondedForce.html)
+documents that flag and PME controls. Do not derive a target PME grid from an
+ad hoc spacing formula, infer internal storage precision from a platform label,
+or invent exclusion-handling rules. Check the selected runtime's documented
+behavior and leave unverified numerical details unresolved.
 
 ### CPU reference fallback
 
@@ -82,6 +93,12 @@ future stochastic trajectories, especially for NPT barostat bookkeeping.
 Report actual steps and outputs, preserved settings, deliberate changes and
 unresolved errors. A running simulation or a restored checkpoint does not establish
 numerical accuracy; compare fixed configurations when accuracy is part of the task.
+For a preparation-only request, identify which input checks executed and leave
+Context construction, energy/force comparison, integration and fresh-process
+restart unexecuted. Keep construction and validation of the replacement ahead
+of removal of its source in the proposed plan too.
+Include a fresh-process checkpoint save/restore and state comparison in a
+checkpoint-validation plan, even when those native checks cannot run here.
 
 ## Examples
 
