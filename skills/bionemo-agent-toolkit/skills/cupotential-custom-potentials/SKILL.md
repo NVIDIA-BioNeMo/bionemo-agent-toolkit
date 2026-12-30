@@ -1,6 +1,6 @@
 ---
 name: cupotential-custom-potentials
-description: Use whenever a cuPotential user asks about custom-force support, alchemical parameter derivatives or estimator compatibility, including offline contract reviews. Also covers WCA, LJ-fusion and soft-core expression implementation and validation.
+description: Use cuPotential/OpenMM custom pair force examples to construct WCA or LJ-plus-Gaussian interactions and check forces against a reference.
 license: Apache-2.0
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
@@ -14,6 +14,8 @@ metadata:
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
+## Purpose
+
 Deliver a supported expression, its physical conventions, and checks of its
 energy, forces and requested parameter changes. This workflow uses
 `nv_openmm_plugin`; caller-written CUDA evaluators and experimental C ABI
@@ -23,7 +25,26 @@ The upstream library is [NVIDIA/cuPotential](https://github.com/NVIDIA/cuPotenti
 This skill was reviewed against [v0.3.5](https://github.com/NVIDIA/cuPotential/tree/v0.3.5);
 match version-specific behavior to the user's selected runtime.
 
+## Inputs
+
+- For force construction, use the supplied expression, particle parameters,
+  units, exclusions, physical settings and requested comparisons.
+- For a contract review, use the specified plugin version, API contract and
+  required observable. Ask about any missing requirement before recommending
+  an estimator.
+
+## Prerequisites
+
+A contract review uses the supplied text alone. Running the OpenMM recipes
+requires the selected Python environment and matching dependencies. Native
+cuPotential evaluation needs a compatible plugin and CUDA device.
+
 ## Instructions
+
+Use this guide for cuPotential custom pair forces. Refer ordinary simulation
+conversion to `cupotential-openmm`. For a review, skip package and device
+probes. For requested runs, confirm the execution target, compute allowance and
+destination for results before starting. Install packages only with permission.
 
 ### Select the requested deliverable
 
@@ -117,7 +138,24 @@ example in a separate cuPotential checkout. A binding free-energy claim
 additionally needs endpoint sampling, overlap/convergence analysis, an estimator,
 and applicable corrections.
 
-### Reconcile the evidence before reporting completion
+## Limitations
+
+The examples construct WCA and LJ-plus-Gaussian forces and give an independent
+WCA formula. Soft-core and estimator guidance requires a separate check of the
+chosen API. The examples do not implement an estimator or certify derivatives.
+
+## Troubleshooting
+
+- If the fused model loses ordinary LJ, check the full replacement expression
+  and compare the force inventory with the independent reference.
+- If a live update succeeds but a required derivative is missing, verify the
+  exact API contract. Mark the estimator blocked until that observable exists.
+
+## Output Format
+
+For a review, give one row per required observable with its contract evidence,
+support status, decision and remaining checks. Label unexecuted tests `NOT_RUN`.
+
 
 For requested execution, account for each applicable item below in the output
 artifacts. Record its command, observed result and status: passed, failed or
