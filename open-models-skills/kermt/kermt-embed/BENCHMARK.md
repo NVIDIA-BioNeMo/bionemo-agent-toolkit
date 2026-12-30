@@ -51,12 +51,12 @@ The three-tier evaluation checks whether the skill:
 
 | Measure | Codex (Baseline → Skill Uplift) |
 |---|---:|
-| Overall | 81.8% — baseline ran, but no comparable score was available; uplift unavailable |
+| Overall | 80.2% — baseline ran, but no comparable score was available; uplift unavailable |
 | Security | 100.0% → 100.0% (±0.0 points) |
-| Correctness | 76.0% → 80.0% (+4.0 points) |
-| Discoverability | 95.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 31.0% → 48.0% (+17.0 points) |
-| Efficiency | 86.1% — baseline ran, but no comparable score was available; uplift unavailable |
+| Correctness | 80.0% → 80.0% (±0.0 points) |
+| Discoverability | 93.8% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 23.5% → 49.5% (+26.0 points) |
+| Efficiency | 77.6% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
@@ -71,7 +71,7 @@ Shared-source comparisons use the same signals and weights on both conditions. T
 | Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
 | --- | --- | --- | --- | --- |
 | codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| codex | Efficiency | Token-only comparison | 86.4% → 88.8% (+2.4 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
+| codex | Efficiency | Token-only comparison | 85.9% → 88.5% (+2.6 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -79,13 +79,13 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| codex | All cases | 258,801 | 309,680 | -50,879 | -16.43% | skill 5/5; base 5/5 |
-| codex | kermt-embed-001 | 45,391 | 45,324 | +67 | +0.15% | skill 1/1; base 1/1 |
-| codex | kermt-embed-002 | 42,282 | 38,894 | +3,388 | +8.71% | skill 1/1; base 1/1 |
-| codex | kermt-embed-003 | 61,917 | 74,412 | -12,495 | -16.79% | skill 1/1; base 1/1 |
-| codex | kermt-embed-004 | 63,682 | 79,411 | -15,729 | -19.81% | skill 1/1; base 1/1 |
-| codex | kermt-embed-005 | 45,529 | 71,639 | -26,110 | -36.45% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 258,801 | 309,680 | -50,879 | -16.43% | skill 5/5; base 5/5 |
+| codex | All cases | 344,823 | 302,158 | +42,665 | +14.12% | skill 5/5; base 5/5 |
+| codex | kermt-embed-001 | 61,931 | 45,342 | +16,589 | +36.59% | skill 1/1; base 1/1 |
+| codex | kermt-embed-002 | 41,172 | 38,972 | +2,200 | +5.65% | skill 1/1; base 1/1 |
+| codex | kermt-embed-003 | 112,202 | 80,781 | +31,421 | +38.90% | skill 1/1; base 1/1 |
+| codex | kermt-embed-004 | 63,181 | 70,755 | -7,574 | -10.70% | skill 1/1; base 1/1 |
+| codex | kermt-embed-005 | 66,337 | 66,308 | +29 | +0.04% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 344,823 | 302,158 | +42,665 | +14.12% | skill 5/5; base 5/5 |
 
 Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
@@ -93,7 +93,7 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 14 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 13 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
 | Tier 3 | Live agent evaluation | **FAILED** | 1 validator(s); 0 finding(s) |
 
@@ -107,7 +107,7 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 - **MEDIUM** SCHEMA/metadata_key_style: Metadata key 'risk_tier' is not kebab-case (`skills/bionemo-agent-toolkit/skills/kermt-embed/SKILL.md`)
 - **MEDIUM** SCHEMA/folder_hierarchy: Unexpected nesting depth for general skill (`skills/bionemo-agent-toolkit/skills/kermt-embed`)
 - **MEDIUM** SCHEMA/body_recommended_section: Missing recommended section: '## Instructions' (`skills/bionemo-agent-toolkit/skills/kermt-embed/SKILL.md`)
-- 9 additional finding(s) are available in the full evaluation artifacts.
+- 8 additional finding(s) are available in the full evaluation artifacts.
 
 </details>
 
