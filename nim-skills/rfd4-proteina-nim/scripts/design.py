@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Submit a public RFD4-Proteina NIM request, or prepare/extract it offline.
 
 Usage:
@@ -32,7 +34,7 @@ import argparse
 from collections import Counter
 from datetime import datetime, timezone
 import hashlib
-from http import HTTPStatus
+from http import HTTPStatus, client as http_client
 import json
 import math
 import os
@@ -40,9 +42,7 @@ from pathlib import Path
 import re
 import sys
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 
 HOSTED_URL = "https://health.api.nvidia.com/v1/biology/ipd/rfd4-proteina/generative"
 API_PATH = "/biology/ipd/rfd4-proteina/generative"
@@ -167,23 +167,36 @@ def validate_request(body: dict) -> None:
         require(isinstance(body.get(name, {}), dict), f"{name} must be an object")
 
 
+def local_origin(value: str) -> str:
+    """Accept only a bare service origin. Plain HTTP is restricted to loopback."""
+    if (not value.isascii() or not value.isprintable() or any(c in value for c in " \\?#%")):
+        raise ClientError("Invalid local service URL")
+    try:
+        parts = urllib.parse.urlsplit(value)
+        host, port = parts.hostname, parts.port
+    except ValueError:
+        raise ClientError("Invalid local service host or port") from None
+    if (not host or parts.username is not None or parts.password is not None
+            or parts.path not in ("", "/") or parts.scheme not in ("http", "https")
+            or parts.netloc.endswith(":") or port == 0):
+        raise ClientError("Expected a bare HTTP(S) service origin with no credentials or path")
+    if parts.scheme == "http" and host not in ("127.0.0.1", "localhost", "::1"):
+        raise ClientError("Use HTTPS for approved non-loopback service origins")
+    authority = f"[{host}]" if ":" in host else host
+    if port is not None:
+        authority += f":{port}"
+    if authority != parts.netloc.lower():
+        raise ClientError("Expected a canonical host and optional port")
+    return f"{parts.scheme}://{authority}"
+
+
 def endpoint(mode: str, base_url: str | None) -> str:
     require(mode in {"hosted", "local"}, "Choose hosted or local mode")
     if mode == "hosted":
         require(base_url is None, "--base-url applies only to --mode local")
         return HOSTED_URL
     base = base_url or os.environ.get("RFD4_NIM_URL") or DEFAULT_LOCAL_BASE_URL
-    parsed = urllib.parse.urlsplit(base)
-    require(parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username
-            and not parsed.password and not parsed.query and not parsed.fragment,
-            "Local base URL must be http(s)://host:port without credentials, query, or fragment")
-    require(parsed.path in {"", "/"}, "RFD4_NIM_URL/--base-url is a base URL, without the inference path")
-    return base.rstrip("/") + API_PATH
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
+    return local_origin(base) + API_PATH
 
 
 def request_headers(mode: str) -> dict[str, str]:
@@ -204,16 +217,27 @@ def request_headers(mode: str) -> dict[str, str]:
 
 
 def post(url: str, payload: bytes, mode: str, timeout: float):
-    request = urllib.request.Request(url, data=payload, headers=request_headers(mode), method="POST")
-    opener = urllib.request.build_opener(NoRedirect())
+    # A direct connection sends one request to a fixed route. Redirects are
+    # reported to the caller without replaying either data or credentials.
+    if mode == "hosted":
+        require(url == HOSTED_URL, "Refusing to send credentials to a custom endpoint")
+        service = urllib.parse.urlsplit(HOSTED_URL)
+        route = service.path
+    else:
+        require(mode == "local" and url.endswith(API_PATH), "Invalid local endpoint")
+        service = urllib.parse.urlsplit(local_origin(url[:-len(API_PATH)]))
+        route = API_PATH
+    headers = request_headers(mode)
+    connect = http_client.HTTPSConnection if service.scheme == "https" else http_client.HTTPConnection
+    connection = connect(service.hostname, service.port, timeout=timeout)
     try:
-        response = opener.open(request, timeout=timeout)
-    except urllib.error.HTTPError as exc:
-        response = exc
-    with response:
-        selected = {name: response.headers[name] for name in
-                    ("Content-Type", "NVCF-REQID", "X-Request-ID", "Retry-After") if name in response.headers}
-        return response.status, selected, response.read()
+        connection.request("POST", route, body=payload, headers=headers)
+        with connection.getresponse() as response:
+            selected = {name: response.headers[name] for name in
+                        ("Content-Type", "NVCF-REQID", "X-Request-ID", "Retry-After") if name in response.headers}
+            return response.status, selected, response.read()
+    finally:
+        connection.close()
 
 
 def extract_result(body: dict, result: dict, output_dir: Path) -> dict:
@@ -330,7 +354,7 @@ def run(args) -> int:
                           "summary": str(output_dir / "summary.json"), "validation_errors": summary["validation_errors"],
                           "warnings": summary["warnings"], "client_notices": summary["client_notices"]}))
         return 1 if summary["validation_errors"] else 0
-    except (OSError, ValueError, urllib.error.URLError) as exc:
+    except (OSError, ValueError, http_client.HTTPException) as exc:
         transport.update(status="failed", error=str(exc), wall_seconds=time.monotonic() - started)
         save_json(output_dir / "transport.json", transport)
         raise ClientError(f"{exc} Artifacts: {output_dir}") from exc
@@ -350,7 +374,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         return run(args)
-    except (OSError, ValueError, urllib.error.URLError) as exc:
+    except (OSError, ValueError, http_client.HTTPException) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 

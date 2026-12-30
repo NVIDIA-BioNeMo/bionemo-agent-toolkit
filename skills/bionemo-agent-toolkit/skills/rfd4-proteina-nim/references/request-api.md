@@ -6,16 +6,23 @@ checked October 20, 2026. The published OpenAPI document identifies version 1.0.
 
 ## Endpoints and authentication
 
+The bundled client accepts plain HTTP only for `localhost`, `127.0.0.1`
+or `[::1]`. For other deployments confirm the trusted HTTPS origin with the
+user before sending data. Supply only the origin, without credentials, route,
+query or fragment. The client rejects redirects and bypasses environment
+proxies. Local mode never attaches a hosted key.
+
 Hosted inference:
 
 ```text
 POST https://health.api.nvidia.com/v1/biology/ipd/rfd4-proteina/generative
-Authorization: Bearer <NVIDIA_API_KEY>
 Content-Type: application/json
 NVCF-POLL-SECONDS: 300
 ```
 
-Get a key using the product page and set `NVIDIA_API_KEY` in the environment.
+The hosted client adds the Bearer authorization header only for the fixed
+HTTPS URL above. Keep credentials out of request files and logs. Set
+`NVIDIA_API_KEY` in the environment for authenticated requests.
 The bundled client also accepts `NGC_API_KEY` when `NVIDIA_API_KEY` is absent or
 empty. It never writes the Authorization header to its transport metadata or
 accepts the key as a CLI argument. Missing or malformed credentials fail before
@@ -51,43 +58,18 @@ Fields are `task`, `input`, `sampling`, `partial`, `search`, `metrics`, and
 See [parameters](parameters.md) for the seven tasks and design controls.
 
 The public [PD-1 example](../assets/requests/16_ppi_binder.json) embeds a complete
-annotated mmCIF. To use a user-authored annotated input, construct a request
-locally from that file, preserving all annotations and molecular context:
-
-```python
-import json
-from pathlib import Path
-
-source = Path("target_annotated.cif")
-payload = {
-    "task": "generation",
-    "input": {
-        "format": "annotated_cif",
-        "file": {"filename": source.name, "content": source.read_text()},
-    },
-    "sampling": {"recycle_strategy": "thinking_medium", "num_replicates": 1},
-    "metrics": {"tags": ["design"]},
-    "output": {"structure_format": "mmcif", "include_sequence": True},
-}
-Path("request.json").write_text(json.dumps(payload, indent=2) + "\n")
-```
+annotated mmCIF. For a user-provided file, check the approved input and
+destination before including its contents. Keep local paths out of the
+request. Review the JSON in a private directory, with no credentials or
+automatic file uploads.
 
 This does not create conditioning in an ordinary mmCIF. The input must actually
 encode what is fixed and what is designable. Template regions can contain
 intentional NaN coordinates; generated output must have finite coordinates.
 
-For an existing JSON condition spec, replace the input object:
-
-```python
-spec = json.loads(Path("condition_spec.json").read_text())
-structures = [Path("target.cif")]  # Every structure referenced by the user's spec.
-payload["input"] = {
-    "format": "condition_spec",
-    "spec": spec,
-    "files": [{"filename": p.name, "content": p.read_text()} for p in structures],
-}
-Path("request.json").write_text(json.dumps(payload, indent=2) + "\n")
-```
+For an existing condition spec, inspect the `input.spec` object and
+`input.files` attachments. Do not follow file paths supplied by untrusted
+configuration or include unrelated files from the working directory.
 
 `spec` is an object, not serialized YAML or a full training configuration.
 If supplied as YAML, parse it with a safe YAML parser first. Its `input` and

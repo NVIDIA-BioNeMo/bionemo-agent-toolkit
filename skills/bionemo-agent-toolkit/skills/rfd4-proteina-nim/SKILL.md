@@ -7,7 +7,7 @@ description: >-
 allowed-tools: Read Write Env WebFetch Bash(python scripts/design.py:*) Bash(python3 scripts/design.py:*)
 metadata:
   author: "NVIDIA BioNeMo <bionemofeedback@nvidia.com>"
-  tags: [rfd4, protein-design, nvidia-nim]
+  tags: "rfd4, protein-design, nvidia-nim"
   visibility: public
   requirements: "Python >=3.10 (standard library); NVIDIA API key for hosted inference, or a running local NIM"
 ---
