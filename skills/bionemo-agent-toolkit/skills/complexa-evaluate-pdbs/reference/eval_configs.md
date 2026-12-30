@@ -113,20 +113,16 @@ Lifted from `README.md` "Evaluating AME Designs with Ligand Targets (RF3)":
 
 > When running RF3 evaluation on AME-generated PDB files that contain a ligand (small molecule on chain A), RF3 will attempt to add missing atoms based on the ligand's CCD code. This can cause shape errors in downstream RMSD calculations and provide the incorrect structure.
 >
-> **Solution:** rename the ligand residue to `L:0` before passing to RF3. This tells RF3 to treat it as a generic ligand and skip atom completion.
+> **File handling.** The upstream troubleshooting example changes
+> residue labels and writes a new PDB. A label change affects interpretation.
+> Never apply it automatically or across the input directory. Check the
+> original files first. If a conversion is necessary, obtain explicit
+> permission and keep the source files and their paths unchanged.
 
-```python
-from atomworks.io import load_any, to_pdb_file
-atom_array = load_any("my_design.pdb")
-ligand_mask = atom_array.chain_id == "A"
-atom_array.res_name[ligand_mask] = "L:0"
-to_pdb_file(atom_array, "my_design_rf3_ready.pdb")
-```
-
-Apply this transform once over the whole input directory before invoking
-`complexa analysis configs/evaluate_ame_from_pdb_dir.yaml ...`. If the PDBs
-came out of `complexa generate` with `protein_type=motif_binder`, the rename is
-already done.
+The upstream guide discusses the `L:0` convention under “Evaluating AME
+Designs with Ligand Targets (RF3)”. Review any proposed conversion in a
+fresh private location. Record the original file and the exact change.
+If the inputs already use that convention, leave them alone.
 
 ## 6. Worked examples
 

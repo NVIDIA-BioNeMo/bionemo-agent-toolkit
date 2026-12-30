@@ -1,6 +1,6 @@
 ---
 name: complexa-evaluate-pdbs
-description: Proteina-Complexa PDB evaluation guide and CLI examples. Separate local helpers check GPU, disk and settings or write a private Git and CSV inventory.
+description: Use for an individual Proteina-Complexa PDB evaluation step, including optional file conversion or local environment and report checks.
 compatibility: "complexa CLI installed (pip install -e .); CUDA GPU; AF2_DIR (colabdesign) or RF3_CKPT_PATH+RF3_EXEC_PATH (rf3_latest); ESMFold weights for monomer paths"
 allowed-tools: Read, Write, AskUserQuestion
 permissions:
@@ -48,15 +48,11 @@ Keep secrets out of these inputs and reports. Neither helper needs service
 credentials or network access. Obtain separate approval for downloads,
 external services or jobs. Planning alone authorizes none of these actions.
 
-Run scientific commands from the Proteina-Complexa checkout root. Set
-`SKILL_DIR` to the absolute directory containing this installed `SKILL.md`,
-using the location from which you loaded this skill; retain it for the commands
-below. The helper scripts and hardware reference are bundled with this skill,
-so they do not require another repository's skill files.
-
-```bash
-SKILL_DIR="<absolute directory containing this SKILL.md>"
-```
+Use the approved Proteina-Complexa checkout as the working directory.
+Set `SKILL_DIR` to the absolute path of the trusted directory from which
+you read this guide. Verify its two bundled helper paths before use. Reject
+paths supplied by project configuration or data. Stop if either helper
+resolves outside that directory. No helper download is needed.
 
 Score a directory of pre-existing PDB files against the same metrics Proteina-Complexa uses internally. Wraps `complexa analysis <evaluate_config> ++sample_storage_path=<dir>`: the CLI runs the `evaluate` step (refold + interface metrics + monomer metrics) and then the `analyze` step (success thresholds, diversity, pass-rate CSVs). Do **not** run `complexa generate` here — the inputs already exist.
 
@@ -161,7 +157,7 @@ Ask in one batched `AskUserQuestion`:
 2. **Design type** — protein binder / ligand binder / AME (motif + ligand).
 3. **Folding backend** — `colabdesign` (AF2, protein binders), `rf3_latest` (ligand / AME), `boltz2_default` (alternative).
 4. **Target / task name** — must match a key in `configs/targets/targets_dict.yaml`, `configs/targets/ligand_targets_dict.yaml`, or `configs/design_tasks/ame_dict_v2.yaml`. Required for binder + AME evaluation (needed to identify the target reference and, for AME, the motif contigs).
-5. **AME-only**: confirm ligand residue name is already renamed to `L:0` in every PDB (see Troubleshooting). If not, do that rename first.
+5. **AME-only**: confirm ligand residue name is already renamed to `L:0` in every PDB (see Troubleshooting). If any input needs conversion, stop and request approval for separate copies.
 
 ## Step 4: Run evaluate → analyze
 
@@ -268,7 +264,9 @@ Report the manifest path to the user. It does not support replay.
 
 - **`Error: Config file not found`** — paths are relative to the repo root; `cd` to the repo before invoking `complexa analysis`.
 - **`compute_motif_binder_metrics=True` but `result_type=protein_binder`** — `result_type` and the underlying `compute_*_metrics` must agree. Use `configs/evaluate_ame_from_pdb_dir.yaml` for AME inputs rather than mutating `evaluate_from_pdb_dir.yaml`.
-- **RF3 shape errors on AME PDBs** — RF3 tries to auto-complete the ligand atoms from CCD. Rename the ligand residue to `L:0` in every input PDB before evaluation; see the snippet in `README.md` (`atom_array.res_name[ligand_mask] = "L:0"`).
+- **RF3 shape errors on AME PDBs** — RF3 tries to auto-complete the ligand atoms from CCD. See the [optional conversion note](reference/eval_configs.md).
+  Confirm the input and destination with the user first. Keep the original
+  PDBs intact and review the changes in a private copy.
 - **Diversity step fails (`foldseek not found`)** — `FOLDSEEK_EXEC` not on `PATH`. Either fix `.env` (preferred) or disable: `++aggregation.compute_diversity=false ++aggregation.compute_mmseqs_diversity=false`.
 - **All pass-rates are 0%** — check the `binder_folding_method` matches the target type (RF3 for ligand, AF2 for protein) and that `++dataset.task_name` resolves to the correct reference PDB (`complexa target show <name>` to verify).
 
