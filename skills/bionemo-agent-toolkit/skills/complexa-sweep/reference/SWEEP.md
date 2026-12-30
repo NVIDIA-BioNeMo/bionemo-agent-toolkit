@@ -2,11 +2,9 @@
 
 How to run parameter sweeps and override experiment settings without modifying source code.
 
-> **Documentation Map**
-> - Running a design? See [Inference Guide](INFERENCE.md)
-> - Tuning YAML configs? See [Configuration Guide](CONFIGURATION_GUIDE.md)
-> - Understanding metrics? See [Evaluation Guide](EVALUATION_METRICS.md)
-> - Search metadata? See [Search Metadata](SEARCH_METADATA.md)
+The [skill guide](../SKILL.md) covers local usage. The four general manuals
+listed in [upstream references](../UPSTREAM.md#additional-manuals) are optional.
+Use the local checkout for offline consultation.
 
 ## Overview
 
@@ -23,28 +21,9 @@ collapsed to a single value.
 
 ## Quick Start
 
-```bash
-# 1. Single experiment with a specific target (no sweep)
-./slurm_utils/launch_protein_binder_search_from_local_docker.sh \
-    --override generation.task_name=22_DerF21
-
-# 2. Sweep beam widths for a single target
-./slurm_utils/launch_protein_binder_search_from_local_docker.sh \
-    --sweeper configs/sweeps/beam_width.yaml \
-    --override generation.task_name=22_DerF21
-
-# 3. Sweep beam widths with nsteps pinned to 400
-./slurm_utils/launch_protein_binder_search_from_local_docker.sh \
-    --sweeper configs/sweeps/beam_width.yaml \
-    --override generation.task_name=22_DerF21 generation.args.nsteps=400
-
-# 4. Dry run to preview config generation
-python script_utils/generate_inference_configs.py \
-    --config_name search_binder_pipeline \
-    --sweeper configs/sweeps/beam_width.yaml \
-    --override generation.task_name=22_DerF21 \
-    --dryrun
-```
+Begin with the [preview](../SKILL.md#dry-run-preview-before-generating).
+Check the output location, existing files, number of jobs and estimated cost
+before requesting authorization to write configurations or launch anything.
 
 ## Sweep YAML Format
 
@@ -189,6 +168,11 @@ array jobs.
 
 ## Integration with SLURM Scripts
 
+These are examples for review. Cluster commands may copy files to a remote
+host, create logs and consume billed resources. Obtain explicit approval
+for the destination, transfer scope, output location and job budget first.
+Never submit a job to test whether the command works.
+
 All three launcher scripts accept `--sweeper` and `--override`:
 
 ```bash
@@ -276,7 +260,7 @@ orchestration. It does not change how individual modules consume configs.
 | `--infer_config_name search_binder`        | `--config_name search_binder_pipeline`           |
 | `generate_binder_inference_configs.py`     | `generate_inference_configs.py`                  |
 | Hardcoded `ALPHA_PROTEO_TARGETS` list      | Removed (use sweep or override)                  |
-| `rm -rf configs/inference_configs`         | Automatic: temp dir + staging (concurrent-safe)  |
+| Manual deletion of the shared configuration directory         | Automatic: temp dir + staging (concurrent-safe)  |
 
 ## Tests
 
