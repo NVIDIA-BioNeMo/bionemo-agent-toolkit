@@ -1,5 +1,10 @@
 # OpenFold2 Validation Guide
 
+These records can contain sensitive inputs and results. Save only requested
+files after confirming the private output directory and retention policy.
+Create new files with owner-only access. Omit credentials and headers,
+redact sensitive content before sharing and keep raw data out of logs.
+
 ## Request Checks
 
 - `sequence` contains only valid amino-acid symbols.
@@ -11,7 +16,8 @@
 
 ## Response Checks
 
-Always save:
+For approved exports, confirm which of these files to retain in the
+selected private directory. Keep the response separate from a shared report.
 
 - `openfold2_request.json`
 - `openfold2_response.json`
@@ -34,8 +40,10 @@ templates only when justified.
 
 ## Suggested Live Validation
 
-This portable skill collection does not include live hosted/local validation harnesses. Save request and response artifacts from your own NIM calls and apply the checks above.
+This portable skill collection does not include live hosted/local validation harnesses. Apply the checks above to authorized results and keep only the requested artifacts.
 
-If local validation is unavailable, record the missing dependency: Docker,
+If local validation is unavailable, record the missing dependency by name.
+Never print values, environment dumps or private paths. Possible blockers
+include Docker,
 NVIDIA Container Toolkit, supported GPU, `NGC_API_KEY`/`NVIDIA_API_KEY`, or
 `LOCAL_NIM_CACHE`.
