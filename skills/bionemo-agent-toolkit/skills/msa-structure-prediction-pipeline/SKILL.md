@@ -1,19 +1,26 @@
 ---
 name: msa-structure-prediction-pipeline
 description: >
-  MSA-Search and OpenFold3 guide with separate live HTTP and file export
-  examples, offline planning, minimal A3M and paired payload examples.
+  MSA structure prediction pipeline reference. Each example shows one step with
+  its own data access requirements.
 license: Apache-2.0 AND CC-BY-4.0
 allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - file_read
+  - file_write
+  - env
+  - network
 ---
 
 # MSA Structure Prediction Pipeline
 
 ## Purpose
 
-Use for explicit requests involving both MSA-Search and OpenFold3. For a
-single service use its own guide. The diagram describes the handoff. Each
-example illustrates a separate step.
+Use this guide for explicit requests involving the handoff between
+MSA-Search and OpenFold3. For a single service use its own guide.
+The diagram shows how the stages relate. The live examples share
+variables and each sends a request to just the named service. The
+short payload examples only assign values in memory.
 
 ```
 Step 1: MSA-Search  →  Step 2: OpenFold3
@@ -33,19 +40,32 @@ Why chain these NIMs?
 
 ## Instructions
 
-**Planning and validation.** Use the guidance below and the in-memory
-examples only. A request to review, explain or prepare a payload does not
-authorize running either live example. The declared tools cover questions
-and approved file access. Network and environment access require a separately
-authorized runtime.
+### Access by example
 
-**Live examples.** Both step examples make real HTTP requests and create
-files. They do not prompt for consent. Before running either one, verify
-explicit approval for the selected service, data, cost and files. The
-sample `HOSTED` setting is illustrative. Verify the local container or
-use only the named NVIDIA HTTPS destination with TLS verification. Reject
-redirects. Keep keys in a secret store and inject them only at runtime.
-Do not log headers, sequences or responses.
+The permissions describe potential access by an authorized runtime.
+They do not grant approval. The declared tools cover questions and
+approved file access. Execution with network or environment access
+requires separate authorization.
+
+- For planning or review, read only the supplied inputs. The minimal
+  A3M and paired payload snippets only construct in-memory values.
+  They require no authentication, network or filesystem access.
+- Each live example makes an HTTP request and writes local files.
+  Hosted execution uses a bearer key from `NGC_API_KEY` in the runtime
+  environment. The second example uses the headers and alignment
+  already in memory. A saved alignment can contain identifying data.
+
+### Approval before execution
+
+Default to a plan. The examples do not prompt. Before any live call,
+verify explicit consent for the exact data, endpoint, cost and files.
+Check that the approval covers the selected stage. Stop if any part is
+unclear. The illustrative `HOSTED = True` value grants no permission.
+For confidential data, keep execution on an approved local service.
+
+Verify the local container or use only the named NVIDIA HTTPS endpoint
+with TLS verification. Reject redirects. Inject keys from a secret store.
+Never log headers, raw sequences, alignments or responses.
 
 Use a private, approved working directory with `umask 077`. The examples
 create new files only. Stop on a collision or failure and identify any
