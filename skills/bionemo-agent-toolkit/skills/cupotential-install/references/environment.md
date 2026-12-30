@@ -3,9 +3,9 @@
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-Use this reference when choosing an installation route or investigating a failed
-import/Context. The reviewed contract is cuPotential 0.3.5; resolve matching
-release documentation for a different installation.
+Use this reference for cuPotential 0.3.5 OpenMM plugin setup, failed
+`nv_openmm_plugin` imports or plugin CUDA Context failures. For other releases
+check the matching documentation. Skip setup and execution for report reviews.
 
 ## Routes and compatibility
 
@@ -17,23 +17,39 @@ the documented CUDA forward-compatibility route on selected older driver
 branches. Check the current installation and NVIDIA compatibility guides for the
 particular GPU/driver combination; a container does not supply a host GPU driver.
 
-For a compatible consumer environment:
+Only install on request in an approved isolated environment. Warn that pip
+can download and execute package code, modify dependencies and use disk space.
+Use a trusted package source and the project's locked requirements if supplied.
+For the reviewed release, preview dependency changes with pip's `--dry-run`
+before installing. A preview can still access the network and cache packages.
 
 ```bash
-python -m pip install nv-openmm-plugin
+python -m pip install --dry-run 'nv-openmm-plugin==0.3.5'
+```
+
+Check the proposed changes before proceeding with the approved installation.
+
+```bash
+python -m pip install 'nv-openmm-plugin==0.3.5'
 ```
 
 Pin the requested verified release when reproducibility requires it. For an
 existing environment, inspect its constraints before changing OpenMM or CUDA
 dependencies. A successful pip resolver is not an execution test.
 
-For the source route, use a separate checkout of the selected release. For a
-fresh checkout of the reviewed release, start in the directory where you want
-the library source to live:
+For an explicitly requested source build, get approval before cloning or
+launching Docker. Cloning writes files. Docker may pull images, run code and
+mount host directories or devices. Verify the release revision, wrapper,
+mounts and image source before launching. Use an approved destination.
 
 ```bash
 git clone --branch v0.3.5 https://github.com/NVIDIA/cuPotential.git
 cd cuPotential
+```
+
+After reviewing the checkout and Docker configuration, start the approved session.
+
+```bash
 ./run_docker bash
 ```
 
@@ -55,7 +71,10 @@ Run the bundled inspector with the target interpreter:
 python /path/to/cupotential-install/scripts/inspect_environment.py
 ```
 
-It records metadata and module discovery without importing the GPU libraries.
+The JSON on stdout can contain private paths. Review and redact before sharing.
+The default inventory checks metadata and module discovery without importing
+the GPU libraries or launching NVIDIA tools. After reviewing the discovered
+paths, an approved `--probe-tools` run can query GPU, driver and compiler details.
 No distribution metadata can be normal for an SDK/source path. Check the actual
 import next; distinguish its failure from missing wheel metadata.
 
@@ -64,13 +83,17 @@ import next; distinguish its failure from missing wheel metadata.
 When the affected application is elsewhere, propose these checks for its owner;
 do not run them against the support-report analysis host. Use the owner's exact
 interpreter, for example `APP_PYTHON=/absolute/application-env/bin/python`.
-This read-only probe imports the selected modules and inventories loaded shared
-objects, but creates no Context and performs no CUDA energy/force calculation:
+This optional owner-run probe loads native libraries. Its output can reveal
+usernames, search paths, mount points and library names. Keep the full log
+private and redact it before sharing. Only set `APP_INCLUDE_MAPS=1` for the
+command with approval to inspect this process's Linux library mappings.
+The probe creates no Context and performs no CUDA energy/force calculation.
 
 ```bash
 "${APP_PYTHON:?Set to the affected application interpreter}" -B - <<'PY'
 import importlib
 import importlib.util
+import os
 from pathlib import Path
 import sys
 
@@ -87,13 +110,14 @@ for name in ("openmm", "nv_openmm_plugin"):
             print("plugin load failures:", module.Platform.getPluginLoadFailures())
     except Exception as error:
         print(name, "import failure:", type(error).__name__, str(error))
-try:
-    paths = {line.split(maxsplit=5)[-1] for line in Path("/proc/self/maps").read_text().splitlines()
-             if "/" in line and any(part in line.lower()
-                 for part in ("openmm", "cuda", "nvjitlink", "nvrtc", "cufft"))}
-    print("loaded library paths:", sorted(paths))
-except OSError as error:
-    print("loaded library inventory unavailable:", str(error))
+if os.environ.get("APP_INCLUDE_MAPS") == "1":
+    try:
+        paths = {line.split(maxsplit=5)[-1] for line in Path("/proc/self/maps").read_text().splitlines()
+                 if "/" in line and any(part in line.lower()
+                     for part in ("openmm", "cuda", "nvjitlink", "nvrtc", "cufft"))}
+        print("loaded library paths:", sorted(paths))
+    except OSError as error:
+        print("loaded library inventory unavailable:", str(error))
 PY
 ```
 
@@ -106,9 +130,10 @@ symlink or a global library-path change from discovery alone.
 
 ## Minimal CUDA execution check
 
-Run this separately in the selected environment. It creates a small neutral
-periodic system and requests energy and forces. It establishes basic execution,
-not production accuracy, speed or scientific suitability.
+This optional runtime test loads native libraries, creates a CUDA Context
+and uses GPU resources for an energy and force calculation. Confirm permission
+and device allocation before running. It establishes basic execution only.
+Keep private library paths out of shared error logs.
 
 ```python
 import math

@@ -3,5 +3,5 @@
 
 interface:
   display_name: "cuPotential installation"
-  short_description: "Install cuPotential and diagnose GPU runtime loading"
-  default_prompt: "Use $cupotential-install to set up cuPotential in my selected Python environment and verify CUDA execution."
+  short_description: "Diagnose cuPotential installation and plugin loading"
+  default_prompt: "Use $cupotential-install to analyze this nv_openmm_plugin loader report. Explain side effects and get approval before installs or probes."

@@ -7,10 +7,11 @@
 Usage:
     python /path/to/cupotential-install/scripts/inspect_environment.py
 Arguments:
-    None. Run with the interpreter whose environment should be inspected.
+    By default only locate tools. With explicit approval, --probe-tools runs
+    nvidia-smi and nvcc from PATH. Verify their locations before enabling it.
 Output:
-    JSON on stdout with package discovery and NVIDIA tool results. GPU execution
-    remains untested; absent packages or tools are recorded as observations.
+    JSON on stdout can contain private paths and optional GPU/driver details.
+    Review before sharing. No report file is created. CUDA execution remains untested.
 Exit codes:
     0: inventory completed, including when packages or tools are absent.
     2: invalid command-line arguments (argparse).
@@ -21,9 +22,12 @@ import importlib.metadata
 import importlib.util
 import json
 import platform
+from pathlib import Path
 import shutil
 import subprocess
 import sys
+
+TOOL_TIMEOUT_SECONDS = 15
 
 
 def inspect_package(distribution, module):
@@ -47,13 +51,19 @@ def inspect_package(distribution, module):
     return result
 
 
-def inspect_tool(arguments):
+def inspect_tool(arguments, *, probe_tools=False):
     executable = shutil.which(arguments[0])
     if executable is None:
         return {"status": "not_available", "executable": None}
+    if not probe_tools:
+        return {"status": "not_run", "executable": executable}
+    if not Path(executable).is_absolute():
+        return {"status": "error", "executable": executable,
+                "error": "Use a trusted absolute tool directory in PATH"}
+    print(f"Running {executable} to query local tool or device details.", file=sys.stderr)
     try:
         process = subprocess.run([executable, *arguments[1:]], capture_output=True,
-                                 text=True, timeout=15, check=False, shell=False)
+                                 text=True, timeout=TOOL_TIMEOUT_SECONDS, check=False, shell=False)
         return {"status": "reported" if process.returncode == 0 else "error",
                 "executable": executable, "returncode": process.returncode,
                 "stdout": process.stdout.strip(), "stderr": process.stderr.strip()}
@@ -61,7 +71,7 @@ def inspect_tool(arguments):
         return {"status": "error", "executable": executable, "error": str(error)}
 
 
-def inventory():
+def inventory(*, probe_tools=False):
     return {
         "schema_version": 1,
         "python": {"executable": sys.executable, "version": platform.python_version()},
@@ -70,8 +80,9 @@ def inventory():
                      inspect_package("openmm", "openmm")],
         "tools": {
             "nvidia-smi": inspect_tool([
-                "nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"]),
-            "nvcc": inspect_tool(["nvcc", "--version"]),
+                "nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
+                probe_tools=probe_tools),
+            "nvcc": inspect_tool(["nvcc", "--version"], probe_tools=probe_tools),
         },
         "cuda_execution": {"status": "not_tested",
                            "reason": "Inventory does not import the plugin or create a Context."},
@@ -80,8 +91,10 @@ def inventory():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    print(json.dumps(inventory(), indent=2, allow_nan=False))
+    parser.add_argument("--probe-tools", action="store_true",
+                        help="Run nvidia-smi and nvcc after verifying their PATH locations")
+    args = parser.parse_args()
+    print(json.dumps(inventory(probe_tools=args.probe_tools), indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":
