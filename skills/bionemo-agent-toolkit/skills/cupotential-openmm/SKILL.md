@@ -1,6 +1,6 @@
 ---
 name: cupotential-openmm
-description: Use for individual steps in adapting an OpenMM simulation to cuPotential. Setup, runs and checkpoint writes require approval.
+description: Use for OpenMM checkpoint tests or cuPotential conversion advice. The CPU test writes files and starts a separate Python process to verify restart.
 license: Apache-2.0
 permissions:
   - file_read
@@ -13,18 +13,18 @@ metadata:
   version: "0.1.0"
 ---
 
-# Run OpenMM simulations with cuPotential
+# OpenMM checkpoint tests and cuPotential conversion guidance
 
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
 ## Purpose
 
-Plan or implement a specific OpenMM conversion to cuPotential. Use the
-[conversion and restart examples](references/simulation.md) for native work.
-The bundled runner exercises only a stock OpenMM CPU baseline and launches
-a second Python process to verify checkpoint restoration. Use
-`cupotential-install` for general installation issues.
+The bundled Python runner exercises a stock OpenMM CPU or Reference
+simulation and writes a checkpoint. It launches another Python process
+to restore that checkpoint. This test cannot verify cuPotential or CUDA.
+For native work, consult the separate [conversion and restart examples](references/simulation.md).
+Use `cupotential-install` for general installation issues.
 
 The upstream library is [NVIDIA/cuPotential](https://github.com/NVIDIA/cuPotential).
 This skill was reviewed against [v0.3.5](https://github.com/NVIDIA/cuPotential/tree/v0.3.5);

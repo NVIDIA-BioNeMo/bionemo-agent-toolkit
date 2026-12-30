@@ -92,22 +92,15 @@ checkpoint restart. It never imports cuPotential or creates a CUDA Context.
 Its stock integrator retains the explicit COM remover. Its NPT control uses
 stock `MonteCarloBarostat`; native cuPotential policies still need GPU testing.
 
-Prefer an existing trusted OpenMM environment. Skip setup for plans. Only
-create a venv and install packages with explicit authorization. Warn that pip
-may download executable packages, use disk space and populate its cache.
-Use an approved source or locked requirements as an unprivileged user.
-Choose a new environment in the approved workspace to preserve base packages.
+Run the CPU test in a trusted environment that already has stock OpenMM.
+If OpenMM is missing, stop and report the required dependency. A test
+request does not authorize modifying the Python environment or downloading
+packages. Ask the user to select an approved interpreter. When separate
+setup is requested, discuss installation source, disk use and isolation
+before changing the environment.
 
-```bash
-set -eu
-env_dir=$(mktemp -d /workspace/output/openmm-cpu-env.XXXXXX)
-python3 -m venv "$env_dir"
-"$env_dir/bin/python" -m pip install 'openmm==8.4.0.post2'
-```
-
-For the CPU run, replace `python` below with the selected interpreter
-(`"$env_dir/bin/python"` after setup). Resolve the helper from the installed
-skill directory. Only run with permission to use CPU time, launch a second
+Replace `python` below with that interpreter. Resolve the helper from the
+installed skill directory. Only run with permission to use CPU time, launch a second
 Python process and write private JSON, XML and checkpoint files. The output
 directory must be new. Preserve earlier results and failures.
 
