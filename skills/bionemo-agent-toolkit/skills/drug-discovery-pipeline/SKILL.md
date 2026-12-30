@@ -1,20 +1,12 @@
 ---
 name: drug-discovery-pipeline
 description: >
-  NOTE: molecule and target inputs and your NGC_API_KEY are transmitted to
-  external NVIDIA-hosted API endpoints on every call. Use local NIM containers
-  for confidential or proprietary data.
-  Run a complete computational drug discovery pipeline using NVIDIA BioNeMo NIMs:
-  generate drug-like molecules with GenMol, dock them to a protein target with DiffDock,
-  then predict binding affinity with Boltz2. Use this skill whenever the user wants to
-  generate and screen small molecule drug candidates, perform hit discovery, optimize
-  leads against a protein target, or do virtual screening combining molecule generation,
-  docking, and affinity prediction. Triggers on: drug discovery pipeline, hit discovery,
-  lead optimization, virtual screening, molecule generation, molecular docking, binding
-  affinity, GenMol, DiffDock, Boltz2, SMILES, SAFE notation, NIM microservice. This is
-  a multi-step pipeline composing three BioNeMo NIMs.
+  Use when a user wants to discover new drug-like molecules, dock a shortlist
+  to a protein and rank binding affinity, including plan-only requests.
+  Orchestrate GenMol → DiffDock → Boltz2, preserving filtering, budgets and
+  missing-target handoffs. Use individual NIM skills for one service alone.
 license: Apache-2.0 AND CC-BY-4.0
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 ---
 
 # Drug Discovery Pipeline
@@ -39,11 +31,29 @@ This pipeline is used for:
 
 ## Before you start
 
+Hosted calls send molecule/target inputs and the bearer credential to the
+selected NVIDIA endpoints. Use local NIM containers for confidential data.
+For a plan or request-only task, prepare artifacts without calling services or
+reading credentials. Keep every user-specified generation count and docking or
+affinity cap; the example counts below are defaults only when none was supplied.
+Filtering shortfalls do not authorize additional generation. Record requested,
+returned, valid, unique, docked and affinity-scored counts separately.
+
+For de novo generation without a supplied seed, select GenMol and do not add a
+seed-SMILES blocker or substitute a seeded MolMIM optimization workflow. Make
+validity filtering and canonical-SMILES deduplication explicit before selecting
+the capped docking shortlist, including in a plan-only deliverable.
+
 Confirm with the user:
 1. **Target protein**: PDB file or sequence of the binding target
 2. **Starting point**: de novo (no scaffold) or scaffold decoration (known core)?
 3. **Scoring**: drug-likeness (QED) or lipophilicity (LogP)?
 4. **API mode**: hosted or local Docker?
+
+Use supplied answers without asking again. A missing receptor blocks docking,
+and a missing target sequence blocks the Boltz2 payload; finish the preceding
+preparation and identify the missing input. Do not invent a target or imply
+that a prepared request was executed.
 
 For local Docker, do not assume all NIMs are running on `localhost:8000` at the
 same time. Either run one container at a time and hand files/results between
@@ -60,13 +70,22 @@ import requests, json, os
 import safe as sf                          # pip install safe-mol
 from pathlib import Path
 
-NGC_API_KEY = os.getenv("NGC_API_KEY")
 HOSTED = True
+requested_count = 30  # Replace with the user's exact generation count.
+docking_limit = 20    # Replace with the user's maximum docking count.
+affinity_limit = 5    # Replace with the user's maximum affinity count.
+if type(requested_count) is not int or not 1 <= requested_count <= 1000:
+    raise ValueError("Generation count must be an integer from 1 to 1000")
+if any(type(cap) is not int or cap < 0 for cap in (docking_limit, affinity_limit)):
+    raise ValueError("Docking and affinity limits must be nonnegative integers")
 
 if HOSTED:
     genmol_url = "https://health.api.nvidia.com/v1/biology/nvidia/genmol/generate"
-    headers = {"Content-Type": "application/json",
-               "Authorization": f"Bearer {NGC_API_KEY}"}
+    token = os.environ.get("NGC_API_KEY")
+    if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+        raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
+    headers = {"Content-Type": "application/json"}
+    headers["Authorization"] = f"Bearer {token}"
 else:
     genmol_url = "http://localhost:8000/generate"
     headers = {"Content-Type": "application/json"}
@@ -80,22 +99,34 @@ safe_input = "[*{20-30}]"
 
 payload = {
     "smiles": safe_input,              # field is named 'smiles' but takes SAFE notation
-    "num_molecules": 30,               # request more to compensate for post-generation filtering
+    "num_molecules": requested_count,
     "scoring": "QED",                  # QED or LogP
     "unique": True,
     "temperature": "1.0",             # NOTE: must be string, not float
     "noise": "1.0",                   # NOTE: must be string, not float
 }
 
-r = requests.post(genmol_url, headers=headers, json=payload)
+r = requests.post(genmol_url, headers=headers, allow_redirects=False, json=payload)
 r.raise_for_status()
 molecules = r.json()["molecules"]
-molecules_sorted = sorted(molecules, key=lambda x: x["score"], reverse=True)
-top_20 = molecules_sorted[:20]
+# Parse SMILES and deduplicate before applying the docking budget.
+from rdkit import Chem
+valid_unique = {}
+for molecule in molecules:
+    parsed = Chem.MolFromSmiles(molecule["smiles"])
+    if parsed is None:
+        continue
+    canonical = Chem.MolToSmiles(parsed)
+    previous = valid_unique.get(canonical)
+    if previous is None or molecule["score"] > previous["score"]:
+        valid_unique[canonical] = molecule
+molecules_sorted = sorted(valid_unique.values(), key=lambda x: x["score"], reverse=True)
+docking_candidates = molecules_sorted[:docking_limit]
 
-print(f"Generated {len(molecules)} valid molecules (requested 30)")
+print(f"Requested {requested_count}; returned {len(molecules)}; "
+      f"valid unique {len(valid_unique)}; selected for docking {len(docking_candidates)}")
 print("Top 5 by QED score:")
-for m in top_20[:5]:
+for m in docking_candidates[:5]:
     print(f"  {m['smiles'][:50]}  score={m['score']:.4f}")
 ```
 
@@ -118,7 +149,7 @@ else:
 
 docking_results = []
 
-for i, mol in enumerate(top_20):
+for i, mol in enumerate(docking_candidates):
     payload = {
         "protein": receptor_pdb,
         "ligand": mol["smiles"],
@@ -129,7 +160,7 @@ for i, mol in enumerate(top_20):
         "save_trajectory": False,
     }
 
-    r = requests.post(diffdock_url, headers=headers, json=payload)
+    r = requests.post(diffdock_url, headers=headers, allow_redirects=False, json=payload)
     r.raise_for_status()
     result = r.json()
 
@@ -167,7 +198,7 @@ else:
 target_sequence = "<YOUR_TARGET_PROTEIN_SEQUENCE>"
 
 affinity_results = []
-for d in docking_results[:5]:  # score top 5 docking hits
+for d in docking_results[:affinity_limit]:
     payload = {
         "polymers": [
             {"id": "A", "molecule_type": "protein", "sequence": target_sequence}
@@ -181,7 +212,7 @@ for d in docking_results[:5]:  # score top 5 docking hits
         "output_format": "mmcif",
     }
 
-    r = requests.post(boltz_url, headers=headers, json=payload)
+    r = requests.post(boltz_url, headers=headers, allow_redirects=False, json=payload)
     r.raise_for_status()
     result = r.json()
 
