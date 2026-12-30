@@ -1,7 +1,9 @@
 ---
 name: cupotential-validate
-description: Use whenever cuPotential/OpenMM energy or force results need checking, including read-only saved-array audits, model mismatches, finite differences and energy drift. Route simulation force-conversion plans to cupotential-openmm.
+description: Use for cuPotential/OpenMM snapshot comparisons. Read two saved JSON files, report energy and force errors and check optional budgets.
 license: Apache-2.0
+permissions:
+  - file_read
 metadata:
   author: Ohad Mosafi <omosafi@nvidia.com>
   tags: "cupotential, openmm, numerical-validation, forces"
@@ -14,12 +16,29 @@ metadata:
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-Deliver a reproducible conclusion with the comparison actually performed, its
-acceptance criteria, measured errors, and remaining uncertainty.
+## Purpose
+
+Compare saved snapshots and explain what the measured differences establish.
+Use the [reference protocols](references/protocols.md) for separate model,
+finite-difference and trajectory checks. Route simulation force conversion
+to `cupotential-openmm` and performance questions to `cupotential-benchmark`.
 
 The upstream library is [NVIDIA/cuPotential](https://github.com/NVIDIA/cuPotential).
 This skill was reviewed against [v0.3.5](https://github.com/NVIDIA/cuPotential/tree/v0.3.5);
 match version-specific behavior to the user's selected runtime.
+
+## Inputs
+
+- Use only the supplied candidate and reference JSON files with the same
+  canonical particle order, coordinates and box. Keep originals unchanged.
+- Use the predeclared budgets and units. If none are supplied, report diagnostic
+  metrics only. Do not infer tolerances from the observed differences.
+
+## Prerequisites
+
+The bundled comparator needs only Python's standard library. It reads the
+specified files and prints JSON to stdout. It does not run a simulation.
+Generating new snapshots is a separate, explicitly requested operation.
 
 ## Instructions
 
@@ -70,18 +89,36 @@ and ensemble/kinetic checks for thermostatted or barostatted simulations. A stab
 temperature or matching checkpoint state is only evidence for that observation.
 Statistical conclusions require adequate equilibrated, effectively independent data.
 
-### State the supported conclusion
+## Troubleshooting
+
+- For invalid input check schema, finite values and canonical geometry. Preserve
+  the failed comparison and request corrected inputs.
+- A zero reference force norm makes relative force error undefined. Keep that
+  result inconclusive. Evaluate an absolute budget separately if supplied.
+
+## Limitations
+
+Snapshot differences cannot establish model equivalence, reference convergence,
+energy drift, finite-difference agreement or GPU execution. Mark each of those
+checks unverified unless supported by separate evidence.
+
+## Output Format
+
+Record JSON `status`, metrics, budgets, individual checks and coverage. Invalid
+input reports `status` and `error`. Exit 0 includes diagnostics. For an automated
+acceptance test, use `--require-budgets`, verify the full requested budget set
+and require `status` to equal `passed`.
 
 Return commands, input/build identities, reference construction, metrics, budgets,
 and passed, failed or unavailable checks. Do not score skipped tests or empty test
 selections as executed coverage. CPU analysis of saved arrays can establish their
 numeric differences; it does not establish that a GPU execution occurred.
 
-### Bundled helper
+## Available Scripts
 
-| Script | Inputs and output |
-|---|---|
-| `scripts/compare_snapshots.py` | Candidate and reference JSON snapshots plus optional budget flags; writes JSON metrics and declared-check results. Exit 0: diagnostics/pass; 1: failed checks; 2: invalid input or an unevaluable requested check. See the [snapshot contract](references/protocols.md). |
+| Script | Purpose | Arguments |
+|---|---|---|
+| `scripts/compare_snapshots.py` | Compare snapshots on CPU and print JSON. Exit 0 for diagnostics or pass, 1 for a failed check, 2 for invalid or inconclusive input. | Candidate and reference paths, optional budget flags and `--require-budgets`. See the [snapshot contract](references/protocols.md). |
 
 ## Examples
 

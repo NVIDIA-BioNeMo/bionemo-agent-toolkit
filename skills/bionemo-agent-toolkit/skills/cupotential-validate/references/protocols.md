@@ -59,8 +59,10 @@ Contexts from the same canonical geometry before evaluation and save that input
 geometry with each result. Record the actual build and force-model definitions
 alongside the files; geometry equality does not itself establish model equality.
 
-For an existing OpenMM Context, this function applies a supplied geometry and
-captures a result without integration:
+Only generate a new snapshot when requested. This optional example changes
+the Context's box and positions, evaluates energy and forces and writes a JSON
+file. Use a separate OpenMM Context and an approved private destination. The
+write fails if the file already exists. Skip this step for saved-data audits.
 
 ```python
 import json
@@ -81,7 +83,9 @@ def save_snapshot(context, geometry, destination):
         "forces_kj_mol_nm": state.getForces(asNumpy=True).value_in_unit(
             unit.kilojoule_per_mole / unit.nanometer).tolist(),
     }
-    Path(destination).write_text(json.dumps(payload, allow_nan=False, indent=2))
+    data = json.dumps(payload, allow_nan=False, indent=2)
+    with Path(destination).open("x", encoding="utf-8") as output:
+        output.write(data)
 ```
 
 Run the comparator from its installed skill location. Without thresholds it
@@ -93,7 +97,9 @@ components; relative L2 divides the full error norm by the reference force norm.
 Requested relative-force checks are inconclusive for a zero reference norm.
 Malformed, nonfinite, mismatched-geometry or otherwise unevaluable inputs are
 errors, not passing comparisons. Exit codes: 0 diagnostics/pass, 1 failed checks,
-2 invalid input or an unevaluable requested check.
+2 invalid input or an unevaluable requested check. For automation, add
+`--require-budgets` to reject missing thresholds with exit 2 before reading
+input. Also verify that all required metrics and limits match the protocol.
 
 ## Dynamics and statistical interpretation
 
