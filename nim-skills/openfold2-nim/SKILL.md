@@ -4,7 +4,7 @@ description: >
   Use this skill for OpenFold2, NVIDIA's BioNeMo NIM microservice for monomer protein structure prediction. Invoke whenever the user mentions OpenFold2, AlphaFold2-like monomer folding, protein sequence-to-structure prediction, A3M MSAs, mmCIF templates, hosted NVIDIA API calls, or local Docker deployment.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
 ---
 
 # OpenFold2 NIM
@@ -40,7 +40,7 @@ Do not print API keys. Confirm they exist with shell tests, not echoes.
 
 Hosted needs `NGC_API_KEY` in the request header. Supported local Docker
 startup uses `NGC_API_KEY`, or `NVIDIA_API_KEY` as a fallback, plus
-`LOCAL_NIM_CACHE`. A repo-root `.env` file may be sourced as a local override.
+`LOCAL_NIM_CACHE`. Use only exported environment variables.
 
 ## Local Docker
 
@@ -49,11 +49,11 @@ Use the official OpenFold2 NIM image and mount `LOCAL_NIM_CACHE` at
 RAM, 8 CPU cores, and one supported GPU; the container is roughly 55 GB and
 first startup downloads about 10 GB of model parameters.
 
-For the exact startup preflight (`.env` sourcing, `NGC_API_KEY`/`NVIDIA_API_KEY`
+For the exact startup preflight (exported environment variables, `NGC_API_KEY`/`NVIDIA_API_KEY`
 handling, `docker login`, and the `docker run` for
 `nvcr.io/nim/openfold/openfold2:latest`), copy the command block in
 [`references/api.md`](references/api.md) under **Local Docker** verbatim — do
-not drop `.env`, `NGC_API_KEY`, `LOCAL_NIM_CACHE`, or the no-auth local request.
+not drop `NGC_API_KEY`, `LOCAL_NIM_CACHE`, or the no-auth local request.
 
 Readiness check:
 

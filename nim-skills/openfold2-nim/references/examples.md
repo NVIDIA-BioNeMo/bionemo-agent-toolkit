@@ -10,17 +10,18 @@ import requests
 
 seq = "MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPT"
 url = "https://health.api.nvidia.com/v1/biology/openfold/openfold2/predict-structure-from-msa-and-template"
-headers = {
-    "Authorization": f"Bearer {os.getenv('NGC_API_KEY')}",
-    "Content-Type": "application/json",
-}
+token = os.environ.get("NGC_API_KEY")
+if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+    raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
+headers = {"Content-Type": "application/json"}
+headers["Authorization"] = f"Bearer {token}"
 payload = {
     "sequence": seq,
     "input_id": "kras_fragment",
     "selected_models": [1],
     "relax_prediction": False,
 }
-r = requests.post(url, headers=headers, json=payload, timeout=300)
+r = requests.post(url, headers=headers, allow_redirects=False, json=payload, timeout=300)
 r.raise_for_status()
 result = r.json()
 Path("openfold2_response.json").write_text(json.dumps(result, indent=2))
