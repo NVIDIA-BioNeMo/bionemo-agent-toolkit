@@ -1,5 +1,10 @@
 # MolMIM Validation Guide
 
+These records can contain sensitive inputs and results. Save only requested
+files after confirming the private output directory and retention policy.
+Create new files with owner-only access. Omit credentials and headers,
+redact sensitive content before sharing and keep raw data out of logs.
+
 ## Request Checks
 
 - `smi` or `sequences` contains valid SMILES.
@@ -21,7 +26,8 @@ For `/generate`:
 - Generated list is unique or duplicates are reported.
 - For seed-constrained generation, compute similarity to the seed if RDKit is
   available.
-- Save `molmim_response.json` and `molmim_generated.smi`.
+- If both files are authorized, save `molmim_response.json` and
+  `molmim_generated.smi` in the selected directory.
 
 For `/embedding`:
 
@@ -42,7 +48,7 @@ For `/decode`:
 
 ## Suggested Live Validation
 
-This portable skill collection does not include live hosted/local validation harnesses. Save request and response artifacts from your own NIM calls and apply the checks above.
+This portable skill collection does not include live hosted/local validation harnesses. Apply the checks above to authorized results and keep only the requested artifacts.
 
 ## Scientific Caveats
 
