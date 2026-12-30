@@ -1,10 +1,14 @@
 ---
 name: cuequivariance-jax
-description: Use cuEquivariance JAX examples for package and device probes, optional pip installs in a venv, or logged CPU polynomial, layout and Flax checks.
+description: Use for individual examples of working with cuEquivariance in JAX. Local runs and package installation require approval.
 license: Apache-2.0
+permissions:
+  - file_write
+  - network
+  - shell
 metadata:
   author: Mario Geiger <mgeiger@nvidia.com>
-  tags: "jax, equivariance, tensor-products"
+  tags: "jax, equivariance, tensor-products, layouts, flax"
 ---
 
 # cuEquivariance in JAX
@@ -19,7 +23,9 @@ Required inputs: operation, SO3/O3 irreps, layout, batch shapes, dtype, device, 
 
 ## Instructions
 
-1. For guidance alone, skip commands. For requested execution, probe once and reuse working packages. Never recursively delete directories during setup or recovery.
+**Before execution**, explain the commands and get explicit approval. Probes run local code. Tests may write temporary scripts and private logs. The setup example creates a venv and lets pip download and execute code. Get separate approval for setup.
+
+1. Give advice by default. On request, probe once and reuse working packages. Never recursively delete directories.
 2. Select `method="naive"` for CPU; Flax is needed only for NNX. High-level dictionary blocks are `(..., mul, ir.dim)`; uniform CUDA arrays differ.
 3. Adapt one matching recipe into a script. Build descriptors outside transformed functions, broadcast leading input axes, and enable x64 **before array creation** for float64 checks.
 4. Finish any setup first. Run the selected example within the task's time limit. Inspect the exit status and numerical results before claiming success.
@@ -49,7 +55,7 @@ if "jax" in available:
 
 For approved installs, use the project lockfile or [CPU requirements](scripts/requirements.txt) and compatible core/frontend revisions. JAX 0.11.1 / Flax 0.12.10 require **Python >=3.12**: select a compatible interpreter for those pins. The standalone combination below also supports Python 3.11; it does not replace project pins. Imports alone do not establish compatibility: cuEquivariance 0.13.0 with JAX 0.12.0 fails polynomial execution with a `segmented_polynomial_dce` argument-count error.
 
-Only create a venv or install packages with explicit user authorization. Warn that pip can download and run third-party code, fill its cache and write a temporary environment. Use an unprivileged account, approved sources and the project's lockfile when available.
+For approved setup, allow space for pip's cache. Use an unprivileged account, approved sources and the project's lockfile when available.
 
 For isolation, reuse the new temporary directory for reruns. This Linux example needs pip 22.3+ and sets `JAX_PLATFORMS=cpu` for the child process only.
 
