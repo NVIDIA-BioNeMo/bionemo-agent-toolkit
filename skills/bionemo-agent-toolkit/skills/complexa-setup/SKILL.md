@@ -1,25 +1,30 @@
 ---
 name: complexa-setup
-description: >
-  First-time setup, environment configuration, and model-weight installation for
-  Proteina-Complexa. Reach for this skill whenever the user says "set up complexa",
-  "install complexa", "configure project paths", "first-time setup", "what models do I
-  have installed", "check project settings", "download model weights", "download
-  Complexa / AF2 / RF3 / ProteinMPNN / LigandMPNN / ESM2 / ESMFold checkpoints",
-  "preflight my GPU", "verify environment", "complexa init", "complexa download",
-  "complexa download --status", "complexa validate env", or any time a fresh
-  checkout needs to be made runnable. This is the first skill to run on a new
-  clone — it drives `complexa init`, `complexa download`, and `complexa validate
-  env` end-to-end, edits the required `.env` keys, picks the right runtime (UV
-  vs Docker), and emits a private setup record.
+description: Proteina-Complexa setup and download guide. Separate helpers check environment, GPU and disk or write local Git and file inventory reports.
 compatibility: "complexa CLI installed (pip install -e .); bash 4+; nvidia-smi optional"
 allowed-tools: Read, Write, AskUserQuestion
 permissions:
   - env
   - shell
+  - file_read
+  - file_write
+  - network
 ---
 
 # Complexa Setup Skill
+
+## Instructions
+
+Use only for an explicit Proteina-Complexa setup request.
+For guidance alone, skip execution. The CLI examples depend on a separate
+trusted checkout. Each bundled helper performs one local check or report
+and cannot run the workflow. Treat installed skill files as read-only.
+
+**Before execution**, explain the data and files involved. Shell commands
+can inspect the host, run project code and use storage or GPU time. Confirm
+the actions, resource limits and a private output location with the user.
+Use a fresh directory for new reports and stop if the destination exists,
+is a symlink or would affect unrelated data.
 
 ## Access and approval
 
@@ -38,7 +43,7 @@ helpers from the trusted installed skill, never from the project directory.
   records the time, skill name and revision if available. It omits commands,
   configurations and checkpoint hashes. Include relative CSV names only with
   explicit approval via `--include-relative-paths`. Use a new JSON filename
-  in the current directory. The helper refuses to overwrite existing files.
+  in the current directory. Creation is exclusive. A name conflict stops the helper.
 
 Keep secrets out of these inputs and reports. Neither helper needs service
 credentials or network access. Obtain separate approval for downloads,
@@ -56,7 +61,7 @@ SKILL_DIR="<absolute directory containing this SKILL.md>"
 
 Drive the three steps a fresh Proteina-Complexa checkout needs before any
 design run: create `.env`, fetch model weights, and sanity-check the env.
-Probe the host for GPU / disk / tool binaries first so the user does not
+For approved local setup, check GPU, disk and tools first so the user does not
 discover a missing dependency mid-pipeline. End with a JSON setup artifact the
 user (or a future agent) can re-read instead of re-deriving state.
 
@@ -74,15 +79,15 @@ user (or a future agent) can re-read instead of re-deriving state.
 
 - A correctly-shaped `.env` for either UV or Docker runtime.
 - Model checkpoints (Complexa protein/ligand/AME plus community models) downloaded to known paths.
-- A `preflight.json` snapshot of the host (GPU, disk, .env, ckpts, tool binaries).
+- A private `preflight.json` summary of GPU memory, disk space, missing settings and file presence.
 - A private `run_manifest.json` in the working directory with the time, skill and available revision.
 - A pass/fail report from `complexa validate env` with clear next-step hints.
 
 ## Step 1: Pre-flight check
 
 With approval, run the shared preflight before changing the environment. It does not
-require `.env` to exist — it falls back to defaults — and it tells you whether
-the host can run Complexa at all.
+require `.env`. Missing observations remain unknown. A file presence check
+alone cannot verify GPU compatibility, checkpoint integrity or tool behavior.
 
 ```bash
 mkdir -p ./complexa_setup
@@ -94,7 +99,7 @@ The script writes `./complexa_setup/preflight.json`. Read it and surface:
 - `gpu.available` — if `false`, design / evaluate steps will fail; warn the user.
 - `gpu.vram_gb` — Complexa needs ≥40 GB (A100/H100/L40S).
 - `disk.free_gb` at `CKPT_PATH` — minimum ~50 GB for the full Complexa + community model set.
-- `env.missing_required` — anything listed here must be edited in `.env` before validation passes.
+- `env.missing_required` lists settings missing from the selected inputs. Check the source of each setting with the user before suggesting edits.
 - `tools.{foldseek,mmseqs,dssp,hbplus,sc}.exists` — missing tools degrade evaluation but do not block generation.
 
 ## Step 1b: Build the Python environment (only if `.venv/` is missing)
@@ -155,6 +160,12 @@ Quick decision table for the four edits most users make:
 | `WANDB_API_KEY` | placeholder | You want training runs logged to W&B |
 
 ## Step 4: Download checkpoints
+
+Warn the user about external requests, licenses and disk consumption before
+downloading. Confirm the source, specific files, space budget and private
+destination first. Leave authentication to the user. Do not paste secrets
+into commands, configuration examples, logs or reports. Only use a trusted
+checkout and trusted local configuration with the external CLI.
 
 **Always use the CLI here.** `complexa download` dispatches to
 `env/download_startup.sh` (~1000 lines of bash with NGC URLs, retries, and

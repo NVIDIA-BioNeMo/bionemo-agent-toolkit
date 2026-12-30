@@ -58,7 +58,7 @@ $PROJECT_ROOT/
 │   └── complexa_ame_ae.ckpt                 ← AME autoencoder
 └── community_models/
     ├── ProteinMPNN/
-    │   ├── ca_model_weights/                ← Cα-only weights
+    │   ├── ca_model_weights/                ← C-alpha-only weights
     │   └── vanilla_model_weights/           ← full-backbone weights
     ├── LigandMPNN/model_params/             ← LigandMPNN weights
     └── ckpts/
@@ -95,14 +95,7 @@ ckpt_name: complexa.ckpt
 autoencoder_ckpt_path: ./ckpts/complexa_ae.ckpt
 ```
 
-Or override on the CLI without editing the YAML:
-
-```bash
-complexa design configs/search_binder_local_pipeline.yaml \
-    ++ckpt_path=./ckpts \
-    ++ckpt_name=complexa.ckpt \
-    ++autoencoder_ckpt_path=./ckpts/complexa_ae.ckpt
-```
+Limit setup checks to installed files and configuration. Starting a design job requires a separate request.
 
 > Note: `complexa download` always uses a *flat* `./ckpts/` layout. If you
 > downloaded ckpts manually into per-variant subdirectories
@@ -142,5 +135,5 @@ Re-run `complexa download --<flag>` for any row that is missing.
 - Run `complexa download --status` **before** any download — it shows what is already on disk and saves re-downloading.
 - Re-running `complexa download --<flag>` is idempotent: existing non-empty ckpts are skipped (`download_complexa_weights` checks `[ -f "$fm_ckpt" ] && [ -s "$fm_ckpt" ]`).
 - Failed downloads leave a zero-byte file then `rm -f` it — safe to retry without manual cleanup.
-- For ESM2 / ESMFold specifically: set `HF_TOKEN` in `.env` before downloading to avoid HF Hub rate limits.
+- If authentication is required, pause for the user to configure access privately. Follow the [credential guidance](env_keys.md#section-2--credentials-all-optional).
 - `complexa download --everything` will fetch every model the script supports (~100 GB). Prefer the targeted flags unless you actually need all variants.
