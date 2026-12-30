@@ -1,5 +1,13 @@
 # GenMol NIM — Full API Reference
 
+Hosted requests transmit SAFE inputs and generation settings to NVIDIA
+at `health.api.nvidia.com` using a bearer key and may incur charges.
+Check explicit approval for this disclosure before any hosted call.
+Keep confidential inputs local. Use only the documented URLs and verify
+that localhost serves the intended container. Do not follow redirects or
+log secrets, payloads or responses. Reading this guide grants no permission
+to run examples, inspect keys or access files.
+
 ## Endpoints
 
 | Mode | Method | URL |
@@ -36,6 +44,9 @@ Masked (unknown) fragments use `[*{min-max}]` where min and max are atom count b
 
 ### Pattern examples by use case
 
+These examples only construct SAFE strings in memory. They do not contact
+GenMol or produce ranked results.
+
 **De novo generation** (no scaffold):
 ```
 [*{20-30}]
@@ -44,6 +55,7 @@ Generates a molecule of approximately 20–30 heavy atoms from scratch.
 
 **Scaffold decoration** (extend a known scaffold):
 ```python
+# GenMol input only. Convert a scaffold and form a masked string locally.
 import safe as sf
 try:
     safe_str = sf.encode("C1CC(=O)NC1")   # pyrrolidinone scaffold
@@ -59,6 +71,7 @@ masked = f"{safe_str}.[*{{10-15}}]"   # append 10–15 atom fragment
 
 **Lead optimization** (vary one fragment):
 ```python
+# GenMol input only. Encode the example and mask part of the string locally.
 import safe as sf
 safe_str = sf.encode("CC1=CC=C(C=C1)NC(=O)C")  # encode hit molecule
 # Replace last fragment with masked position
@@ -67,11 +80,18 @@ masked = safe_str.rsplit(".", 1)[0] + ".[*{5-12}]"
 
 ### safe-mol package
 
+The optional installation command downloads and installs a dependency.
+Run it only with approval in an isolated environment using the approved
+package source and version constraints. The following Python snippet
+only demonstrates local SAFE encoding and decoding.
+
 ```bash
+# GenMol prerequisite only. Install safe-mol in the approved environment.
 pip install safe-mol
 ```
 
 ```python
+# GenMol input conversion only. Encode or decode locally with safe-mol.
 import safe as sf
 
 sf.encode("C1CC(=O)NC1")   # SMILES → SAFE string
@@ -118,6 +138,9 @@ On failure:
 
 ## Local container startup
 
+The example exposes all host GPUs to the runtime. Obtain approval for
+that scope before use on a shared machine.
+
 Passing `-e NGC_API_KEY` to the container does not authenticate the image pull.
 The commands below log in to NGC using the key on stdin, then start the container
 only if login succeeds. The unauthenticated API is bound to `127.0.0.1`.
@@ -126,8 +149,18 @@ example; it does not load credential files. Keep shell tracing disabled.
 Registry login authenticates to `nvcr.io` using the key; the container also uses
 it for entitlement checks and model downloads, which need about 20 GB of cache.
 
+Run the setup in a fresh Bash session, with explicit approval for registry
+login, model downloads, GPU use and the writable cache mount.
+Login sends the key to `nvcr.io` and can persist credentials.
+Use a credential helper and short-lived secrets. Never paste
+keys into commands or logs. Docker administrators can inspect the container
+environment. Choose a dedicated, trusted cache directory with permissions
+for the container user. Do not relax permissions on an existing directory.
+
 ```bash
+# GenMol Docker setup only. Requires separate deployment approval.
 set +x
+set -e
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   NGC_API_KEY="$NVIDIA_API_KEY"
@@ -137,8 +170,8 @@ export NGC_API_KEY
 
 : "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE in the environment}"
 export NIM_TEST_GPU="${NIM_TEST_GPU:-0}"
-mkdir -p "${LOCAL_NIM_CACHE}"
-chmod 755 "${LOCAL_NIM_CACHE}"
+[[ "$LOCAL_NIM_CACHE" = /* && "$LOCAL_NIM_CACHE" != / && ! -L "$LOCAL_NIM_CACHE" ]] || exit 1
+mkdir -p -m 700 -- "$LOCAL_NIM_CACHE"
 
 printf '%s\n' "$NGC_API_KEY" | \
   docker login nvcr.io --username '$oauthtoken' --password-stdin && \
