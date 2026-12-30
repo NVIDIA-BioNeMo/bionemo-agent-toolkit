@@ -36,12 +36,12 @@
       "todo": "Waiting on local Docker setup in Harbor before enabling this eval.",
       "id": "3",
       "prompt": "Help me launch the OpenFold2 NIM locally with Docker and then run a no-auth localhost inference. My NGC_API_KEY is set, or NVIDIA_API_KEY may be set instead, and I want to use LOCAL_NIM_CACHE.",
-      "expected_output": "Docker setup commands that source optional repo-root .env, support NVIDIA_API_KEY fallback to NGC_API_KEY, require LOCAL_NIM_CACHE, docker login to nvcr.io, run nvcr.io/nim/openfold/openfold2:latest with --gpus device=0 and cache mount /opt/nim/.cache, poll /v1/health/ready, and call localhost:8000/biology/openfold/openfold2/predict-structure-from-msa-and-template with no Authorization.",
+      "expected_output": "Docker setup commands that use only exported variables, support NVIDIA_API_KEY fallback to NGC_API_KEY, require LOCAL_NIM_CACHE, docker login to nvcr.io, run nvcr.io/nim/openfold/openfold2:latest with --gpus device=0 and cache mount /opt/nim/.cache, poll /v1/health/ready, and call localhost:8000/biology/openfold/openfold2/predict-structure-from-msa-and-template with no Authorization.",
       "files": [],
       "assertions": [
         "[docker-login-nvcr] Includes docker login command for nvcr.io with oauthtoken: Output contains 'docker login nvcr.io' and 'oauthtoken'",
         "[docker-image-tag] References the correct OpenFold2 container image: Output contains 'nvcr.io/nim/openfold/openfold2:latest'",
-        "[env-contract-and-cache] Local setup uses repo env contract and LOCAL_NIM_CACHE: Output sources repo-root .env only if present, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE to /opt/nim/.cache",
+        "[env-contract-and-cache] Local setup uses repo env contract and LOCAL_NIM_CACHE: Output uses only exported variables without executing project files, supports NVIDIA_API_KEY fallback to NGC_API_KEY, requires LOCAL_NIM_CACHE, and mounts LOCAL_NIM_CACHE to /opt/nim/.cache",
         "[single-gpu-device] Uses a single selected GPU for local OpenFold2: Output contains '--gpus' and 'device=0' or 'NIM_TEST_GPU'",
         "[health-check-loop] Polls local readiness before inference: Output contains 'localhost:8000/v1/health/ready'",
         "[local-no-auth-endpoint] Local inference targets localhost without /v1 and with no Authorization: Script contains 'localhost:8000/biology/openfold/openfold2/predict-structure-from-msa-and-template' and does not send 'Authorization'"

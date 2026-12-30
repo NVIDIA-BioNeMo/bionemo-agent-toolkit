@@ -1,6 +1,14 @@
 # OpenFold2 Examples
 
+Apply the [approval and storage rules](../SKILL.md#instructions) to
+the specific example you select.
+
 ## Hosted Sequence-Only Smoke Test
+
+This example sends the sequence with a bearer key to the NVIDIA service
+and saves `openfold2_response.json` in the current directory. Confirm both
+actions before running it in the selected private output directory with
+`umask 077`. A pre-existing file stops the write.
 
 ```python
 import os
@@ -10,24 +18,29 @@ import requests
 
 seq = "MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPT"
 url = "https://health.api.nvidia.com/v1/biology/openfold/openfold2/predict-structure-from-msa-and-template"
-headers = {
-    "Authorization": f"Bearer {os.getenv('NGC_API_KEY')}",
-    "Content-Type": "application/json",
-}
+token = os.environ.get("NGC_API_KEY")
+if not token or not token.isascii() or not token.isprintable() or any(c.isspace() for c in token):
+    raise SystemExit("Set a valid NGC_API_KEY for the hosted request")
+headers = {"Content-Type": "application/json"}
+headers["Authorization"] = f"Bearer {token}"
 payload = {
     "sequence": seq,
     "input_id": "kras_fragment",
     "selected_models": [1],
     "relax_prediction": False,
 }
-r = requests.post(url, headers=headers, json=payload, timeout=300)
+r = requests.post(url, headers=headers, allow_redirects=False, json=payload, timeout=300)
 r.raise_for_status()
 result = r.json()
-Path("openfold2_response.json").write_text(json.dumps(result, indent=2))
-print(result.keys())
+response_text = json.dumps(result, indent=2)
+if len(response_text.encode("utf-8")) > 64 * 1024 * 1024:
+    raise ValueError("Response exceeds the example export limit")
+with Path("openfold2_response.json").open("x", encoding="utf-8", newline="") as output:
+    output.write(response_text)
+print(len(result))
 ```
 
-## Hosted With A3M
+## Hosted A3M Payload Only
 
 ```python
 seq = "MTEYKLVVVGAGGVGKSALTIQLIQNHFVDEYDPT"
@@ -57,14 +70,16 @@ payload = {
     "input_id": "local_kras_fragment",
     "selected_models": [1],
 }
-r = requests.post(url, headers={"Content-Type": "application/json"}, json=payload, timeout=300)
+r = requests.post(url, headers={"Content-Type": "application/json"}, allow_redirects=False, json=payload, timeout=300)
 r.raise_for_status()
-print(r.json().keys())
+print(len(r.json()))
 ```
 
 ## Explicit mmCIF Template Skeleton
 
-Use a real template mmCIF for production. This pattern shows the field shape:
+This pattern only adds fields to an existing payload. It reads
+`template.cif` from the working directory, so confirm access to that
+file first. Reading a template does not authorize uploading it.
 
 ```python
 payload["use_templates"] = True

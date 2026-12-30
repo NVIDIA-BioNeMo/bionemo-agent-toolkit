@@ -1,5 +1,9 @@
 # OpenFold2 NIM API Reference
 
+See the [access requirements](../SKILL.md#instructions) before using
+these endpoints. Confirm whether the selected data may leave the local
+environment.
+
 ## Endpoints
 
 Hosted:
@@ -72,7 +76,12 @@ The build-page deploy example states that the response includes one prediction
 for each selected model parameter set, ordered by confidence. The API docs list
 JSON `200` and `422` responses but do not expose a detailed response schema.
 
-Robust client/script behavior:
+Responses can include confidential sequences, identifiers and derived
+structures. Confirm the authorized files and private output directory
+before writing. Use exclusive creation, a bounded storage budget and
+locally generated filenames. Never use response keys as paths.
+
+For an approved export, follow these steps.
 
 1. Save the full JSON response as `openfold2_response.json`.
 2. Recursively search the JSON for string fields that look like PDB (`ATOM`)
@@ -88,16 +97,28 @@ Image:
 
 - `nvcr.io/nim/openfold/openfold2:latest`
 
-Current docs also show the latest Enroot/HPC image tag as
-`nvcr.io/nim/openfold/openfold2:2.4.0`; keep Docker examples on `:latest`
-unless the user asks for a pinned version.
+The Enroot/HPC image reference is `nvcr.io/nim/openfold/openfold2:2.4.0`.
+For Docker, use the approved digest below.
 
 Startup:
 
+Run the setup in a fresh Bash session, with explicit approval for registry
+login, model downloads, GPU use and the writable cache mount.
+Login sends the key to `nvcr.io` and can persist credentials.
+Use a credential helper and short-lived secrets. Never paste
+keys into commands or logs. Docker administrators can inspect the container
+environment. Choose a dedicated, trusted cache directory with permissions
+for the container user. Do not relax permissions on an existing directory.
+
+The documented `:latest` tag can change. Supply the approved OpenFold2
+image digest as 64 lowercase hexadecimal digits in `OPENFOLD2_IMAGE_SHA256`
+from a trusted release record. Stop if it cannot be verified.
+
 ```bash
-set -a
-[ -f .env ] && . ./.env
-set +a
+# OpenFold2 Docker setup only. Requires separate deployment approval.
+set +x
+set -e
+[[ "${OPENFOLD2_IMAGE_SHA256:-}" =~ ^[a-f0-9]{64}$ ]] || exit 1
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
@@ -105,19 +126,19 @@ fi
 : "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY}"
 : "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE}"
 
-echo "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
 
 export NIM_TEST_GPU="${NIM_TEST_GPU:-0}"
-mkdir -p "${LOCAL_NIM_CACHE}"
-chmod 755 "${LOCAL_NIM_CACHE}"
+[[ "$LOCAL_NIM_CACHE" = /* && "$LOCAL_NIM_CACHE" != / && ! -L "$LOCAL_NIM_CACHE" ]] || exit 1
+mkdir -p -m 700 -- "$LOCAL_NIM_CACHE"
 
 docker run --rm --name openfold2 \
   --runtime=nvidia \
   --gpus "device=${NIM_TEST_GPU}" \
   -e NGC_API_KEY \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 8000:8000 \
-  nvcr.io/nim/openfold/openfold2:latest
+  -p 127.0.0.1:8000:8000 \
+  "nvcr.io/nim/openfold/openfold2@sha256:${OPENFOLD2_IMAGE_SHA256}"
 ```
 
 The cache target is `/opt/nim/.cache`. First startup downloads model
