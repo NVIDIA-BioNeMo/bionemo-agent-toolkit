@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Execute one Evo 2 generation request and save validated, reproducible outputs."""
 
 from __future__ import annotations
@@ -69,6 +71,29 @@ def validate_result(result: object, num_tokens: int) -> dict:
     }
 
 
+def local_origin(value: str) -> str:
+    """Accept only a bare service origin. Plain HTTP is restricted to loopback."""
+    if (not value.isascii() or not value.isprintable() or any(c in value for c in " \\?#%")):
+        raise ValueError("Invalid local service URL")
+    try:
+        parts = urlsplit(value)
+        host, port = parts.hostname, parts.port
+    except ValueError:
+        raise ValueError("Invalid local service host or port") from None
+    if (not host or parts.username is not None or parts.password is not None
+            or parts.path not in ("", "/") or parts.scheme not in ("http", "https")
+            or parts.netloc.endswith(":") or port == 0):
+        raise ValueError("Expected a bare HTTP(S) service origin with no credentials or path")
+    if parts.scheme == "http" and host not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError("Use HTTPS for approved non-loopback service origins")
+    authority = f"[{host}]" if ":" in host else host
+    if port is not None:
+        authority += f":{port}"
+    if authority != parts.netloc.lower():
+        raise ValueError("Expected a canonical host and optional port")
+    return f"{parts.scheme}://{authority}"
+
+
 def generate(args: argparse.Namespace) -> dict:
     sequence = clean_dna(args.sequence)
     if args.num_tokens < 1:
@@ -85,15 +110,12 @@ def generate(args: argparse.Namespace) -> dict:
         key = os.getenv("NGC_API_KEY")
         if not key:
             raise ValueError("Set NGC_API_KEY in the environment for hosted Evo 2")
+        if not all(33 <= ord(c) <= 126 for c in key):
+            raise ValueError("Invalid hosted credential")
         headers["Authorization"] = f"Bearer {key}"
         url = HOSTED_URL
     else:
-        base = os.getenv("EVO2_NIM_URL", "http://localhost:8000").rstrip("/")
-        parsed = urlsplit(base)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username or parsed.password:
-            raise ValueError("EVO2_NIM_URL must be an HTTP(S) service URL without embedded credentials")
-        if parsed.query or parsed.fragment:
-            raise ValueError("EVO2_NIM_URL must not include a query or fragment")
+        base = local_origin(os.getenv("EVO2_NIM_URL", "http://localhost:8000"))
         url = f"{base}/biology/arc/evo2/generate"
 
     payload = {
@@ -102,7 +124,7 @@ def generate(args: argparse.Namespace) -> dict:
         "random_seed": args.seed, "enable_sampled_probs": True,
         "enable_elapsed_ms_per_token": True,
     }
-    output = args.output_dir.resolve()
+    output = args.output_dir.absolute()
     paths = {name: output / filename for name, filename in {
         "request": "request.json", "response": "response.json",
         "raw_response": "response.raw",
@@ -110,17 +132,21 @@ def generate(args: argparse.Namespace) -> dict:
     }.items()}
     # Directory creation atomically reserves every artifact path for this run.
     try:
-        output.mkdir(parents=True, exist_ok=False)
+        output.mkdir(mode=0o700, parents=True, exist_ok=False)
     except FileExistsError as exc:
         raise FileExistsError("Output directory already exists; choose a new --output-dir for this request") from exc
     paths["request"].write_text(json.dumps(payload, indent=2) + "\n")
-    # Keep the endpoint and request visible without ever printing the credential.
+    # Keep inputs in the private request file, away from shared terminal logs.
     print(json.dumps({
-        "event": "request", "method": "POST", "url": url, "payload": payload,
+        "event": "request", "method": "POST", "mode": mode,
         "authentication": "Authorization: Bearer from NGC_API_KEY" if mode == "hosted" else "none",
     }), flush=True)
     start = time.monotonic()
-    response = requests.post(url, headers=headers, json=payload, timeout=(10, args.timeout), allow_redirects=False)
+    # Avoid implicit netrc credentials and proxy settings, including in local mode.
+    with requests.Session() as session:
+        session.trust_env = False
+        response = session.post(url, headers=headers, json=payload,
+                                timeout=(10, args.timeout), allow_redirects=False)
     wall_ms = round((time.monotonic() - start) * 1000)
     # Keep the exact body even when HTTP status, JSON parsing, or validation fails.
     paths["raw_response"].write_bytes(response.content)
@@ -144,7 +170,8 @@ def generate(args: argparse.Namespace) -> dict:
     summary = dict(metrics)
     sequence = result["sequence"]
     summary["sequence" if len(sequence) <= 256 else "sequence_preview"] = sequence[:256]
-    print(json.dumps(summary, indent=2), flush=True)
+    print(json.dumps({k: v for k, v in metrics.items() if k not in {"endpoint", "artifacts"}},
+                     indent=2), flush=True)
     return summary
 
 

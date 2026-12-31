@@ -1,13 +1,43 @@
 ---
 name: evo2-nim
 description: >
-  Generate and analyze DNA sequences using NVIDIA's Evo 2 BioNeMo NIM microservice. Use for Evo2/Evo 2, DNA generation, genomic sequence generation, hosted generation, local Docker deployment, local forward passes, layer outputs, logits, sampled probabilities, and BioNeMo NIM workflows.
+  Evo 2 NIM guide, generation client and private exports. Separate examples
+  cover local Docker access, readiness probes and forward output inspection.
 license: Apache-2.0 AND CC-BY-4.0
 compatibility: "requests>=2.28; numpy>=1.24"
-allowed-tools: Bash, Read, Write, AskUserQuestion
+allowed-tools: Read, Write, AskUserQuestion
+permissions:
+  - env
+  - network
+  - file_write
+  - shell
 ---
 
 # Evo 2 NIM
+
+## Access and approval
+
+The bundled client accepts plain HTTP only for `localhost`, `127.0.0.1`
+or `[::1]`. For other deployments confirm the trusted HTTPS origin with the
+user before sending data. Supply only the origin, without credentials, route,
+query or fragment. The client rejects redirects and bypasses environment
+proxies. Local mode never attaches a hosted key.
+
+The bundled `scripts/generate.py` reads `NIM_API_MODE` and `EVO2_NIM_URL`
+for routing and `NGC_API_KEY` for hosted authentication. It sends the
+request to the selected service. The input, raw response and result files
+are sensitive. Obtain permission for each transfer and for storing those
+files in a new private directory. The terminal summary omits sequence text.
+Limit shared diagnostics to the outcome and non-sensitive metadata. Check
+space and destination ownership before any writes.
+For planning or offline review, do not read keys, run the client or contact
+services. Before execution, confirm the destination, permission to transmit
+the supplied data, and the output path. Ask before any separate registry
+login, image pull or container launch. Never expose credentials in output.
+
+Keep the unauthenticated local port on loopback. Remote access requires
+explicit approval, a restricted network or firewall allowlist, and a TLS
+gateway enforcing authentication. Never expose the raw service publicly.
 
 Use Evo 2 for DNA generation and, locally, layer-output extraction. Load
 supplemental files only when needed:
@@ -34,8 +64,10 @@ a smoke test.
    `elapsed_ms`, sampled-probability summary, seed, and artifact paths from the
    successful run. Read the saved response or metrics if any result is unclear.
 
-If the request or validation fails, report the actual failure and any diagnostic
-files. Do not replace an unavailable API response with example values. For a
+If blocked before execution, report that no request was sent. Distinguish a
+transport failure, an HTTP error and an invalid response. Report only observed
+status codes and the files that actually exist. Never infer a credential issue
+from a timeout or imply that a saved request is a completed result. Do not replace an unavailable API response with example values. For a
 code-only request, provide the command without making an inference call.
 
 ## Choose Mode
@@ -117,26 +149,34 @@ compute capability 8.9 or higher.
   RTX 6000 Ada, and L40S.
 - Approximate disk: 110 GB for 40B, 50 GB for 7B.
 
-Use shell env first; source repo-root `.env` only if present. Do not invent a
-cache default or drop the `NVIDIA_API_KEY` fallback.
+Use only exported environment variables. Never execute a project configuration file. Do not invent a
+cache default or drop the `NVIDIA_API_KEY` fallback. Use a private absolute
+cache path under a trusted parent. Reject links and shared or unowned caches.
+Before launch, obtain the trusted image digest from the deployment owner and
+verify its release. The operator must approve registry credentials, storage,
+GPU use and the port. Docker administrators can inspect container environment
+variables. Use a short-lived credential and an approved credential store.
 
 ```bash
-set -a
-[ -f .env ] && . ./.env
-set +a
+set +x  # Keep credentials out of traces. Use exported variables only.
 
 if [ -z "${NGC_API_KEY:-}" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   export NGC_API_KEY="$NVIDIA_API_KEY"
 fi
 : "${NGC_API_KEY:?Set NGC_API_KEY or NVIDIA_API_KEY}"
 : "${LOCAL_NIM_CACHE:?Set LOCAL_NIM_CACHE}"
+[[ "${EVO2_IMAGE_SHA256:-}" =~ ^[a-f0-9]{64}$ ]] || exit 1
+[[ "$LOCAL_NIM_CACHE" == /* && "$LOCAL_NIM_CACHE" != *:* && ! -L "$LOCAL_NIM_CACHE" ]] || exit 1
+if [[ -e "$LOCAL_NIM_CACHE" ]]; then
+  [[ -d "$LOCAL_NIM_CACHE" && -O "$LOCAL_NIM_CACHE" && $(stat -c %a -- "$LOCAL_NIM_CACHE") == 700 ]] || exit 1
+else
+  mkdir -m 700 -- "$LOCAL_NIM_CACHE" || exit 1
+fi
 
-echo "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+printf '%s\n' "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin || exit 1
 
 # 40B default: 0,1 for 2x H100; set 0 for a single H200.
 export NIM_TEST_GPUS="${NIM_TEST_GPUS:-0,1}"
-mkdir -p "${LOCAL_NIM_CACHE}"
-chmod 700 "${LOCAL_NIM_CACHE}"   # owner-only; if the NIM runs as a different UID, add -u "$(id -u)" to docker run
 
 # For 7B: export NIM_VARIANT=7b; export NIM_TEST_GPUS="${NIM_TEST_GPUS:-0}"
 docker run --rm -it --name evo2-nim \
@@ -145,8 +185,8 @@ docker run --rm -it --name evo2-nim \
   -e NGC_API_KEY \
   -e NIM_VARIANT \
   -v "${LOCAL_NIM_CACHE}:/opt/nim/.cache" \
-  -p 8000:8000 \
-  nvcr.io/nim/arc/evo2:2
+  -p 127.0.0.1:8000:8000 \
+  "nvcr.io/nim/arc/evo2@sha256:${EVO2_IMAGE_SHA256}"
 ```
 
 Readiness:
@@ -161,6 +201,10 @@ attention backend, treat it as outside the current validated matrix and rerun
 on a documented GPU/runtime.
 
 ## Local Forward Pass
+
+This separate example sends sensitive data and writes a binary file. Confirm
+the exact service and output path first. Use a private working directory,
+`umask 077` and a trusted service. Reject redirects and unexpected responses.
 
 Forward returns base64-encoded NPZ tensors.
 
@@ -188,10 +232,13 @@ response = requests.post(
     headers={"Content-Type": "application/json"},
     json=payload,
     timeout=300,
+    allow_redirects=False,
 )
+if 300 <= response.status_code < 400:
+    raise RuntimeError("Unexpected redirect")
 response.raise_for_status()
 npz_bytes = base64.b64decode(response.json()["data"])
-with open("evo2_forward_outputs.npz", "wb") as handle:
+with open("evo2_forward_outputs.npz", "xb") as handle:
     handle.write(npz_bytes)
 arrays = np.load(io.BytesIO(npz_bytes), allow_pickle=False)
 for name in arrays.files:
