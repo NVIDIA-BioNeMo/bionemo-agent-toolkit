@@ -3,7 +3,9 @@
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-Use the relevant section for force conversion, integration policy or restart.
+Use this reference when adapting a specific OpenMM System to cuPotential
+or testing its checkpoint restart. Route plugin installation issues to
+`cupotential-install` and speed comparisons to `cupotential-benchmark`.
 The API notes below were checked against source 0.3.5. Verify version-specific
 features in the installed plugin before applying them.
 
@@ -90,17 +92,17 @@ checkpoint restart. It never imports cuPotential or creates a CUDA Context.
 Its stock integrator retains the explicit COM remover. Its NPT control uses
 stock `MonteCarloBarostat`; native cuPotential policies still need GPU testing.
 
-If stock OpenMM is absent and an isolated installation is permitted, use the
-selected compatible interpreter to create a new environment, for example:
+Run the CPU test in a trusted environment that already has stock OpenMM.
+If OpenMM is missing, stop and report the required dependency. A test
+request does not authorize modifying the Python environment or downloading
+packages. Ask the user to select an approved interpreter. When separate
+setup is requested, discuss installation source, disk use and isolation
+before changing the environment.
 
-```bash
-python3 -m venv /workspace/output/openmm-cpu-env
-/workspace/output/openmm-cpu-env/bin/python -m pip install 'openmm==8.4.0.post2'
-```
-
-The base OpenMM package suffices; CUDA extras are unnecessary for this control.
-Resolve the helper from the installed skill directory. The output must be a new
-directory; preserve earlier results and their failures:
+Replace `python` below with that interpreter. Resolve the helper from the
+installed skill directory. Only run with permission to use CPU time, launch a second
+Python process and write private JSON, XML and checkpoint files. The output
+directory must be new. Preserve earlier results and failures.
 
 ```bash
 python -B /path/to/cupotential-openmm/scripts/run_cpu_reference.py run \
@@ -118,17 +120,23 @@ cuPotential CUDA execution and candidate-versus-reference accuracy untested.
 If CPU execution also fails, retain the exception and report that check as failed
 or unavailable; prepared code alone is not a completed CPU run.
 
-## Save and resume
+## Save and resume with CUDA
 
-Keep a compatible System definition, integrator definition and binary checkpoint
-together with the runtime/OpenMM versions, precision and device identity:
+Use this example only for an approved CUDA run. It saves files locally
+and restores the state in the same Python process. The separate CPU
+control above uses a new process and provides different evidence.
+
+The optional save example creates a new directory with two XML files and a
+binary checkpoint containing simulation state. Confirm the private destination
+before writing. Keep the versions, precision and device identity with the run.
+Restore only trusted files with authorization to create a CUDA Context.
 
 ```python
 from pathlib import Path
 
 def save_restart(context, directory):
     directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
     (directory / "system.xml").write_text(
         mm.XmlSerializer.serialize(context.getSystem()))
     (directory / "integrator.xml").write_text(

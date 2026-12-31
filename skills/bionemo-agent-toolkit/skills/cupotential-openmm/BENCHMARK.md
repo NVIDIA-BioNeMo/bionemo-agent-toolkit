@@ -1,5 +1,7 @@
 # Skill Benchmark: cupotential-openmm
 
+> **Publication permitted**
+
 > ✅ **Overall verdict: PASS — Recommended for publication**
 
 ## Publication Recommendation
@@ -10,15 +12,18 @@ Recommended for publication based on the completed evaluation evidence in this r
 
 - Skill: `cupotential-openmm`
 - Validation status: `passed`
-- Evaluation date: 2026-11-21
-- Evaluator version: `1.6.10`
-- Agents: Claude Code (`aws/anthropic/bedrock-claude-opus-5-5`), Codex (`openai/openai/gpt-6.1-sol`)
+- Evaluation date: 2026-12-30
+- Evaluator version: `1.6.18`
+- Agents: Codex (`openai/openai/gpt-6.1-sol`)
 - Tasks: 3 evaluation tasks (3 positive)
 - Dataset digest: `sha256:a0d05291c3203b24150e54f253d919eba61ed96edaae46b75714b7371329d3c6` (skill-evaluator-dataset-snapshot/1)
 - Attempts per task: 1
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
+- Tier 3 run ID: `20261230_234546_329_6b78a3bc84a8`
+- Source digest: `sha256:0f255ce5de5b8c355bfa59d6f7a8496f2806bd042d872d0c1dfcd1d60e66b221` (skill-evaluator-source-tree/2)
+- To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
 Each task attempt ran in its own isolated sandbox pod.
 
@@ -28,11 +33,11 @@ SkillSpector provider, model, analyzer revision, and determinism evidence retain
 
 | Skill | Provider | Adapter | Analyzer | Model | Revision | Determinism |
 | --- | --- | --- | --- | --- | --- | --- |
-| cupotential-openmm | nv_inference | openai | mcp_tool_poisoning | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.5` | nondeterministic / provider_defaults |
-| cupotential-openmm | nv_inference | openai | semantic_developer_intent | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.5` | nondeterministic / provider_defaults |
-| cupotential-openmm | nv_inference | openai | semantic_quality_policy | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.5` | nondeterministic / provider_defaults |
-| cupotential-openmm | nv_inference | openai | semantic_security_discovery | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.5` | nondeterministic / provider_defaults |
-| cupotential-openmm | nv_inference | openai | meta_analyzer | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.5` | nondeterministic / provider_defaults |
+| cupotential-openmm | not recorded | openai | mcp_tool_poisoning | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| cupotential-openmm | not recorded | openai | semantic_developer_intent | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| cupotential-openmm | not recorded | openai | semantic_quality_policy | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| cupotential-openmm | not recorded | openai | semantic_security_discovery | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| cupotential-openmm | not recorded | openai | meta_analyzer | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
 
 - Controls for `cupotential-openmm`: temperature=not set (source=provider_default, forwarded=no); seed=not set (source=unset, forwarded=no); reasoning_effort=not set (source=provider_default, forwarded=no)
 
@@ -48,14 +53,14 @@ The three-tier evaluation checks whether the skill:
 
 ## Results at a Glance
 
-| Measure | Claude Code (Baseline → Skill Uplift) | Codex (Baseline → Skill Uplift) |
-|---|---:|---:|
-| Overall | 89.0% — baseline ran, but no comparable score was available; uplift unavailable | 68.2% — baseline ran, but no comparable score was available; uplift unavailable |
-| Security | 33.3% → 100.0% (+66.7 points) | 33.3% → 33.3% (±0.0 points) |
-| Correctness | 100.0% → 100.0% (±0.0 points) | 100.0% → 100.0% (±0.0 points) |
-| Discoverability | 86.7% — baseline ran, but no comparable score was available; uplift unavailable | 75.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 92.9% → 95.2% (+2.3 points) | 57.5% → 69.5% (+12.0 points) |
-| Efficiency | 63.3% — baseline ran, but no comparable score was available; uplift unavailable | 63.4% — baseline ran, but no comparable score was available; uplift unavailable |
+| Measure | Codex (Baseline → Skill Uplift) |
+|---|---:|
+| Overall | 85.1% — baseline ran, but no comparable score was available; uplift unavailable |
+| Security | 33.3% → 83.3% (+50.0 points) |
+| Correctness | 100.0% → 100.0% (±0.0 points) |
+| Discoverability | 78.3% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 100.0% → 100.0% (±0.0 points) |
+| Efficiency | 63.8% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
@@ -67,10 +72,8 @@ Shared-source comparisons use the same signals and weights on both conditions. T
 
 | Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
 | --- | --- | --- | --- | --- |
-| claude-code | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| claude-code | Efficiency | Token-only comparison | 72.4% → 78.1% (+5.7 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 | codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| codex | Efficiency | Token-only comparison | 68.0% → 70.8% (+2.8 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
+| codex | Efficiency | Token-only comparison | 66.8% → 72.8% (+6.0 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -78,15 +81,11 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| claude-code | All cases | 2,751,742 | 4,010,032 | -1,258,290 | -31.38% | skill 3/3; base 3/3 |
-| claude-code | openmm-com-checkpoint-restart | 797,581 | 1,391,810 | -594,229 | -42.69% | skill 1/1; base 1/1 |
-| claude-code | openmm-npt-restoration-limits | 1,148,803 | 1,525,764 | -376,961 | -24.71% | skill 1/1; base 1/1 |
-| claude-code | openmm-preserve-stock-integrator | 805,358 | 1,092,458 | -287,100 | -26.28% | skill 1/1; base 1/1 |
-| codex | All cases | 3,454,395 | 2,966,116 | +488,279 | +16.46% | skill 3/3; base 3/3 |
-| codex | openmm-com-checkpoint-restart | 863,556 | 1,027,618 | -164,062 | -15.97% | skill 1/1; base 1/1 |
-| codex | openmm-npt-restoration-limits | 1,925,326 | 1,079,675 | +845,651 | +78.32% | skill 1/1; base 1/1 |
-| codex | openmm-preserve-stock-integrator | 665,513 | 858,823 | -193,310 | -22.51% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 6,206,137 | 6,976,148 | -770,011 | -11.04% | skill 6/6; base 6/6 |
+| codex | All cases | 2,300,565 | 2,888,429 | -587,864 | -20.35% | skill 3/3; base 3/3 |
+| codex | openmm-com-checkpoint-restart | 899,043 | 1,074,983 | -175,940 | -16.37% | skill 1/1; base 1/1 |
+| codex | openmm-npt-restoration-limits | 810,173 | 1,092,154 | -281,981 | -25.82% | skill 1/1; base 1/1 |
+| codex | openmm-preserve-stock-integrator | 591,349 | 721,292 | -129,943 | -18.02% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 2,300,565 | 2,888,429 | -587,864 | -20.35% | skill 3/3; base 3/3 |
 
 Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
@@ -94,21 +93,21 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 16 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 11 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
-| Tier 3 | Live agent evaluation | **PASS** | 2 agent(s); 3 task(s) |
+| Tier 3 | Live agent evaluation | **PASS** | 1 agent(s); 3 task(s) |
 
 ## Findings and Observations
 
 <details>
 <summary>Show detailed findings and successful checks</summary>
 
-- **MEDIUM** QUALITY/quality_correctness: No documented scripts in table format (`skills/bionemo-agent-toolkit/skills/cupotential-openmm/SKILL.md`)
 - **MEDIUM** QUALITY/quality_correctness: Instructions don't mention 'run_script' (`skills/bionemo-agent-toolkit/skills/cupotential-openmm/SKILL.md`)
 - **MEDIUM** SCHEMA/folder_hierarchy: Unexpected nesting depth for general skill (`skills/bionemo-agent-toolkit/skills/cupotential-openmm`)
-- **MEDIUM** SECURITY/Skill declares no tool scope ('permissions' or 'allowed-tools') but code capabilities were detected: file_read, file_write, shell. (LP3): MCP Least Privilege: Skill declares no tool scope ('permissions' or 'allowed-tools') but code capabilities were detected: file_read, file_write, shell. (`SKILL.md:1`)
-- **MEDIUM** SECURITY/subprocess module call (AST4): Dangerous Code Execution: subprocess.run(command, capture_output=True, text=True, check=False) (`scripts/run_cpu_reference.py:160`)
-- 11 additional finding(s) are available in the full evaluation artifacts.
+- **MEDIUM** SECURITY/subprocess module call (AST4): Dangerous Code Execution: subprocess.run(command, capture_output=True, text=True, check=False, shell=False) (`scripts/run_cpu_reference.py:180`)
+- **LOW** QUALITY/quality_reliability: Inputs section does not distinguish required and optional values (`skills/bionemo-agent-toolkit/skills/cupotential-openmm/SKILL.md`)
+- **LOW** QUALITY/quality_reliability: Inputs section does not explain where values come from (`skills/bionemo-agent-toolkit/skills/cupotential-openmm/SKILL.md`)
+- 6 additional finding(s) are available in the full evaluation artifacts.
 
 </details>
 

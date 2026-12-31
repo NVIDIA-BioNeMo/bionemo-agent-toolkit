@@ -2,10 +2,22 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Run a stock OpenMM CPU control; never evaluates cuPotential or CUDA.
+"""Run stock OpenMM on CPU or Reference to test a checkpoint in a fresh process.
 
-Accepts the bundled synthetic system.json model. Uses only the selected
-interpreter's OpenMM installation and the standard library. Installs nothing.
+Requires preinstalled OpenMM. This control never evaluates cuPotential or CUDA.
+
+Usage:
+    python run_cpu_reference.py run --model system.json --output NEW_DIR
+Arguments:
+    Use the bundled synthetic model format. Options select the ensemble,
+    platform, initial steps and resumed steps. Run launches a second Python
+    process in restore mode against its own trusted output directory.
+Output:
+    Run creates a new directory and writes the input, JSON reports and logs,
+    XML definitions and a binary checkpoint. Allow disk space for private
+    simulation data. Restore adds state and comparison files there.
+Exit codes:
+    0 for success, 1 for a runtime failure, 2 for invalid CLI arguments.
 """
 
 import argparse
@@ -16,6 +28,9 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+
+DEFAULT_STEPS = 100
+DEFAULT_RESUME_STEPS = 40
 
 
 def write(path, value):
@@ -41,9 +56,10 @@ def build(model, ensemble):
         system.addConstraint(*row["particles"], row["distance_nm"])
     spec = model["nonbonded"]
     force = mm.NonbondedForce()
-    if spec["method"] not in {"PME", "LJPME"}:
+    methods = {"PME": mm.NonbondedForce.PME, "LJPME": mm.NonbondedForce.LJPME}
+    if spec["method"] not in methods:
         raise ValueError("Expected the supplied PME/LJPME model")
-    force.setNonbondedMethod(getattr(mm.NonbondedForce, spec["method"]))
+    force.setNonbondedMethod(methods[spec["method"]])
     force.setCutoffDistance(spec["cutoff_nm"])
     force.setEwaldErrorTolerance(spec["ewald_error_tolerance"])
     force.setUseSwitchingFunction(spec["switching"])
@@ -117,7 +133,10 @@ def restore(args):
 
 def run(args):
     directory = Path(args.output)
-    directory.mkdir(parents=True, exist_ok=False)
+    print("Warning: creating a private output directory for the model, simulation state, "
+          "checkpoint and logs. A second Python process will test restoration. "
+          "Its stdout and stderr will be saved. Keep these files private.", file=sys.stderr)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
     try:
         raw = Path(args.model).read_bytes()
         model = json.loads(raw)
@@ -157,7 +176,8 @@ def run(args):
         del context, integrator, system
         command = [sys.executable, "-B", str(Path(__file__).resolve()), "restore", "--output", str(directory.resolve())]
         write(directory / "commands.json", {"initial": sys.argv, "restore": command})
-        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        print("Starting the restore process and recording its output.", file=sys.stderr)
+        result = subprocess.run(command, capture_output=True, text=True, check=False, shell=False)
         write(directory / "subprocess_result.json", {"returncode": result.returncode,
               "stdout": result.stdout, "stderr": result.stderr})
         if result.returncode:
@@ -175,13 +195,14 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="mode", required=True)
-    execute = subparsers.add_parser("run")
+    execute = subparsers.add_parser(
+        "run", description="Run stock OpenMM, write results and launch a second process for restore.")
     execute.add_argument("--model", required=True)
-    execute.add_argument("--output", required=True, help="New directory; existing runs are preserved")
+    execute.add_argument("--output", required=True, help="Create a new directory for JSON, XML, logs and checkpoint files")
     execute.add_argument("--ensemble", choices=["nvt", "npt"], default="nvt")
     execute.add_argument("--platform", choices=["CPU", "Reference"], default="CPU")
-    execute.add_argument("--steps", type=int, default=100)
-    execute.add_argument("--resume-steps", type=int, default=40)
+    execute.add_argument("--steps", type=int, default=DEFAULT_STEPS)
+    execute.add_argument("--resume-steps", type=int, default=DEFAULT_RESUME_STEPS)
     resume = subparsers.add_parser("restore")
     resume.add_argument("--output", required=True)
     args = parser.parse_args()
