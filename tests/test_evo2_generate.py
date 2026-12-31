@@ -221,7 +221,14 @@ class GenerateTests(unittest.TestCase):
         self.assertEqual(received[0][0], "/biology/arc/evo2/generate")
         self.assertNotIn("Authorization", received[0][1])
         self.assertEqual(received[0][2]["sequence"], "ACGT")
-        self.assertIn('"sequence": "ACGTACGT"', result.stdout)
+        saved = json.loads((self.output / "response.json").read_text())
+        self.assertEqual(saved["sequence"], response_data()["sequence"])
+        for stream in (result.stdout, result.stderr):
+            self.assertNotIn(received[0][2]["sequence"], stream)
+            self.assertNotIn(saved["sequence"], stream)
+            self.assertNotIn('"sequence_preview"', stream)
+            self.assertNotIn(env["NGC_API_KEY"], stream)
+        self.assertIn('"generated_bases": 8', result.stdout)
         self.assertIn('"elapsed_ms": 125', result.stdout)
         self.assertEqual(json.loads((self.output / "metrics.json").read_text())["generated_bases"], 8)
 
