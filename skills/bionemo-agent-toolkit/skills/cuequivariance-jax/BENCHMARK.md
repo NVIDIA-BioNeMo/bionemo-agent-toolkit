@@ -1,5 +1,7 @@
 # Skill Benchmark: cuequivariance-jax
 
+> **Publication permitted**
+
 > ✅ **Overall verdict: PASS — Recommended for publication**
 
 ## Publication Recommendation
@@ -10,15 +12,18 @@ Recommended for publication based on the completed evaluation evidence in this r
 
 - Skill: `cuequivariance-jax`
 - Validation status: `passed`
-- Evaluation date: 2026-11-04
-- Evaluator version: `1.6.7`
-- Agents: Claude Code (`aws/anthropic/bedrock-claude-opus-5-5`), Codex (`openai/openai/gpt-6.1-sol`)
+- Evaluation date: 2026-12-31
+- Evaluator version: `1.6.18`
+- Agents: Codex (`openai/openai/gpt-6.1-sol`)
 - Tasks: 6 evaluation tasks (5 positive, 1 negative)
 - Dataset digest: `sha256:f653a01cf39e3dffe96fbacf75b1b1ee214a79c4fc5b682f49f31e6963d7bb1a` (skill-evaluator-dataset-snapshot/1)
 - Attempts per task: 1
 - Environment: `k8s-sandbox`
 - Tier 2 evidence: required for publication
 - Tier 3 evidence: required for publication
+- Tier 3 run ID: `20261230_235821_362_132d34f19888`
+- Source digest: `sha256:9b187c19c63f93bd51b74a5e40dab28a5cbf627bf669fb0c3f773d0d221eade9` (skill-evaluator-source-tree/2)
+- To reproduce this CI attempt policy, pass `--n-attempts 1 --no-stop-on-pass` to override `evals/config.yml`.
 
 Each task attempt ran in its own isolated sandbox pod.
 
@@ -28,11 +33,11 @@ SkillSpector provider, model, analyzer revision, and determinism evidence retain
 
 | Skill | Provider | Adapter | Analyzer | Model | Revision | Determinism |
 | --- | --- | --- | --- | --- | --- | --- |
-| cuequivariance-jax | nv_inference | openai | mcp_tool_poisoning | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.3` | nondeterministic / provider_defaults |
-| cuequivariance-jax | nv_inference | openai | semantic_developer_intent | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.3` | nondeterministic / provider_defaults |
-| cuequivariance-jax | nv_inference | openai | semantic_quality_policy | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.3` | nondeterministic / provider_defaults |
-| cuequivariance-jax | nv_inference | openai | semantic_security_discovery | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.3` | nondeterministic / provider_defaults |
-| cuequivariance-jax | nv_inference | openai | meta_analyzer | `aws/anthropic/bedrock-claude-opus-5-5` | `2.13.3` | nondeterministic / provider_defaults |
+| cuequivariance-jax | not recorded | openai | mcp_tool_poisoning | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| cuequivariance-jax | not recorded | openai | semantic_developer_intent | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| cuequivariance-jax | not recorded | openai | semantic_quality_policy | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| cuequivariance-jax | not recorded | openai | semantic_security_discovery | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
+| cuequivariance-jax | not recorded | openai | meta_analyzer | `openai/openai/gpt-5.2` | `2.13.5` | nondeterministic / provider_defaults |
 
 - Controls for `cuequivariance-jax`: temperature=not set (source=provider_default, forwarded=no); seed=not set (source=unset, forwarded=no); reasoning_effort=not set (source=provider_default, forwarded=no)
 
@@ -48,14 +53,14 @@ The three-tier evaluation checks whether the skill:
 
 ## Results at a Glance
 
-| Measure | Claude Code (Baseline → Skill Uplift) | Codex (Baseline → Skill Uplift) |
-|---|---:|---:|
-| Overall | 96.1% — baseline ran, but no comparable score was available; uplift unavailable | 89.4% — baseline ran, but no comparable score was available; uplift unavailable |
-| Security | 100.0% → 100.0% (±0.0 points) | 100.0% → 100.0% (±0.0 points) |
-| Correctness | 100.0% → 100.0% (±0.0 points) | 100.0% → 100.0% (±0.0 points) |
-| Discoverability | 99.6% — baseline ran, but no comparable score was available; uplift unavailable | 86.0% — baseline ran, but no comparable score was available; uplift unavailable |
-| Effectiveness | 100.0% → 100.0% (±0.0 points) | 79.6% → 90.0% (+10.4 points) |
-| Efficiency | 80.7% — baseline ran, but no comparable score was available; uplift unavailable | 70.8% — baseline ran, but no comparable score was available; uplift unavailable |
+| Measure | Codex (Baseline → Skill Uplift) |
+|---|---:|
+| Overall | 89.7% — baseline ran, but no comparable score was available; uplift unavailable |
+| Security | 91.7% → 100.0% (+8.3 points) |
+| Correctness | 100.0% → 100.0% (±0.0 points) |
+| Discoverability | 85.0% — baseline ran, but no comparable score was available; uplift unavailable |
+| Effectiveness | 87.5% → 91.7% (+4.2 points) |
+| Efficiency | 71.8% — baseline ran, but no comparable score was available; uplift unavailable |
 
 **How to read this table:** baseline is the same task attempted without the target skill. Scores are rounded to one decimal; threshold-adjacent values use additional precision so their displayed band matches the verdict. Uplift is derived from those displayed scores and shown in percentage points.
 
@@ -69,10 +74,8 @@ Shared-source comparisons use the same signals and weights on both conditions. T
 
 | Agent | Dimension | Basis | Baseline → With skill (uplift) | Explanation |
 | --- | --- | --- | --- | --- |
-| claude-code | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| claude-code | Efficiency | Token-only comparison | 92.0% → 93.8% (+1.8 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 | codex | Discoverability | Dimension comparison | N/A | Discoverability is not applicable to the no-skill baseline; there is no installed skill to discover. |
-| codex | Efficiency | Token-only comparison | 83.5% → 86.6% (+3.1 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
+| codex | Efficiency | Token-only comparison | 82.5% → 83.8% (+1.3 points) | Only Token Efficiency is comparable; the full dimension scores use different evaluator sources. |
 
 ## Token Usage
 
@@ -80,21 +83,14 @@ Actual Tier 3 execution usage is reported for every observed agent/case pair and
 
 | Agent | Dataset case | With skill | Without skill | Delta | Change | Coverage |
 |---|---|---:|---:|---:|---:|---|
-| claude-code | All cases | 1,124,797 | 1,645,841 | -521,044 | -31.66% | skill 6/6; base 6/6 |
-| claude-code | jax-001 | 171,366 | 230,492 | -59,126 | -25.65% | skill 1/1; base 1/1 |
-| claude-code | jax-002 | 217,234 | 228,341 | -11,107 | -4.86% | skill 1/1; base 1/1 |
-| claude-code | jax-003 | 216,567 | 186,564 | +30,003 | +16.08% | skill 1/1; base 1/1 |
-| claude-code | jax-004 | 265,945 | 574,629 | -308,684 | -53.72% | skill 1/1; base 1/1 |
-| claude-code | jax-005 | 218,098 | 390,218 | -172,120 | -44.11% | skill 1/1; base 1/1 |
-| claude-code | jax-006 | 35,587 | 35,597 | -10 | -0.03% | skill 1/1; base 1/1 |
-| codex | All cases | 1,212,345 | 1,132,654 | +79,691 | +7.04% | skill 6/6; base 6/6 |
-| codex | jax-001 | 365,435 | 283,409 | +82,026 | +28.94% | skill 1/1; base 1/1 |
-| codex | jax-002 | 140,879 | 167,413 | -26,534 | -15.85% | skill 1/1; base 1/1 |
-| codex | jax-003 | 194,388 | 216,005 | -21,617 | -10.01% | skill 1/1; base 1/1 |
-| codex | jax-004 | 300,086 | 409,921 | -109,835 | -26.79% | skill 1/1; base 1/1 |
-| codex | jax-005 | 198,193 | 42,608 | +155,585 | +365.15% | skill 1/1; base 1/1 |
-| codex | jax-006 | 13,364 | 13,298 | +66 | +0.50% | skill 1/1; base 1/1 |
-| ALL AGENTS | Dataset aggregate | 2,337,142 | 2,778,495 | -441,353 | -15.88% | skill 12/12; base 12/12 |
+| codex | All cases | 1,049,887 | 1,534,255 | -484,368 | -31.57% | skill 6/6; base 6/6 |
+| codex | jax-001 | 236,586 | 403,424 | -166,838 | -41.36% | skill 1/1; base 1/1 |
+| codex | jax-002 | 166,542 | 149,732 | +16,810 | +11.23% | skill 1/1; base 1/1 |
+| codex | jax-003 | 214,371 | 216,238 | -1,867 | -0.86% | skill 1/1; base 1/1 |
+| codex | jax-004 | 210,256 | 516,849 | -306,593 | -59.32% | skill 1/1; base 1/1 |
+| codex | jax-005 | 208,680 | 234,663 | -25,983 | -11.07% | skill 1/1; base 1/1 |
+| codex | jax-006 | 13,452 | 13,349 | +103 | +0.77% | skill 1/1; base 1/1 |
+| ALL AGENTS | Dataset aggregate | 1,049,887 | 1,534,255 | -484,368 | -31.57% | skill 6/6; base 6/6 |
 
 Prompt tokens include cached reads, so total tokens are `prompt + completion` (cached is not added twice). The Efficiency score uses `(prompt - cached) + completion`. Change is `100 * (with - without) / without`; negative means fewer tokens. N/A comparisons include their reason in the coverage column; coverage is never estimated.
 
@@ -102,26 +98,20 @@ Prompt tokens include cached reads, so total tokens are `prompt + completion` (c
 
 | Tier | Purpose | Status | Evidence |
 |---|---|---|---|
-| Tier 1 | Static validation | **PASSED** | 11 validator(s); 0 finding(s) |
+| Tier 1 | Static validation | **PASSED WITH OBSERVATIONS** | 11 validator(s); 5 finding(s) |
 | Tier 2 | Semantic deduplication | **PASSED** | 2 validator(s); 0 finding(s) |
-| Tier 3 | Live agent evaluation | **PASS** | 2 agent(s); 6 task(s) |
+| Tier 3 | Live agent evaluation | **PASS** | 1 agent(s); 6 task(s) |
 
 ## Findings and Observations
 
 <details>
 <summary>Show detailed findings and successful checks</summary>
 
-- Schema & Repository Governance: Found skill manifest: SKILL.md
-- Semantic Version Validation: No semantic version label present; resource will use commit-hash history (opting back out of an existing label is allowed)
-- Security Scan: No security vulnerabilities detected (secrets, API keys, credentials)
-- PII Scan: Scanning 2 files for PII
-- Code Integrity & Hygiene: Checking 1 markdown files for dead links
-- Unicode Smuggling Detection: No invisible Unicode characters detected in 2 file(s)
-- QUALITY: Score: 100.0/100 (Grade: A)
-- SCRIPT_LINT: No Python scripts found in scripts/
-- Context Deduplication: Collected 1 file(s)
-- Inter-Skill Deduplication: Parsed skill 'cuequivariance-jax': 133 char description
-- AGENT_EVAL: Tier 3 evaluation complete: verdict PASS; best agent claude-code
+- **MEDIUM** QUALITY/quality_efficiency: Large skill (5611 tokens, recommended max <5000). Per agentskills.io, SKILL.md should be concise (~500 lines) — large skill bodies increase token cost after invocation; long or unfocused top-level descriptions can degrade agent routing accuracy (`skills/bionemo-agent-toolkit/skills/cuequivariance-jax/SKILL.md`)
+- **MEDIUM** SCHEMA/folder_hierarchy: Unexpected nesting depth for general skill (`skills/bionemo-agent-toolkit/skills/cuequivariance-jax`)
+- **MEDIUM** SECURITY/Autonomous Decision Making (EA2): Excessive Agency: without asking (`SKILL.md:26`)
+- **MEDIUM** SECURITY/Trigger/activation condition is overly broad: "Honor the requested action" treats many generic requests ("write and run, test or verify a local example") as authorization and instructs to proceed without asking again. (SQP-1): Trigger Abuse: Trigger/activation condition is overly broad: "Honor the requested action" treats many generic requests ("write and run, test or verify a local example") as authorization and instructs to proceed without asking again. (`SKILL.md:26`)
+- **MEDIUM** SECURITY/Skill instructions include running shell commands and writing local files/scripts; user-facing warnings/confirmation are inconsistent (execution is encouraged without asking again). (SQP-2): Output Handling: Skill instructions include running shell commands and writing local files/scripts; user-facing warnings/confirmation are inconsistent (execution is encouraged without asking again). (`SKILL.md:26`)
 
 </details>
 
